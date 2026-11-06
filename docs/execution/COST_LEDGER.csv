@@ -8,3 +8,4 @@ P0-B,S2-reject,openhands-runtime,model,openai/deepseek-v4-flash-0731,1,3243,1792
 P0-B,S3,openhands-runtime,model,openai/deepseek-v4-flash-0731,0,0,0,0,P0-B,2026-11-06T18:53:00+08:00,evidence/p0b_run.json,blocked: provider returned 403 AccessDenied.Unpurchased
 P0-D,P0D-01..08,harness,,n/a,68,13360000,13220000,48100,P0-C-v6,2026-11-06T21:03:00+08:00,acp_cache,licence ADR + cancellation truth + pricing facts; 3x over 3-8M budget; model tokens 0 (blocked)
 P1,P1-01..19,harness,,n/a,191,39630000,39300000,125800,P0-D,2026-11-06T21:50:00+08:00,acp_cache,local harness + live gate + orphan watchdog; model tokens 0 (403); inside 45-70M budget
+P1-03/P1-04/P1-17,2026-11-06,64,14.69M,14.60M,47.8K,0,0,acp_cache delta since the P1 report; no model calls were made (Bailian 403),P1 stage budget 45-70M input; cumulative P1 spend is 54.32M

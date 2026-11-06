@@ -1,0 +1,57 @@
+# P1 status matrix — Implementation / Verification / Gate
+
+The v6 task board keeps its original dependency graph. Because `P1-01` depends on
+`P0D-08` (BLOCKED on the missing model entitlement) and `P1-05` depends on `P1-02`
+(also model-blocked), no P1 task can honestly reach **Gate PASS** yet. Instead of
+rewriting the graph, this file records the three states separately.
+
+* **Implementation** — the code exists and does what the task asks.
+* **Verification** — a real test or gate produced evidence for it (no mocks).
+* **Gate** — the formal board status. Stays blocked by the upstream graph.
+
+Legend: `done` = implemented and really exercised · `partial` = implemented, some
+acceptance rows still need a live model · `blocked` = needs the external model
+channel · `n/a` = gated by an upstream task.
+
+| Task | Implementation | Verification (real evidence) | Gate |
+| --- | --- | --- | --- |
+| P1-01 runtime/supervisor state machine mapped into the harness | done | `tests/integration/test_local_run.py`, `tests/unit/test_store.py`, `evidence/p1_live_gate.json` | blocked: P0D-08 |
+| P1-02 live streaming agent session (OpenHands + model) | not started | — | blocked: model 403 `AccessDenied.Unpurchased` |
+| P1-03 project scoping, ownership and file API access control | done | `tests/security/test_project_isolation.py` (15 pass / 1 skip), `tests/integration/test_recovery_and_stream.py` | blocked: P1-01 |
+| P1-04 SQLite migrations, transactions, integrity, backup | done | `tests/unit/test_store.py` (migrate/rollback/backup/integrity), `tests/integration/test_recovery_and_stream.py` (8 threads x 25 events, seq 1..200 gapless) | blocked: P1-03 |
+| P1-05 event log by task/run/seq with paging and backfill | done | `events_page` unit tests, SSE `since=` backfill test, `evidence/p1_live_gate.json` | blocked: P1-02, P1-04 |
+| P1-06 queue/pause/cancel/timeout/retry semantics | done | `test_local_run.py` (cancel kills the tree, timeout -> `task.failed{classification:timeout}`), `test_sidecar_harness.py::test_cancel_through_http` | blocked: P1-01 |
+| P1-07 approval before execution, deny leaves no side effects | done | `test_local_run.py::test_denied_run_has_no_side_effects`, `evidence/p1_live_gate.json` approval step | blocked: P1-06 |
+| P1-08 stdout/stderr/exit code/timing surface | done | `test_local_run.py` asserts real stdout in `tool.finished`, LivePanel renders exit code | blocked: P1-05 |
+| P1-09 Monaco read-only/edit and diff | not started | — | blocked: P1-03 |
+| P1-10 file write/rename/create/delete approval | partial (sidecar POST/DELETE with audit exist) | `tests/security/test_project_isolation.py` write/delete rows | blocked: P1-03, P1-07 |
+| P1-11 artifact sha256/size/mime/source-event | done | `runtime/harness/artifacts.py::verify_artifacts`, `test_recovery_and_stream.py::test_tampered_artifact_is_detected` | blocked: P1-05 |
+| P1-12 chart/table/markdown/PDF preview hardening | partial (csv/png/md/py/log previews exist, no PDF) | `tests/security/test_project_isolation.py::test_preview_*`, P0-C gate previews 5/5 | blocked: P1-11 |
+| P1-13 OpenHands tools confined to workspace with timeout | partial (harness policy confines local runs; the OpenHands path is model-blocked) | `tests/unit/test_policy.py` (8 rows: shell always refused, traversal refused) | blocked: P1-07 |
+| P1-14 host diagnostics CPU/GPU/memory/Python | done | `tests/integration/test_sidecar_harness.py::test_host_diagnostics_are_real`, `evidence/p1_live_gate.json` host facts | blocked: P1-01 |
+| P1-15 context and token usage from real receipts | partial (usage accounting + "unknown price is never 0" verified; the live-model receipt needs P1-02) | `tests/runtime-integration/test_usage_accounting.py`, `tests/runtime-integration/test_pricing.py` | blocked: P1-02 |
+| P1-16 agent profile (prompt/model/approval mode) | not started | — | blocked: P1-07 |
+| P1-17 low-resource and crash recovery | done | `test_recovery_and_stream.py::test_interrupted_run_is_recovered`, `apps/desktop/scripts/p1_crash_gate.py` (host killed -> sidecar gone, no orphan pids) | blocked: P1-04, P1-06 |
+| P1-18 end-to-end regression with five artifact types | partial (five types proven through the local harness; the OpenHands agent run still needs the model) | `tests/integration/test_local_run.py::test_run_produces_artifacts_and_events` | blocked: P1-02 |
+| P1-19 P1 gate report and runnable dev build | partial (build + gates exist, formal gate still blocked) | `docs/execution/STAGE_REPORT_P1.md`, `evidence/p1_live_gate.json`, `evidence/p1_crash_gate.json` | blocked: P1-01, P1-18 |
+
+## What is genuinely proven right now
+
+- 88 pytest rows pass, 1 skips (a junction row that needs a privileged account), plus 9 Rust unit tests.
+- The desktop binary runs locally, starts a real sidecar, executes real Python, streams real events over SSE, and cancels a process tree completely (`survivors: []`, `leftover_pids: []`).
+- Killing the host without a close message leaves **no** sidecar and **no** task process behind (`evidence/p1_crash_gate.json`).
+- Cross-project access is refused for read, write and delete; traversal, absolute, UNC and junction escapes are refused.
+
+## What is not proven, and why
+
+- Anything that needs a model receipt: live agent turn-taking, real agent-driven cancellation, token price facts.
+  The Bailian channel answers `403 AccessDenied.Unpurchased` for every model on the account; this is an
+  entitlement problem, not a code problem. No purchase, no account switch, no retry loop was attempted.
+- PDF rendering inside the workbench (P1-12) is still only CSV/PNG/MD/PY/LOG.
+
+## Security boundary, stated plainly
+
+Project path checks keep the harness from touching another project's files. They are **not** an OS
+sandbox: a hostile Python script that a user deliberately starts inside a project can still reach
+anything the current Windows account can reach. Real isolation would need a container, a restricted
+token or an AppContainer job object, and none of those is in P1 scope.

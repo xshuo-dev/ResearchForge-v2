@@ -449,24 +449,46 @@ class Store:
 
     # ---------------------------------------------------------------- events
     def append_events(self, events: Iterable[dict[str, Any]]) -> int:
-        """Insert events; each must carry task_id, run_id, seq, type."""
-        rows = []
-        for ev in events:
-            payload = ev.get("payload", {})
-            rows.append(
-                (
-                    ev["task_id"],
-                    ev["run_id"],
-                    int(ev["seq"]),
-                    ev.get("at") or _now(),
-                    ev["type"],
-                    json.dumps(payload, ensure_ascii=False),
-                    ev.get("raw_event_type"),
-                )
-            )
-        if not rows:
+        """Insert events, allocating a gapless seq per task when none is given.
+
+        Concurrency-safe: the allocation and the insert happen in one
+        ``BEGIN IMMEDIATE`` transaction, so two threads can never hand out the
+        same seq for the same task.
+        """
+        items = list(events)
+        if not items:
             return 0
+        rows = []
         with self.conn:
+            self.conn.execute("BEGIN IMMEDIATE")
+            counters: dict[str, int] = {}
+            for ev in items:
+                task_id = ev["task_id"]
+                if task_id not in counters:
+                    row = self.conn.execute(
+                        "SELECT COALESCE(MAX(seq), 0) AS last FROM events WHERE task_id = ?",
+                        (task_id,),
+                    ).fetchone()
+                    counters[task_id] = int(row["last"])
+                given = int(ev.get("seq") or 0)
+                if given > 0:
+                    counters[task_id] = max(counters[task_id], given)
+                    seq = given
+                else:
+                    counters[task_id] += 1
+                    seq = counters[task_id]
+                payload = ev.get("payload", {})
+                rows.append(
+                    (
+                        task_id,
+                        ev.get("run_id", ""),
+                        seq,
+                        ev.get("at") or _now(),
+                        ev["type"],
+                        json.dumps(payload, ensure_ascii=False),
+                        ev.get("raw_event_type"),
+                    )
+                )
             self.conn.executemany(
                 "INSERT OR REPLACE INTO events (task_id, run_id, seq, at, type, payload, raw_event_type) "
                 "VALUES (?, ?, ?, ?, ?, ?, ?)",
@@ -576,7 +598,18 @@ class Store:
         row["created"] = True
         return row
 
-    def list_artifacts(self, project_id: str, limit: int = 200) -> list[dict[str, Any]]:
+    def list_artifacts(
+        self, project_id: str, run_id: str | None = None, limit: int = 200
+    ) -> list[dict[str, Any]]:
+        if run_id:
+            return [
+                dict(r)
+                for r in self.conn.execute(
+                    "SELECT * FROM artifacts WHERE project_id = ? AND run_id = ? "
+                    "ORDER BY created_at DESC LIMIT ?",
+                    (project_id, run_id, limit),
+                )
+            ]
         return [
             dict(r)
             for r in self.conn.execute(
@@ -654,6 +687,25 @@ class Store:
                 "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
                 (key, value),
             )
+
+
+    def recover_interrupted(self) -> list[str]:
+        """Runs left in a live state by a crash become interrupted, not complete.
+
+        The process that owned them is gone, so there is no evidence the work
+        finished; the honest state is "interrupted" and it is recoverable.
+        """
+        rows = [
+            dict(r)
+            for r in self.conn.execute(
+                "SELECT run_id, task_id FROM runs WHERE state IN ('queued', 'running', 'waiting_approval')"
+            )
+        ]
+        for row in rows:
+            self.update_run(row["run_id"], state="interrupted", finished_at=_now())
+            if self.get_task(row["task_id"])["state"] in ("queued", "running", "waiting_approval"):
+                self.set_task_state(row["task_id"], "interrupted")
+        return [row["run_id"] for row in rows]
 
     def describe(self) -> dict[str, Any]:
         return {

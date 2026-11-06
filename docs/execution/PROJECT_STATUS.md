@@ -53,3 +53,4 @@ P0-D (`P0D-01..08`): diagnose the 403 once, keep the S3 real-cancel test blocked
 provider works, add `FAILED_CANCELLATION`, verify hard process-tree stop without a model,
 resolve the proprietary dependency question, document the price/version facts, and produce
 the Gate 0 conclusion. No UI work is planned in P0-D.
+| P1 local harness core | IN_PROGRESS (Gate blocked by model) | 10 implementation rows done, 3 blocked, 6 TODO; see docs/execution/P1_STATUS_MATRIX.md |

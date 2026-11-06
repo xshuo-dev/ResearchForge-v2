@@ -1,0 +1,14 @@
+{
+  "started": true,
+  "window_handle": 264844,
+  "sidecar_pid": 31496,
+  "opened_panel": true,
+  "created_project": true,
+  "started_task": true,
+  "watched_pids": [
+    6600
+  ],
+  "sidecar_alive_after_kill": false,
+  "orphan_task_pids": [],
+  "ok": true
+}

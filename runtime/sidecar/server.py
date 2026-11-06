@@ -36,12 +36,12 @@ if __package__ in (None, ""):  # allow `python runtime/sidecar/server.py`
     from runtime.sidecar.store import Store  # type: ignore
     from runtime.sidecar import workspaces  # type: ignore
     from runtime.harness.runner import HarnessRunner, RunError  # type: ignore
-    from runtime.harness import hostinfo  # type: ignore
+    from runtime.harness import artifacts, hostinfo, projectfs  # type: ignore
 else:
     from .store import Store
     from . import workspaces
     from ..harness.runner import HarnessRunner, RunError
-    from ..harness import hostinfo
+    from ..harness import artifacts, hostinfo, projectfs
 
 VERSION = "0.1.0"
 MAX_BODY = 256 * 1024
@@ -54,6 +54,25 @@ class Sidecar:
         self.token = token
         self.projects_root = projects_root
         self.runner = HarnessRunner(store)
+
+    def _preview(self, project_id: str, path, rel: str) -> dict[str, Any]:
+        import base64
+
+        suffix = path.suffix.lower()
+        if suffix in {".png", ".jpg", ".jpeg", ".gif", ".webp"} and path.stat().st_size <= 8 * 1024 * 1024:
+            data = base64.b64encode(path.read_bytes()).decode("ascii")
+            mime = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif", ".webp": "image/webp"}[suffix]
+            return {"kind": "image", "rel": rel, "bytes": path.stat().st_size, "mime": mime, "dataUrl": f"data:{mime};base64,{data}"}
+        if suffix == ".csv":
+            text = path.read_text(encoding="utf-8", errors="replace")
+            rows = [line for line in text.splitlines() if line.strip()][:201]
+            header = rows[0].split(",") if rows else []
+            return {"kind": "table", "rel": rel, "bytes": path.stat().st_size, "columns": header,
+                    "rows": [r.split(",") for r in rows[1:]], "truncated": len(rows) > 200}
+        text = path.read_text(encoding="utf-8", errors="replace")[:262144]
+        language = {"py": "python", "md": "markdown", "log": "log", "json": "json"}.get(suffix.lstrip("."), "text")
+        return {"kind": "markdown" if language == "markdown" else "text", "rel": rel,
+                "bytes": path.stat().st_size, "text": text, "language": language, "truncated": path.stat().st_size > len(text)}
 
     # -- routes ----------------------------------------------------------
     def handle(self, method: str, raw_path: str, body: bytes) -> tuple[int, dict[str, Any]]:
@@ -85,6 +104,53 @@ class Sidecar:
 
         if len(parts) == 3 and parts[1] == "projects" and parts[2] == "archive" and method == "POST":
             return HTTPStatus.NOT_FOUND, {"error": "unknown route"}
+
+        if len(parts) >= 4 and parts[1] == "projects" and parts[3] == "files" and method == "GET":
+            project_id = parts[2]
+            try:
+                return HTTPStatus.OK, {"projectId": project_id, "files": projectfs.list_project_files(self.store, project_id)}
+            except projectfs.ProjectPathError as error:
+                return HTTPStatus.BAD_REQUEST, {"error": str(error)}
+
+        if len(parts) >= 4 and parts[1] == "projects" and parts[3] == "file":
+            project_id = parts[2]
+            try:
+                if method == "GET":
+                    rel = query.get("rel", [""])[0]
+                    target = projectfs.resolve_project_path(self.store, project_id, rel, must_exist=True)
+                    if target.is_dir():
+                        return HTTPStatus.BAD_REQUEST, {"error": "path is a directory"}
+                    return HTTPStatus.OK, self._preview(project_id, target, rel)
+                if method == "POST":
+                    payload = self._json(body)
+                    rel = str(payload.get("rel", ""))
+                    text = str(payload.get("text", ""))
+                    target = projectfs.resolve_project_path(self.store, project_id, rel)
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    target.write_text(text, encoding="utf-8")
+                    self.store.audit("project_write", {"projectId": project_id, "rel": rel, "bytes": len(text)})
+                    return HTTPStatus.OK, {"written": rel, "bytes": len(text)}
+                if method == "DELETE":
+                    rel = query.get("rel", [""])[0]
+                    target = projectfs.resolve_project_path(self.store, project_id, rel, must_exist=True)
+                    target.unlink()
+                    self.store.audit("project_delete", {"projectId": project_id, "rel": rel})
+                    return HTTPStatus.OK, {"deleted": rel}
+                return HTTPStatus.METHOD_NOT_ALLOWED, {"error": "unsupported method"}
+            except projectfs.ProjectPathError as error:
+                return HTTPStatus.BAD_REQUEST, {"error": str(error)}
+            except OSError as error:
+                return HTTPStatus.BAD_REQUEST, {"error": str(error)}
+
+        if len(parts) >= 4 and parts[1] == "projects" and parts[3] == "artifacts" and method == "GET":
+            project_id = parts[2]
+            run_id = query.get("run", [None])[0]
+            try:
+                projectfs.project_root(self.store, project_id)
+            except projectfs.ProjectPathError as error:
+                return HTTPStatus.BAD_REQUEST, {"error": str(error)}
+            report = artifacts.verify_artifacts(self.store, project_id, run_id)
+            return HTTPStatus.OK, report
 
         if parts[1:] == ["tasks"] and method == "GET":
             project = query.get("project", [None])[0]
@@ -317,6 +383,9 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self) -> None:  # noqa: N802 - stdlib signature
         self._dispatch("POST")
 
+    def do_DELETE(self) -> None:  # noqa: N802 - stdlib signature
+        self._dispatch("DELETE")
+
 
 def watch_parent(parent_pid: int, on_gone) -> None:
     """Poll the host process; when it disappears the sidecar must die too.
@@ -351,6 +420,9 @@ def serve(
     parent_pid: int = 0,
 ) -> None:
     store = Store(state_dir / "researchforge.db")
+    recovered = store.recover_interrupted()
+    if recovered:
+        store.audit("crash_recovery", {"interruptedRuns": recovered})
     projects_root = (projects_root or (state_dir.parent / "projects")).resolve()
     projects_root.mkdir(parents=True, exist_ok=True)
     server = ThreadingHTTPServer((host, port), Handler)
