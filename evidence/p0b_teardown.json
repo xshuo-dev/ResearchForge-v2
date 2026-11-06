@@ -1,0 +1,48 @@
+{
+  "workspace": "workspaces\\p0b-teardown",
+  "terminal_class": "WindowsTerminal",
+  "pids": {
+    "parent": 23616,
+    "children": [
+      33608,
+      15052
+    ],
+    "started_at": "2026-11-06T19:05:41+0800"
+  },
+  "alive_before_interrupt": {
+    "23616": true,
+    "33608": true,
+    "15052": true
+  },
+  "interrupt_returned": true,
+  "grace_s": 10.0,
+  "execute_returned_after_interrupt": true,
+  "alive_after_interrupt": {
+    "23616": false,
+    "33608": false,
+    "15052": false
+  },
+  "close_returned_s": 0.0,
+  "execute_returned_after_close": true,
+  "execute_returned_total_s": 0.51,
+  "alive_after_close": {
+    "23616": false,
+    "33608": false,
+    "15052": false
+  },
+  "alive_final": {
+    "23616": false,
+    "33608": false,
+    "15052": false
+  },
+  "killed_by_test_harness": [],
+  "all_dead": true,
+  "observation": {
+    "exit_code": 15,
+    "text_tail": ", Collection`1 initialCommandArgs, Boolean staMode, String configurationName, String configurationFilePath)\r\n   at Microsoft.PowerShell.ConsoleHost.Run(CommandLineParameterParser cpp, Boolean isPrestartWarned)\r\n   at Microsoft.PowerShell.ConsoleHost.Start(String bannerText, String helpText, Boolean issProvidedExternally)\r\n   at Microsoft.PowerShell.UnmanagedPSEntry.Start(String[] args, Int32 argc)"
+  },
+  "error": null,
+  "trace": null,
+  "python": "3.12.14",
+  "checked_at": "2026-11-06T19:05:44+0800"
+}

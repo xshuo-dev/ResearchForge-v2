@@ -1,0 +1,64 @@
+{
+  "checked_at": "2026-11-06T18:56:44+0800",
+  "env_presence": {
+    "ARK_API_KEY": false,
+    "QWEN_TOKEN_PLAN_API_KEY": false,
+    "OPENAI_API_KEY": false,
+    "BAILIAN_API_KEY": false,
+    "DEEPSEEK_API_KEY": false
+  },
+  "results": [
+    {
+      "env": "ARK_API_KEY",
+      "base_url": "https://ark.cn-beijing.volces.com/api/v3",
+      "model": "doubao-seed-2.1-pro",
+      "skipped": "credential ARK_API_KEY not found in environment or C:\\Users\\24866\\.dsh\\.credentials.yaml"
+    },
+    {
+      "env": "ARK_API_KEY",
+      "base_url": "https://ark.cn-beijing.volces.com/api/coding/v3",
+      "model": "doubao-seed-2.1-pro",
+      "skipped": "credential ARK_API_KEY not found in environment or C:\\Users\\24866\\.dsh\\.credentials.yaml"
+    },
+    {
+      "env": "QWEN_TOKEN_PLAN_API_KEY",
+      "base_url": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+      "model": "qwen3-max",
+      "credential_length": 117,
+      "credential_prefix4": "sk-w",
+      "ok": false,
+      "http_status": 404,
+      "error_body": "{\"error\":{\"message\":\"Model not exist.\",\"type\":\"invalid_request_error\",\"param\":null,\"code\":\"model_not_found\"},\"id\":\"chatcmpl-0ebd5e3a-90c1-9d22-936e-bdd1739f2cd5\",\"request_id\":\"0ebd5e3a-90c1-9d22-936e-bdd1739f2cd5\"}"
+    },
+    {
+      "env": "QWEN_TOKEN_PLAN_API_KEY",
+      "base_url": "https://portal.qwen.ai/v1",
+      "model": "qwen3-coder-plus",
+      "credential_length": 117,
+      "credential_prefix4": "sk-w",
+      "ok": false,
+      "http_status": 401,
+      "error_body": "{\"error\":{\"code\":\"invalid_api_key\",\"message\":\"invalid access token or token expired\",\"param\":null,\"type\":\"invalid_request_error\"},\"request_id\":\"9a8fbc85-6f31-9848-9a40-130ab9973e21\"}"
+    },
+    {
+      "env": "OPENAI_API_KEY",
+      "base_url": "https://api.openai.com/v1",
+      "model": "gpt-4o-mini",
+      "credential_length": 116,
+      "credential_prefix4": "sk-w",
+      "ok": false,
+      "http_status": 401,
+      "error_body": "{\n  \"error\": {\n    \"message\": \"Incorrect API key provided: sk-ws-H.********************************************************************************************************5eHA. You can find your API key at https://platfo"
+    },
+    {
+      "env": "DEEPSEEK_API_KEY",
+      "base_url": "https://api.deepseek.com/v1",
+      "model": "deepseek-chat",
+      "credential_length": 46,
+      "credential_prefix4": "ark-",
+      "ok": false,
+      "http_status": 401,
+      "error_body": "{\"error\":{\"message\":\"Authentication Fails, Your api key: ****05f3 is invalid (request_id: 508af55d-11fc-468a-87a0-a4a60fdcf55b)\",\"type\":\"authentication_error\",\"param\":null,\"code\":\"invalid_request_error\"}}"
+    }
+  ]
+}

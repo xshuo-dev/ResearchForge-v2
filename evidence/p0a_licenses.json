@@ -1,0 +1,2896 @@
+{
+  "generated_from": "evidence/wheels_manifest.json",
+  "package_count": 200,
+  "licence_buckets": {
+    "MIT License": 45,
+    "MIT": 38,
+    "Apache Software License": 32,
+    "Apache-2.0": 24,
+    "BSD License": 20,
+    "BSD-3-Clause": 16,
+    "Python Software Foundation License": 3,
+    "BSD-2-Clause": 3,
+    "ISC": 2,
+    "Apache-2.0 AND MIT": 1,
+    "CC0-1.0 OR Apache-2.0": 1,
+    "Mozilla Public License 2.0 (MPL 2.0)": 1,
+    "MIT-0": 1,
+    "Apache-2.0 OR BSD-3-Clause": 1,
+    "The Unlicense (Unlicense)": 1,
+    "GNU Lesser General Public License v2 (LGPLv2)": 1,
+    "LicenseRef-Proprietary": 1,
+    "MIT style": 1,
+    "BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0": 1,
+    "Apache-2.0 OR BSD-2-Clause": 1,
+    "MIT-CMU": 1,
+    "3-Clause BSD License": 1,
+    "Apache-2.0 AND CNRI-Python": 1,
+    "MPL-2.0 AND MIT": 1,
+    "PSF-2.0": 1,
+    "BSD 3-Clause OR Apache-2.0": 1
+  },
+  "missing_licence_metadata": [],
+  "copyleft_packages": [
+    {
+      "name": "certifi",
+      "version": "2026.10.23",
+      "licence": "Mozilla Public License 2.0 (MPL 2.0)",
+      "flags": [
+        {
+          "family": "file-copyleft",
+          "note": "MPL: modified files must be published"
+        }
+      ]
+    },
+    {
+      "name": "func-timeout",
+      "version": "4.3.5",
+      "licence": "GNU Lesser General Public License v2 (LGPLv2)",
+      "flags": [
+        {
+          "family": "weak-copyleft",
+          "note": "LGPL: dynamic linking is OK, static linking / modification has obligations"
+        }
+      ]
+    },
+    {
+      "name": "tqdm",
+      "version": "4.70.1",
+      "licence": "MPL-2.0 AND MIT",
+      "flags": [
+        {
+          "family": "file-copyleft",
+          "note": "MPL: modified files must be published"
+        }
+      ]
+    }
+  ],
+  "locally_built_packages": [
+    "func-timeout"
+  ],
+  "packages": [
+    {
+      "name": "agent-client-protocol",
+      "version": "0.12.1",
+      "licence": "Apache-2.0",
+      "licence_source": "upstream-repository",
+      "licence_evidence": "https://api.github.com/repos/agentclientprotocol/python-sdk",
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "aaf3cc301ed87d9e2c4ccb91adfe1cd58784355f6ce7e513f50e7ca2391862ef",
+      "sha256_matches_pypi": true,
+      "requires_python": "<3.15,>=3.10"
+    },
+    {
+      "name": "aiofile",
+      "version": "3.12.3",
+      "licence": "Apache Software License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: Apache Software License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "5c1bcc9e929c50834608e8cc1a4cc1d7503eb60c15a535b779fd39e2f372c017",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.11"
+    },
+    {
+      "name": "aiofiles",
+      "version": "25.1.0",
+      "licence": "Apache Software License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: Apache Software License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "abe311e527c862958650f9438e859c1fa7568a141b22abcd015e120e86a85695",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.9"
+    },
+    {
+      "name": "aiohappyeyeballs",
+      "version": "2.7.1",
+      "licence": "Python Software Foundation License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: Python Software Foundation License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "9243213661e29250eb41368e5daa826fc017156c3b8a11440826b2e3ed376472",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.10"
+    },
+    {
+      "name": "aiohttp",
+      "version": "3.14.5",
+      "licence": "Apache-2.0 AND MIT",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "2cc38a4f2b516bef1714e690df87a0e043faf1a7693c82d860091684453d5111",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.10"
+    },
+    {
+      "name": "aiosignal",
+      "version": "1.4.0",
+      "licence": "Apache Software License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: Apache Software License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "053243f8b92b990551949e63930a839ff0cf0b0ebbe0597b0f3fb19e1a0fe82e",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.9"
+    },
+    {
+      "name": "annotated-types",
+      "version": "0.8.0",
+      "licence": "MIT License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: MIT License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "f072f4d804ea359e4eaf198b1af7a8b0943881a87f31bb764f8bf219bb9419e0",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.10"
+    },
+    {
+      "name": "anthropic",
+      "version": "0.125.0",
+      "licence": "MIT License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: MIT License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "3486013602eca76d8b12540764e53654f02cf4951110bca86cf06e67428a9f21",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.9"
+    },
+    {
+      "name": "anyio",
+      "version": "4.16.0",
+      "licence": "MIT",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "c66ae634e0b8228396b801741beb3294326d4b6102f7bba4041c0dfb58c29026",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.10"
+    },
+    {
+      "name": "attrs",
+      "version": "26.1.0",
+      "licence": "MIT",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "c647aa4a12dfbad9333ca4e71fe62ddc36f4e63b2d260a37a8b83d2f043ac309",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.9"
+    },
+    {
+      "name": "Authlib",
+      "version": "1.9.5",
+      "licence": "BSD License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: BSD License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "e32a63e3d869196b61816b2602231862179a2ffc29358c009d1f022c8b86a8b2",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.10"
+    },
+    {
+      "name": "backoff",
+      "version": "2.2.1",
+      "licence": "MIT License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: MIT License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "63579f9a0628e06278f7e47b7d7d5b6ce20dc65c5e96a6f3ca99a6adca0396e8",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.7,<4.0"
+    },
+    {
+      "name": "beartype",
+      "version": "0.23.1",
+      "licence": "MIT License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: MIT License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "4461b4dc57e3fdd6c8a8464b22cf118002eea107c33e9fef651c69068ab3cce3",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.10"
+    },
+    {
+      "name": "beautifulsoup4",
+      "version": "4.15.0",
+      "licence": "MIT License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: MIT License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "d6f88de62e1d4e38ecb1077eb9724cd0eff29d2a08ca16a401e9b9e93f117cf9",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.7.0"
+    },
+    {
+      "name": "binaryornot",
+      "version": "0.6.0",
+      "licence": "MIT License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: MIT License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "900adfd5e1b821255ba7e63139b0396b14c88b9286e74e03b6f51e0200331337",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.10"
+    },
+    {
+      "name": "blake3",
+      "version": "1.0.11",
+      "licence": "CC0-1.0 OR Apache-2.0",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "52c15cdb0f1ecbd4b91f8df767bed9a38bc32a6ffe5cb7148a534feb48b88a88",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.11"
+    },
+    {
+      "name": "boto3",
+      "version": "1.43.125",
+      "licence": "Apache-2.0",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "101fe3ee99664e671efb9af65c8e98ec0bceddf6de922ea89685da4adc8c6907",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.10"
+    },
+    {
+      "name": "botocore",
+      "version": "1.43.125",
+      "licence": "Apache-2.0",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "e3969c8191d3435440037310187d324f37c00da53987ea31df2eceff19a2795a",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.10"
+    },
+    {
+      "name": "browser-use",
+      "version": "0.11.13",
+      "licence": "MIT License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: MIT License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "f5232309213715e66e8f2079fb7097ac79a880728735968e4c7d41031ed15e83",
+      "sha256_matches_pypi": true,
+      "requires_python": "<4.0,>=3.11"
+    },
+    {
+      "name": "browser-use-sdk",
+      "version": "3.12.1",
+      "licence": "MIT",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "4b3be371f38b4103384b7288dacdfc90d1265d06912d56974f9d67fcbe605fd7",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.10"
+    },
+    {
+      "name": "bubus",
+      "version": "1.6.0",
+      "licence": "MIT License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: MIT License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "2a566863a09141f5924b6052829bb02784d7f0191afc4ce014fe5c79b5e64b91",
+      "sha256_matches_pypi": true,
+      "requires_python": "<4.0,>=3.11"
+    },
+    {
+      "name": "cachetools",
+      "version": "7.3.0",
+      "licence": "MIT",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "2105787c94619bde7072624fec0fe7b8a08bb7bf6c757c318f8925573c6f07c9",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.10"
+    },
+    {
+      "name": "caio",
+      "version": "0.12.10",
+      "licence": "Apache-2.0",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "b34a5483b987d207348ebbf86921bc42f08abcde833b91e0caa8760c7daa2f03",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.10"
+    },
+    {
+      "name": "cdp-use",
+      "version": "1.4.5",
+      "licence": "MIT License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: MIT License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "8f8e2435e3a20e4009d2974144192cf3c132f6c2971338e156198814d9b91ecb",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.11"
+    },
+    {
+      "name": "certifi",
+      "version": "2026.10.23",
+      "licence": "Mozilla Public License 2.0 (MPL 2.0)",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: Mozilla Public License 2.0 (MPL 2.0)"
+      ],
+      "copyleft": [
+        {
+          "family": "file-copyleft",
+          "note": "MPL: modified files must be published"
+        }
+      ],
+      "locally_built": false,
+      "sha256": "e9b54de76e530bb6cf0ccd036787103acb58fd42ba930ea8bf948ddbaa2f61d1",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.7"
+    },
+    {
+      "name": "cffi",
+      "version": "2.1.1",
+      "licence": "MIT-0",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "f53e442b08449d42821fa4a4fba000095af9f62742a500f978a9f557ec44339a",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.10"
+    },
+    {
+      "name": "charset-normalizer",
+      "version": "3.5.2",
+      "licence": "MIT",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "780fbe7cab297b81dad9fb8dc5eb003c0468ffb0d9e5f65068c53a34661a96bc",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.7"
+    },
+    {
+      "name": "click",
+      "version": "8.5.0",
+      "licence": "BSD-3-Clause",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "255bc9599cf7748b4b1a446ccc735421bd08a2ae529a8b88597d3de5664ee360",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.10"
+    },
+    {
+      "name": "cloudpickle",
+      "version": "3.1.2",
+      "licence": "BSD License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: BSD License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "9acb47f6afd73f60dc1df93bb801b472f05ff42fa6c84167d25cb206be1fbf4a",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.8"
+    },
+    {
+      "name": "colorama",
+      "version": "0.4.6",
+      "licence": "BSD License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: BSD License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "4f1d9991f5acc0ca119f9d443620b77f9d6b33703e51011c16baf57afb285fc6",
+      "sha256_matches_pypi": true,
+      "requires_python": "!=3.0.*,!=3.1.*,!=3.2.*,!=3.3.*,!=3.4.*,!=3.5.*,!=3.6.*,>=2.7"
+    },
+    {
+      "name": "contourpy",
+      "version": "1.4.0",
+      "licence": "BSD-3-Clause",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "6e697d94e69f499ff6bebb899cae97a58d5d14f0e1fe9568b43a0248d2f9af8c",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.12"
+    },
+    {
+      "name": "cryptography",
+      "version": "50.0.2",
+      "licence": "Apache-2.0 OR BSD-3-Clause",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "7afa5a6602a9f29af1f3a2965f831bae7c9d5d597b7cbb716d41ab3b7d89879c",
+      "sha256_matches_pypi": true,
+      "requires_python": "!=3.9.0,!=3.9.1,>=3.9"
+    },
+    {
+      "name": "cycler",
+      "version": "0.12.1",
+      "licence": "BSD License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: BSD License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "85cef7cff222d8644161529808465972e51340599459b8ac3ccbac5a854e0d30",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.8"
+    },
+    {
+      "name": "cyclopts",
+      "version": "5.3.3",
+      "licence": "Apache Software License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: Apache Software License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "b16ae3619f9447f6b7e42834586e2def254b940ce0b39f82eaf3cfee788a924f",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.11"
+    },
+    {
+      "name": "deprecation",
+      "version": "2.1.0",
+      "licence": "Apache Software License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: Apache Software License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "a10811591210e1fb0e768a8c25517cabeabcba6f0bf96564f8ff45189f90b14a",
+      "sha256_matches_pypi": true,
+      "requires_python": ""
+    },
+    {
+      "name": "distro",
+      "version": "1.9.0",
+      "licence": "Apache Software License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: Apache Software License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "7bffd925d65168f85027d8da9af6bddab658135b840670a223589bc0c8ef02b2",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.6"
+    },
+    {
+      "name": "dnspython",
+      "version": "2.9.2",
+      "licence": "ISC",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "af15f7d385a6ae2fb35a796fde2138004c8c42c7389090e2addc83e3b3340fd8",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.11"
+    },
+    {
+      "name": "docstring-parser",
+      "version": "0.18.0",
+      "licence": "MIT License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: MIT License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "b3fcbed555c47d8479be0796ef7e19c2670d428d72e96da63f3a40122860374b",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.8"
+    },
+    {
+      "name": "email-validator",
+      "version": "2.3.0",
+      "licence": "The Unlicense (Unlicense)",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: The Unlicense (Unlicense)"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "80f13f623413e6b197ae73bb10bf4eb0908faf509ad8362c5edeb0be7fd450b4",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.8"
+    },
+    {
+      "name": "exceptiongroup",
+      "version": "1.3.1",
+      "licence": "MIT License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: MIT License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "a7a39a3bd276781e98394987d3a5701d0c4edffb633bb7a5144577f82c773598",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.7"
+    },
+    {
+      "name": "fakeredis",
+      "version": "2.40.0",
+      "licence": "BSD License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: BSD License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "b155ef2442134372eb1cc5664cf5638ccbe0a6dde9d1942153708e2782f315c9",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.8"
+    },
+    {
+      "name": "fastmcp",
+      "version": "3.4.11",
+      "licence": "Apache Software License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: Apache Software License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "f50a7aa4cc2a5954d02fcc9672ff1d69daff73a02387f959c2647523cd6d5606",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.10"
+    },
+    {
+      "name": "fastmcp-slim",
+      "version": "3.4.11",
+      "licence": "Apache Software License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: Apache Software License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "24535dd843b3dcb3272b86c88fdf6ada5026c39ec5b56e2426557223c4d2c8bf",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.10"
+    },
+    {
+      "name": "fastuuid",
+      "version": "0.14.0",
+      "licence": "BSD License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: BSD License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "d9e4332dc4ba054434a9594cbfaf7823b57993d7d8e7267831c3e059857cf397",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.8"
+    },
+    {
+      "name": "filelock",
+      "version": "3.32.7",
+      "licence": "MIT License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: MIT License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "65ff0d0190ea42038b32bda4b77834fb05be2cad4c5b9b01aa4dfb3614536e52",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.10"
+    },
+    {
+      "name": "fonttools",
+      "version": "4.68.0",
+      "licence": "MIT",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "fedc183bdbc3fdbfbdca26e0e04566d089cbb404712509a4e824608e9304cc77",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.11"
+    },
+    {
+      "name": "frozenlist",
+      "version": "1.8.0",
+      "licence": "Apache-2.0",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "34187385b08f866104f0c0617404c8eb08165ab1272e884abc89c112e9c00746",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.9"
+    },
+    {
+      "name": "fsspec",
+      "version": "2026.9.0",
+      "licence": "BSD-3-Clause",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "8dd6e646e99ea382bd85f97a45e6b526a442d79423a7dc673f1e2756d05fcb5f",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.10"
+    },
+    {
+      "name": "func-timeout",
+      "version": "4.3.5",
+      "licence": "GNU Lesser General Public License v2 (LGPLv2)",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: GNU Lesser General Public License v2 (LGPLv2)"
+      ],
+      "copyleft": [
+        {
+          "family": "weak-copyleft",
+          "note": "LGPL: dynamic linking is OK, static linking / modification has obligations"
+        }
+      ],
+      "locally_built": true,
+      "sha256": "001ef427454dc39f5cc17000856f0827a401dd5d9615e422dbffa72441313036",
+      "sha256_matches_pypi": null,
+      "requires_python": ""
+    },
+    {
+      "name": "google-api-core",
+      "version": "2.44.0",
+      "licence": "Apache Software License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: Apache Software License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "8cb9ad8af28de9bc75121686d69b697ce0937e21fad2ad80c9a7e89f22b26e1f",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.10"
+    },
+    {
+      "name": "google-api-python-client",
+      "version": "2.201.0",
+      "licence": "Apache Software License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: Apache Software License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "2d9bf1ba3f12eee8ed3d0f1791ce0605d163432f496baa72d3677faa2cf097d6",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.10"
+    },
+    {
+      "name": "google-auth",
+      "version": "2.62.1",
+      "licence": "Apache Software License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: Apache Software License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "015399a5abde39033c69404cc1c079e6d4c2de2993e164c9f4eac6e5376ad72b",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.10"
+    },
+    {
+      "name": "google-auth-httplib2",
+      "version": "0.4.4",
+      "licence": "Apache Software License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: Apache Software License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "bbe5d7b2401bb3a4017f4720e1e91bd273ab9a2bb60b84e65edbc0de127852da",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.10"
+    },
+    {
+      "name": "google-auth-oauthlib",
+      "version": "1.5.0",
+      "licence": "Apache Software License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: Apache Software License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "71625fdea21c6c03217eb9ff13741c3096e6d257ebca0ad084dbd6e9f4aa4ef4",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.10"
+    },
+    {
+      "name": "google-genai",
+      "version": "1.75.0",
+      "licence": "Apache-2.0",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "8dc4c096e7d6288c3087f6893f582fe52468932464781edb8193bd92b9fefb2c",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.10"
+    },
+    {
+      "name": "googleapis-common-protos",
+      "version": "1.76.0",
+      "licence": "Apache-2.0",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "59e13344a9f3651aa201a03e2bee815a3bf43a4baf1f9ff8a9b62a840ce25fac",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.10"
+    },
+    {
+      "name": "griffelib",
+      "version": "2.4.1",
+      "licence": "ISC",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "76bc562f936ad1ce198d2cf6d0731bd5c92a7d934b69ef828ef22ee0ffdb62ce",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.11"
+    },
+    {
+      "name": "groq",
+      "version": "1.7.0",
+      "licence": "Apache Software License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: Apache Software License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "cb1518f823423d4e52445859eb7d2918a927794cec12f8d5e50d9161e3690fc8",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.10"
+    },
+    {
+      "name": "grpcio",
+      "version": "1.85.1",
+      "licence": "Apache-2.0",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "eaad7e6aa9ac3aded4f6bc86a18bf2cff3de356f972bf32a5558df9788085b85",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.10"
+    },
+    {
+      "name": "h11",
+      "version": "0.16.0",
+      "licence": "MIT License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: MIT License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "63cf8bbe7522de3bf65932fda1d9c2772064ffb3dae62d55932da54b31cb6c86",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.8"
+    },
+    {
+      "name": "h2",
+      "version": "4.4.1",
+      "licence": "MIT",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "0e25f1462b23c9cb82d9eb02e28bc706dac2a68cb457c6a0d74d63c8a2a5d0e6",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.10"
+    },
+    {
+      "name": "hf-xet",
+      "version": "1.8.0",
+      "licence": "Apache Software License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: Apache Software License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "92188598dedc1e1f5609bd718d4db8687a6c89915553912571e2f587892eecec",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.8"
+    },
+    {
+      "name": "hpack",
+      "version": "4.2.0",
+      "licence": "MIT",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "858ac0b02280fa582b5080d68db0899c62a80375e0e5413a74970c5e518b6986",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.10"
+    },
+    {
+      "name": "httpcore",
+      "version": "1.0.9",
+      "licence": "BSD License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: BSD License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "2d400746a40668fc9dec9810239072b40b4484b640a8c38fd654a024c7a1bf55",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.8"
+    },
+    {
+      "name": "httpcore2",
+      "version": "2.16.0",
+      "licence": "BSD License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: BSD License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "5c4358319f2602d984ad93182c9fee5160f22e9da7babdda870a5e7c4e2dc34f",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.11"
+    },
+    {
+      "name": "httplib2",
+      "version": "0.32.1",
+      "licence": "MIT License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: MIT License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "82e7a6ab08fcb27879864ddf63dbb529fb032ca336c331cb1597d6dd8b47c92e",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.8"
+    },
+    {
+      "name": "httpx",
+      "version": "0.28.1",
+      "licence": "BSD License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: BSD License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "d909fcccc110f8c7faf814ca82a9a4d816bc5a6dbfea25d6591d6985b8ba59ad",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.8"
+    },
+    {
+      "name": "httpx-sse",
+      "version": "0.4.3",
+      "licence": "MIT",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "0ac1c9fe3c0afad2e0ebb25a934a59f4c7823b60792691f779fad2c5568830fc",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.9"
+    },
+    {
+      "name": "httpx2",
+      "version": "2.16.0",
+      "licence": "BSD License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: BSD License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "fd2c5d7909e8d86fe92d53020c310ca0e4e431b838c207c5754b9bbf0308d49a",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.11"
+    },
+    {
+      "name": "huggingface-hub",
+      "version": "1.33.0",
+      "licence": "Apache Software License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: Apache Software License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "04e434b06e100eddbce9a6e817d72693a7884b10a79bd67ab48080d5c07eb899",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.10.0"
+    },
+    {
+      "name": "hyperframe",
+      "version": "6.1.0",
+      "licence": "MIT License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: MIT License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "b03380493a519fce58ea5af42e4a42317bf9bd425596f7a0835ffce80f1a42e5",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.9"
+    },
+    {
+      "name": "idna",
+      "version": "3.20",
+      "licence": "BSD-3-Clause",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "ab7ae7122974553370f0bdb919e1a960b2cd1bc1ef0276416d896db81c14582c",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.9"
+    },
+    {
+      "name": "importlib-metadata",
+      "version": "8.9.0",
+      "licence": "Apache-2.0",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "e0f761b6ea91ced3b0844c14c9d955224d538105921f8e6754c00f6ca79fba7f",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.10"
+    },
+    {
+      "name": "iniconfig",
+      "version": "2.3.1",
+      "licence": "MIT",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "9121e2c1fdb355232495be3194c8dfe87ccc2d5dee45947b78e68f499790d7a7",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.10"
+    },
+    {
+      "name": "inquirerpy",
+      "version": "0.3.4",
+      "licence": "MIT License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: MIT License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "c65fdfbac1fa00e3ee4fb10679f4d3ed7a012abf4833910e63c295827fe2a7d4",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.7,<4.0"
+    },
+    {
+      "name": "jaraco.classes",
+      "version": "3.4.0",
+      "licence": "MIT License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: MIT License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "f662826b6bed8cace05e7ff873ce0f9283b5c924470fe664fff1c2f00f581790",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.8"
+    },
+    {
+      "name": "jaraco.context",
+      "version": "6.1.2",
+      "licence": "MIT",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "bf8150b79a2d5d91ae48629d8b427a8f7ba0e1097dd6202a9059f29a36379535",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.10"
+    },
+    {
+      "name": "jaraco.functools",
+      "version": "4.6.0",
+      "licence": "MIT",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "99e3dc0060c5cbe8fcd1cdb36258e2a65ca40f1566b2033b12abb1bb44dd3c30",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.10"
+    },
+    {
+      "name": "Jinja2",
+      "version": "3.1.6",
+      "licence": "BSD License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: BSD License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "85ece4451f492d0c13c5dd7c13a64681a86afae63a5f347908daf103ce6d2f67",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.7"
+    },
+    {
+      "name": "jiter",
+      "version": "0.18.0",
+      "licence": "MIT",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "79d1fe529bd7065c6f3f50279a08c2ab82eaa0631a6f5dfafa9c65105eeaaafa",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.10"
+    },
+    {
+      "name": "jmespath",
+      "version": "1.1.0",
+      "licence": "MIT License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: MIT License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "a5663118de4908c91729bea0acadca56526eb2698e83de10cd116ae0f4e97c64",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.9"
+    },
+    {
+      "name": "joserfc",
+      "version": "1.8.0",
+      "licence": "BSD License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: BSD License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "176b836ac7ed9a46a88629e24076314b475f33a75d0bad7f26146e572eed7c79",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.11"
+    },
+    {
+      "name": "json-repair",
+      "version": "0.64.5",
+      "licence": "MIT",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "877dced415865e088ac5f08c5a3a09f598b63108d988b2f5c13c002b31bae0de",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.10"
+    },
+    {
+      "name": "jsonref",
+      "version": "1.1.0",
+      "licence": "MIT",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "590dc7773df6c21cbf948b5dac07a72a251db28b0238ceecce0a2abfa8ec30a9",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.7"
+    },
+    {
+      "name": "jsonschema",
+      "version": "4.26.0",
+      "licence": "MIT",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "d489f15263b8d200f8387e64b4c3a75f06629559fb73deb8fdfb525f2dab50ce",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.10"
+    },
+    {
+      "name": "jsonschema-path",
+      "version": "0.5.0",
+      "licence": "Apache Software License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: Apache Software License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "2790a070bc7abb08ea3dbe4d340ece4efadf639223001f020c7503229ba068e2",
+      "sha256_matches_pypi": true,
+      "requires_python": "<4.0.0,>=3.10"
+    },
+    {
+      "name": "jsonschema-specifications",
+      "version": "2025.9.1",
+      "licence": "MIT",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "98802fee3a11ee76ecaca44429fda8a41bff98b00a0f2838151b113f210cc6fe",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.9"
+    },
+    {
+      "name": "keyring",
+      "version": "25.7.0",
+      "licence": "MIT",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "be4a0b195f149690c166e850609a477c532ddbfbaed96a404d4e43f8d5e2689f",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.9"
+    },
+    {
+      "name": "kiwisolver",
+      "version": "1.5.1",
+      "licence": "BSD License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: BSD License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "06a6917674de9e0fe3f66f5430787f59a9f2ddb64af9b714eaec547e29ef5c19",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.10"
+    },
+    {
+      "name": "libtmux",
+      "version": "0.62.0",
+      "licence": "MIT License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: MIT License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "626aa6fae45e3a423e1acc81604efafa63b7262b1d67b2c7a8778b1ad691456b",
+      "sha256_matches_pypi": true,
+      "requires_python": "<4.0,>=3.10"
+    },
+    {
+      "name": "litellm",
+      "version": "1.105.7",
+      "licence": "MIT",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "3195cffd85d3e9dc8e21fad8a69abc4cc38d7d03902d6123f50a6adc8945a44a",
+      "sha256_matches_pypi": true,
+      "requires_python": "<3.15,>=3.10"
+    },
+    {
+      "name": "lmnr",
+      "version": "0.7.67",
+      "licence": "Apache-2.0",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "ad25bc2d6a311b54588f69f8e5b9b8a5c6e0574e6c1fcbc86e8b7d6c1f02e13a",
+      "sha256_matches_pypi": true,
+      "requires_python": "<4,>=3.10"
+    },
+    {
+      "name": "lmnr-claude-code-proxy",
+      "version": "0.2.0",
+      "licence": "LicenseRef-Proprietary",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "33629350caf91cedcdc45d6f86ce4dceba9a299fc03756a1510aa5414dbdc0a9",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.11"
+    },
+    {
+      "name": "lupa",
+      "version": "2.8",
+      "licence": "MIT style",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "281bedc5deb92d31e649a3552edd662449365a635904fa4d5cb4509c7245e34e",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.8"
+    },
+    {
+      "name": "lxml",
+      "version": "6.1.3",
+      "licence": "BSD-3-Clause",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "3e9a00d1c2c30936f7add097c41afc5da6556c580909104aafd382cac92a855c",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.8"
+    },
+    {
+      "name": "markdown-it-py",
+      "version": "4.2.0",
+      "licence": "MIT License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: MIT License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "9f7ebbcd14fe59494226453aed97c1070d83f8d24b6fc3a3bcf9a38092641c4a",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.10"
+    },
+    {
+      "name": "markdownify",
+      "version": "1.2.3",
+      "licence": "MIT License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: MIT License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "a189a0bedfd14009030fde5f85bb6f77c56897cb839b5c25315dd7d4e3e290ba",
+      "sha256_matches_pypi": true,
+      "requires_python": null
+    },
+    {
+      "name": "MarkupSafe",
+      "version": "3.0.4",
+      "licence": "BSD-3-Clause",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "11935df9bf455ed0c04eb87bcd720f02b1fe5e02128a9430f23aed6f93336fc7",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.9"
+    },
+    {
+      "name": "matplotlib",
+      "version": "3.11.0",
+      "licence": "Python Software Foundation License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: Python Software Foundation License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "ac6f1ef39f3d0f9e2463303013094992cdbe0f85f43bc54155bc472b2042768e",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.11"
+    },
+    {
+      "name": "mcp",
+      "version": "1.30.0",
+      "licence": "MIT License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: MIT License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "666edb5009503e1047c9d60346a756f94b261f05cc2625f23d41c728ffc484d0",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.10"
+    },
+    {
+      "name": "mcp-types",
+      "version": "2.3.0",
+      "licence": "MIT License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: MIT License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "968efdbdaedfab06adae40d378a34395f1090c5921d4be3c9cde283aaf76d91d",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.10"
+    },
+    {
+      "name": "mdurl",
+      "version": "0.1.2",
+      "licence": "MIT License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: MIT License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "84008a41e51615a49fc9966191ff91509e3c40b939176e643fd50a5c2196b8f8",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.7"
+    },
+    {
+      "name": "more-itertools",
+      "version": "11.2.1",
+      "licence": "MIT",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "35a7377edd1dd6608dcb2cdf534ded55ea32d49448875ad042cd3f879fb1ded0",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.11"
+    },
+    {
+      "name": "multidict",
+      "version": "7.2.1",
+      "licence": "Apache-2.0",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "781ca5dfc2f1d58e47f52216a0c1c7e1ba91ce8aa235459e20de2d402af77fb3",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.11"
+    },
+    {
+      "name": "numpy",
+      "version": "2.5.4",
+      "licence": "BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "a7b1b6353e36a7e50de2973a38d705c88ee93adcf120673cee7f45a4a3fa223a",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.12"
+    },
+    {
+      "name": "oauthlib",
+      "version": "4.0.1",
+      "licence": "BSD-3-Clause",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "498a298876e996301950a5b053d12c31628bb7b895db03666430c69ce182eb61",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.9"
+    },
+    {
+      "name": "ollama",
+      "version": "0.6.3",
+      "licence": "MIT",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "6a20bc42c1a5f889295d7ec490d35e5132fc31f339561530f43a8abd4dbfe508",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.8"
+    },
+    {
+      "name": "openai",
+      "version": "2.54.0",
+      "licence": "Apache Software License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: Apache Software License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "89089789197ccdb87f173a03145ed1598d00795220c93e96cf712b1cbf5e5f2b",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.10"
+    },
+    {
+      "name": "openapi-pydantic",
+      "version": "0.6.0",
+      "licence": "MIT License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: MIT License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "8bd6d548a250da37db96f461bcd52b3468e8834ad7d6db14b00a6b2ebbd163a3",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.9"
+    },
+    {
+      "name": "openhands-sdk",
+      "version": "1.60.1",
+      "licence": "MIT",
+      "licence_source": "upstream-repository",
+      "licence_evidence": "https://api.github.com/repos/OpenHands/software-agent-sdk",
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "f6efa8f8428ccc8abebbcf4c424bf3008a66a46f9f2340d37b3b306fcb45eb6b",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.12"
+    },
+    {
+      "name": "openhands-tools",
+      "version": "1.60.1",
+      "licence": "MIT",
+      "licence_source": "upstream-repository",
+      "licence_evidence": "https://api.github.com/repos/OpenHands/software-agent-sdk",
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "fc84a55630b46a88cd4b617b00c6511c0cadae5cfb0eeed6b6639e8ac67da93b",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.12"
+    },
+    {
+      "name": "opentelemetry-api",
+      "version": "1.45.2",
+      "licence": "Apache-2.0",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "2cbd737377e710ee740d261c94e93fa0f08e6d037c18f17513cc0a2d94479a34",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.10"
+    },
+    {
+      "name": "opentelemetry-exporter-http-transport",
+      "version": "0.66b2",
+      "licence": "Apache-2.0",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "fd5f5b490c099acda1cd7b909d5e8981436bf18cc8c6098d302d114c271720e9",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.10"
+    },
+    {
+      "name": "opentelemetry-exporter-otlp-common",
+      "version": "0.66b2",
+      "licence": "Apache-2.0",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "ace86efb75489f925f1ef809856ae5f0c7db534e4afdc624530222228b1236a5",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.10"
+    },
+    {
+      "name": "opentelemetry-exporter-otlp-proto-common",
+      "version": "1.45.2",
+      "licence": "Apache-2.0",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "af483b24217028892f017096731b794b196b785025d2e6808874720fd0b05a80",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.10"
+    },
+    {
+      "name": "opentelemetry-exporter-otlp-proto-grpc",
+      "version": "1.45.2",
+      "licence": "Apache-2.0",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "8a48d60835e90536846bd82de487bfbd81bccb5a1b3d0fb82edeea17db07395c",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.10"
+    },
+    {
+      "name": "opentelemetry-exporter-otlp-proto-http",
+      "version": "1.45.2",
+      "licence": "Apache-2.0",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "6e4d025138829d0ee57946930c2ccad6491ad4d92a958e9c7eea69278fe60cfc",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.10"
+    },
+    {
+      "name": "opentelemetry-instrumentation",
+      "version": "0.66b2",
+      "licence": "Apache Software License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: Apache Software License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "fa9ccfdab147a14af8107d19ef0a7b5015675273c5adced7a1fc38f28b42ec4c",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.10"
+    },
+    {
+      "name": "opentelemetry-instrumentation-threading",
+      "version": "0.66b2",
+      "licence": "Apache Software License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: Apache Software License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "647480ef889595d577fea66d0cfcec395cf5d89888bbe05ca9919355797c85a3",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.10"
+    },
+    {
+      "name": "opentelemetry-proto",
+      "version": "1.45.2",
+      "licence": "Apache-2.0",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "03a7ca1b43f89fd5b965d5975902bb2515c0c86e2428b456836e9a6149c6235a",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.10"
+    },
+    {
+      "name": "opentelemetry-sdk",
+      "version": "1.45.2",
+      "licence": "Apache-2.0",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "ff974ea70ee4f1d51e2ec152db37c2b626c7bf82bb3f7d86114fd8704e7199c6",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.10"
+    },
+    {
+      "name": "opentelemetry-semantic-conventions",
+      "version": "0.66b2",
+      "licence": "Apache-2.0",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "4cbe61e5f9275d57ab31708446e7938ef4291ebbe6a7fca6f7a629c5acae87d8",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.10"
+    },
+    {
+      "name": "opentelemetry-semantic-conventions-ai",
+      "version": "0.4.13",
+      "licence": "Apache Software License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: Apache Software License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "883a30a6bb5deaec0d646912b5f9f6dcbb9f6f72557b73d0f2560bf25d13e2d5",
+      "sha256_matches_pypi": true,
+      "requires_python": "<4,>=3.9"
+    },
+    {
+      "name": "orjson",
+      "version": "3.13.0",
+      "licence": "Apache Software License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: Apache Software License",
+        "License :: OSI Approved :: MIT License",
+        "License :: OSI Approved :: Mozilla Public License 2.0 (MPL 2.0)"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "b571236d8393edcd3236e07423f762bfcf571f852aad667a3bce9e7b755e0790",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.10"
+    },
+    {
+      "name": "packaging",
+      "version": "26.3",
+      "licence": "Apache-2.0 OR BSD-2-Clause",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "d7193f7c8e4e93f444fde0262bf90af30e16fa0ad0ad44cb553c87339b23cd1c",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.9"
+    },
+    {
+      "name": "pathable",
+      "version": "0.6.0",
+      "licence": "Apache Software License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: Apache Software License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "82c4ca6c98c502ad12e0d4e9779b6210afee93c38990988c8c5d1b49bdcdf566",
+      "sha256_matches_pypi": true,
+      "requires_python": "<4.0,>=3.10"
+    },
+    {
+      "name": "pfzy",
+      "version": "0.3.4",
+      "licence": "MIT License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: MIT License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "5f50d5b2b3207fa72e7ec0ef08372ef652685470974a107d0d4999fc5a903a96",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.7,<4.0"
+    },
+    {
+      "name": "pillow",
+      "version": "13.0.0",
+      "licence": "MIT-CMU",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "ff3fe9eb621fbb9db4c4be33ab946f6bac5f98ab50ca8d3260503653656c961b",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.11"
+    },
+    {
+      "name": "platformdirs",
+      "version": "4.14.5",
+      "licence": "MIT",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "8e778c6fa421516f4d3369449f8df3b0e1b72c0e0005fe88e3ec772d0a14e750",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.11"
+    },
+    {
+      "name": "pluggy",
+      "version": "1.7.0",
+      "licence": "MIT License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: MIT License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "7dd7b0d8832ba3cb632c306926ded123429211b83641b35dc5c41ad2d34f9bec",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.10"
+    },
+    {
+      "name": "portalocker",
+      "version": "2.10.1",
+      "licence": "BSD License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: BSD License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "53a5984ebc86a025552264b459b46a2086e269b21823cb572f8f28ee759e45bf",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.8"
+    },
+    {
+      "name": "posthog",
+      "version": "7.84.2",
+      "licence": "MIT",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "a3765d4f3078bb3e1eba755885bb7b284353c8d02599cf906f4072c22a5759cc",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.10"
+    },
+    {
+      "name": "prompt_toolkit",
+      "version": "3.0.53",
+      "licence": "BSD License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: BSD License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "01c0891d7f9237d5e339f7d3e42cdae80b7534abb1c7c0e3352efba6231492f2",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.10"
+    },
+    {
+      "name": "propcache",
+      "version": "0.5.4",
+      "licence": "Apache-2.0",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "98914de2c4d7f0f9f4a8c6ea4bf05841f4175796941e3ef7d47eb718f22311fb",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.10"
+    },
+    {
+      "name": "proto-plus",
+      "version": "1.29.0",
+      "licence": "Apache Software License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: Apache Software License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "8acd070469a7aaf43f440b022ef9757c8cac1a9f866e933f59ae98669ddc6c8b",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.10"
+    },
+    {
+      "name": "protobuf",
+      "version": "7.36.2",
+      "licence": "3-Clause BSD License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "a300819d441e078a5608c0d3c709796bb548136058fda017ae51d425b44fd353",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.10"
+    },
+    {
+      "name": "psutil",
+      "version": "7.2.2",
+      "licence": "BSD-3-Clause",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "eb7e81434c8d223ec4a219b5fc1c47d0417b12be7ea866e24fb5ad6e84b3d988",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.6"
+    },
+    {
+      "name": "py-key-value-aio",
+      "version": "0.4.6",
+      "licence": "Apache-2.0",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "820b30c7959fc738ea3d00160cdb10cd258f51e38737b2add530defeea1ded77",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.10"
+    },
+    {
+      "name": "pyasn1",
+      "version": "0.6.5",
+      "licence": "BSD-2-Clause",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "4017b0fce125096b8573b39c989fdb1a4b19cf761e683398184550fea0e66587",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.8"
+    },
+    {
+      "name": "pyasn1-modules",
+      "version": "0.4.2",
+      "licence": "BSD License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: BSD License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "29253a9207ce32b64c3ac6600edc75368f98473906e8fd1043bd6b5b1de2c14a",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.8"
+    },
+    {
+      "name": "pycparser",
+      "version": "3.12",
+      "licence": "BSD-3-Clause",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "a076f3f489b39b43ed13563a1dafe42447445bec2e294154ec5c57fcdda4c85e",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.11"
+    },
+    {
+      "name": "pydantic",
+      "version": "2.14.3",
+      "licence": "MIT",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "3f7b347782ab7e4cf4c798496ae3a82787d9f21ec12676a9c564355eeef8daa8",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.10"
+    },
+    {
+      "name": "pydantic_core",
+      "version": "2.50.4",
+      "licence": "MIT",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "ea2f61b0bc12f3592288503961b764579dea0658852d96a0b3d823614d808821",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.10"
+    },
+    {
+      "name": "pydantic-settings",
+      "version": "2.16.2",
+      "licence": "MIT License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: MIT License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "8d523e5c129b097686bde019bd6109bff53f4c8c3f63f1ddf9933ffa42e5ab4f",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.11"
+    },
+    {
+      "name": "Pygments",
+      "version": "2.21.0",
+      "licence": "BSD-2-Clause",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "2363c69b61c4a97c838da3b130dcd6468f4848992b21a82f2a63ec34377137d9",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.9"
+    },
+    {
+      "name": "PyJWT",
+      "version": "2.15.1",
+      "licence": "MIT",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "42d59d631f7768a1028a64c7ff581a9bf7519804daf91fc5b6c56e30eec5e193",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.9"
+    },
+    {
+      "name": "PyOTP",
+      "version": "2.10.0",
+      "licence": "MIT",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "1df2f6a1bcc3bb0716172a5215ddc2f8c7c7fd26a13df9927d52e1746934836c",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.8"
+    },
+    {
+      "name": "pyparsing",
+      "version": "3.3.3",
+      "licence": "MIT",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "ece8c00a69cf01b45d0b1dedabb469c90d8caf996d4fda40f147627a122849a4",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.9"
+    },
+    {
+      "name": "pypdf",
+      "version": "6.21.4",
+      "licence": "BSD-3-Clause",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "33e4fb41ca352810eb4e9838aa0d82d6888a5f8bf682f43e99cce5faa666255c",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.9"
+    },
+    {
+      "name": "pyperclip",
+      "version": "1.11.0",
+      "licence": "BSD License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: BSD License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "299403e9ff44581cb9ba2ffeed69c7aa96a008622ad0c46cb575ca75b5b84273",
+      "sha256_matches_pypi": true,
+      "requires_python": null
+    },
+    {
+      "name": "pytest",
+      "version": "8.4.2",
+      "licence": "MIT License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: MIT License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "872f880de3fc3a5bdc88a11b39c9710c3497a547cfa9320bc3c5e62fbf272e79",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.9"
+    },
+    {
+      "name": "python-dateutil",
+      "version": "2.9.0.post0",
+      "licence": "Apache Software License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: Apache Software License",
+        "License :: OSI Approved :: BSD License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "a8b2bc7bffae282281c8140a97d3aa9c14da0b136dfe83f850eea9a5f7470427",
+      "sha256_matches_pypi": true,
+      "requires_python": "!=3.0.*,!=3.1.*,!=3.2.*,>=2.7"
+    },
+    {
+      "name": "python-docx",
+      "version": "1.2.0",
+      "licence": "MIT License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: MIT License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "3fd478f3250fbbbfd3b94fe1e985955737c145627498896a8a6bf81f4baf66c7",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.9"
+    },
+    {
+      "name": "python-dotenv",
+      "version": "1.2.4",
+      "licence": "BSD-3-Clause",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "42269a8a5b3fd54ffa6f3d84b18abed50064717576b4ecf03dc4a55d8aa04fdc",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.10"
+    },
+    {
+      "name": "python-frontmatter",
+      "version": "1.3.0",
+      "licence": "MIT",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "9f7dd9260bec99044219159a329f64f039087f9d1a2124c9442556f2fe6f82ec",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.10"
+    },
+    {
+      "name": "python-json-logger",
+      "version": "4.2.0",
+      "licence": "BSD-2-Clause",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "158a52126fcd6869e09574d2b66272666f3dc8f468c62637ef9a1fa883719cb9",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.10"
+    },
+    {
+      "name": "python-multipart",
+      "version": "0.0.33",
+      "licence": "Apache Software License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: Apache Software License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "8f16c07b36add9da6b2ee87d3efcaf0a45a6de9c3d0a5dd94e9ccf7675a7bc45",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.11"
+    },
+    {
+      "name": "pywin32",
+      "version": "312",
+      "licence": "Python Software Foundation License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: Python Software Foundation License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "b457f6d628a47e8a7346ce22acb7e1a46a4a78b52e1d17e1af56871bd19a93bc",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.9"
+    },
+    {
+      "name": "pywin32-ctypes",
+      "version": "0.2.3",
+      "licence": "BSD-3-Clause",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "8a1513379d709975552d202d942d9837758905c8d01eb82b8bcc30918929e7b8",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.6"
+    },
+    {
+      "name": "PyYAML",
+      "version": "6.0.3",
+      "licence": "MIT License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: MIT License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "5fcd34e47f6e0b794d17de1b4ff496c00986e1c83f7ab2fb8fcfe9616ff7477b",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.8"
+    },
+    {
+      "name": "redis",
+      "version": "8.1.0",
+      "licence": "MIT License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: MIT License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "a4fe1aac3d3b3cc791d4b3d5931c5a956045dc951ee74d1c913ee3ac4d2ee9fb",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.10"
+    },
+    {
+      "name": "referencing",
+      "version": "0.37.0",
+      "licence": "MIT",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "381329a9f99628c9069361716891d34ad94af76e461dcb0335825aecc7692231",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.10"
+    },
+    {
+      "name": "regex",
+      "version": "2026.9.29",
+      "licence": "Apache-2.0 AND CNRI-Python",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "fdd88ed5e20b1bcdd234421e454962c971aa44b653bdb7f1ea9ef683e90fb649",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.10"
+    },
+    {
+      "name": "reportlab",
+      "version": "5.1.0",
+      "licence": "BSD License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: BSD License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "59fdbaec5efe437095ad1d7292ec9a271c8ca2d3ec75e889c6e61400929b90df",
+      "sha256_matches_pypi": true,
+      "requires_python": "<4,>=3.9"
+    },
+    {
+      "name": "requests",
+      "version": "2.34.2",
+      "licence": "Apache Software License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: Apache Software License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "2a0d60c172f83ac6ab31e4554906c0f3b3588d37b5cb939b1c061f4907e278e0",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.10"
+    },
+    {
+      "name": "requests-oauthlib",
+      "version": "2.0.0",
+      "licence": "BSD License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: BSD License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "7dd8a5c40426b779b0868c404bdef9768deccf22749cde15852df527e6269b36",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.4"
+    },
+    {
+      "name": "rich",
+      "version": "15.0.0",
+      "licence": "MIT License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: MIT License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "33bd4ef74232fb73fe9279a257718407f169c09b78a87ad3d296f548e27de0bb",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.9.0"
+    },
+    {
+      "name": "rich-rst",
+      "version": "2.2.0",
+      "licence": "MIT",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "1ea1c43813dc4a8d86475fce27ffb74e0ada3d4656c9f8130ba2a59868055fe9",
+      "sha256_matches_pypi": true,
+      "requires_python": null
+    },
+    {
+      "name": "rpds-py",
+      "version": "2026.9.1",
+      "licence": "MIT",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "5ce8943f79c2210f7abcc28e86367b03b28d95027fd01c46d2472373ae70c86f",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.11"
+    },
+    {
+      "name": "s3transfer",
+      "version": "0.19.3",
+      "licence": "Apache Software License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: Apache Software License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "24eb7535804306355e31c952a90022bf5b2f9d760f9a11062c7493a217c08553",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.10"
+    },
+    {
+      "name": "screeninfo",
+      "version": "0.8.1",
+      "licence": "MIT License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: MIT License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "e97d6b173856edcfa3bd282f81deb528188aff14b11ec3e195584e7641be733c",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.6.2,<4.0.0"
+    },
+    {
+      "name": "six",
+      "version": "1.17.0",
+      "licence": "MIT License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: MIT License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "4721f391ed90541fddacab5acf947aa0d3dc7d27b2e1e8eda2be8970586c3274",
+      "sha256_matches_pypi": true,
+      "requires_python": "!=3.0.*,!=3.1.*,!=3.2.*,>=2.7"
+    },
+    {
+      "name": "sniffio",
+      "version": "1.3.1",
+      "licence": "Apache Software License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: Apache Software License",
+        "License :: OSI Approved :: MIT License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "2f6da418d1f1e0fddd844478f41680e794e6051915791a034ff65e5f100525a2",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.7"
+    },
+    {
+      "name": "socksio",
+      "version": "1.0.0",
+      "licence": "MIT License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: MIT License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "95dc1f15f9b34e8d7b16f06d74b8ccf48f609af32ab33c608d08761c5dcbb1f3",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.6"
+    },
+    {
+      "name": "sortedcontainers",
+      "version": "2.4.0",
+      "licence": "Apache Software License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: Apache Software License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "a163dcaede0f1c021485e957a39245190e74249897e2ae4b2aa38595db237ee0",
+      "sha256_matches_pypi": true,
+      "requires_python": ""
+    },
+    {
+      "name": "soupsieve",
+      "version": "4.0.1",
+      "licence": "MIT License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: MIT License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "2e68cf7dd5a0f29d81f9d485275ccf294e6475f615e211895d91cb81f8614f04",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.11.5"
+    },
+    {
+      "name": "sse-starlette",
+      "version": "3.6.0",
+      "licence": "BSD-3-Clause",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "e4dfa4d237d2712cb2b4d4918eda9b457cd6b44bbecdc838af75de836565bafd",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.11"
+    },
+    {
+      "name": "starlette",
+      "version": "1.10.0",
+      "licence": "BSD-3-Clause",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "478c0ab3b4ced6e82719849c118fa406f0278a3499c1a898cd15cd31bdc38ce4",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.11"
+    },
+    {
+      "name": "tenacity",
+      "version": "9.1.4",
+      "licence": "Apache Software License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: Apache Software License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "6095a360c919085f28c6527de529e76a06ad89b23659fa881ae0649b867a9d55",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.10"
+    },
+    {
+      "name": "tiktoken",
+      "version": "0.14.0",
+      "licence": "MIT License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "087538c080e5ff421abd3a0785ed63c5111d06af98e6cd0d374dbe5969147ca3",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.9"
+    },
+    {
+      "name": "tokenizers",
+      "version": "0.23.3",
+      "licence": "Apache Software License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: Apache Software License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "1f0823bb00c5fdc98e487354d54dd55a03848d61a1a0bf29a68c77f24f3b26c3",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.10"
+    },
+    {
+      "name": "tom-swe",
+      "version": "1.0.3",
+      "licence": "MIT License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: MIT License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "7b1172b29eb5c8fb7f1975016e7b6a238511b9ac2a7a980bd400dcb4e29773f2",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.10"
+    },
+    {
+      "name": "tqdm",
+      "version": "4.70.1",
+      "licence": "MPL-2.0 AND MIT",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [
+        {
+          "family": "file-copyleft",
+          "note": "MPL: modified files must be published"
+        }
+      ],
+      "locally_built": false,
+      "sha256": "c293e525e6fef9c20e8728fd4612df02a0aa31bb5fe91ecd93e123b1b7bffa73",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.8"
+    },
+    {
+      "name": "tree-sitter",
+      "version": "0.26.0",
+      "licence": "MIT License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: MIT License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "ca89e361a276dbc934b28a43dd881199e25d34ff5493ee0ce45f3c52a6124a37",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.10"
+    },
+    {
+      "name": "tree-sitter-bash",
+      "version": "0.25.1",
+      "licence": "MIT License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: MIT License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "52a6802d9218f86278aa3e8b459c3abdad67eed0fde1f9f13aca5b6c634217a6",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.10"
+    },
+    {
+      "name": "truststore",
+      "version": "0.10.5",
+      "licence": "MIT",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "9aaaedaefaf06d8b206278cf8b5012bc897f485a874503501e12d776df78951c",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.10"
+    },
+    {
+      "name": "typing-extensions",
+      "version": "4.16.0",
+      "licence": "PSF-2.0",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.9"
+    },
+    {
+      "name": "typing-inspection",
+      "version": "0.4.5",
+      "licence": "MIT",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "bc210535442b39e1bf2805e0c7a17dfd6a4ace760c84c7f7d16245d23a6b1c39",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.10"
+    },
+    {
+      "name": "tzdata",
+      "version": "2026.6",
+      "licence": "Apache-2.0",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "0a10eec6e13ef16b627fabed9a5f2ba61a62b1c67f327305f4e7e412a70b4aec",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=2"
+    },
+    {
+      "name": "uncalled-for",
+      "version": "0.6.0",
+      "licence": "MIT License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: MIT License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "5c6932836965b0e6b0a80f9962388922f3bb235431d8f5d3fedc2ad07b581189",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.11"
+    },
+    {
+      "name": "uritemplate",
+      "version": "4.2.0",
+      "licence": "BSD 3-Clause OR Apache-2.0",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "962201ba1c4edcab02e60f9a0d3821e82dfc5d2d6662a21abd533879bdb8a686",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.9"
+    },
+    {
+      "name": "urllib3",
+      "version": "2.8.0",
+      "licence": "MIT",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "0cf3cae568d36aa9576b28dfb35f11328f1cb974ca7647d9475ebb86c75ac6e3",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.10"
+    },
+    {
+      "name": "uuid7",
+      "version": "0.1.0",
+      "licence": "MIT License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: MIT License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "5e259bb63c8cb4aded5927ff41b444a80d0c7124e8a0ced7cf44efa1f5cccf61",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.7"
+    },
+    {
+      "name": "uvicorn",
+      "version": "0.54.0",
+      "licence": "BSD-3-Clause",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "505bdb0f318731d45f1f712071fc781a8981f6847a31c902c9f5e652d4f67faf",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.10"
+    },
+    {
+      "name": "watchfiles",
+      "version": "1.3.0",
+      "licence": "MIT License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: MIT License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "1acabde19b67e673274e89a04d613b7fb1f122e2c4b8ec9a581e59c149264b61",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.10"
+    },
+    {
+      "name": "wcwidth",
+      "version": "0.9.4",
+      "licence": "MIT License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: MIT License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "f28d77153303450ee13ebbe888297e75cf532c754555b6cabafc9bdda16c421c",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.9"
+    },
+    {
+      "name": "websockets",
+      "version": "16.1.1",
+      "licence": "BSD-3-Clause",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "b436f6ec4fc3a6b4237c84d3f83170ed2b40bb584222f0ac47a0c8a5921980c7",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.10"
+    },
+    {
+      "name": "wrapt",
+      "version": "1.17.3",
+      "licence": "BSD License",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [
+        "License :: OSI Approved :: BSD License"
+      ],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "e71d5c6ebac14875668a1e90baf2ea0ef5b7ac7918355850c0908ae82bcb297c",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.8"
+    },
+    {
+      "name": "yarl",
+      "version": "1.25.1",
+      "licence": "Apache-2.0",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "7d575b54cb3863ef9bc290ea4b009999d55dc237326131e4853cf33e888fee03",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.10"
+    },
+    {
+      "name": "zipp",
+      "version": "4.1.2",
+      "licence": "MIT",
+      "licence_source": "wheel-metadata",
+      "licence_evidence": null,
+      "classifiers": [],
+      "copyleft": [],
+      "locally_built": false,
+      "sha256": "b30cb6cd253122169c47de245ca24a86bac2a5d3802ba15bf7ba6414eb9e144d",
+      "sha256_matches_pypi": true,
+      "requires_python": ">=3.10"
+    }
+  ]
+}

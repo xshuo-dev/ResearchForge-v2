@@ -1,0 +1,63 @@
+{
+  "sdk_version": "1.60.1",
+  "base_url": "https://ws-hyq21bnl4plehena.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+  "model": "deepseek-v4-flash-0731",
+  "key_fingerprint": {
+    "len": 117,
+    "prefix": "sk-w",
+    "source": "C:\\Users\\24866\\.dsh\\.credentials.yaml"
+  },
+  "attempts": [
+    {
+      "model_id": "openai/deepseek-v4-flash-0731",
+      "base_url": "https://ws-hyq21bnl4plehena.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+      "ok": true,
+      "elapsed_s": 2.18,
+      "content": "RESEARCHFORGE_SDK_LLM_OK",
+      "tool_calls": 0,
+      "raw_response_id": "chatcmpl-0b9b51fd-ce50-9cbc-8ea0-cef16113a18d",
+      "usage": {
+        "completion_tokens": 33,
+        "prompt_tokens": 96,
+        "total_tokens": 129,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": null,
+          "audio_tokens": null,
+          "reasoning_tokens": 22,
+          "rejected_prediction_tokens": null,
+          "text_tokens": null,
+          "image_tokens": null,
+          "video_tokens": null
+        },
+        "prompt_tokens_details": {
+          "audio_tokens": null,
+          "cached_tokens": 0,
+          "text_tokens": null,
+          "image_tokens": null,
+          "video_tokens": null
+        }
+      },
+      "metrics": {
+        "accumulated_cost": 0.0,
+        "token_usage": {
+          "model": "openai/deepseek-v4-flash-0731",
+          "prompt_tokens": 96,
+          "completion_tokens": 33,
+          "cache_read_tokens": 0,
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 22,
+          "context_window": 0,
+          "per_turn_token": 129,
+          "response_id": ""
+        }
+      }
+    },
+    {
+      "model_id": "deepseek-v4-flash-0731",
+      "base_url": "https://ws-hyq21bnl4plehena.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+      "ok": false,
+      "elapsed_s": 0.0,
+      "error": "LLMBadRequestError: litellm.BadRequestError: LLM Provider NOT provided. Pass in the LLM provider you are trying to call. You passed model=deepseek-v4-flash-0731\n Pass model as E.g. For 'Huggingface' inference endpoints pass in `completion(model='huggingface/starcoder',..)` Learn more: https://docs.litellm.ai/docs/providers"
+    }
+  ]
+}

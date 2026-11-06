@@ -1,0 +1,23 @@
+{
+  "probe": "P0-B real model API probe",
+  "results": [
+    {
+      "route": "bailian",
+      "base_url": "https://ws-hyq21bnl4plehena.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+      "key_env": "BAILIAN_API_KEY",
+      "model": "deepseek-v4-flash-0731",
+      "credential": {
+        "length": 117,
+        "prefix4": "sk-w",
+        "looks_like_ark": false,
+        "looks_like_sk": true
+      },
+      "result": {
+        "ok": false,
+        "http_status": 403,
+        "elapsed_s": 0.27,
+        "error_body": "{\"error\":{\"message\":\"Access to model denied. Please make sure you are eligible for using the model.\",\"id\":\"7e9cc4c9-69e2-9216-b0eb-0339188da3ef\",\"type\":\"AccessDenied.Unpurchased\",\"code\":\"AccessDenied.Unpurchased\"}}"
+      }
+    }
+  ]
+}

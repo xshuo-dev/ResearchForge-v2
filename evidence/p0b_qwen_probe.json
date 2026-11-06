@@ -1,0 +1,47 @@
+{
+  "checked_at": "2026-11-06T18:57:00+0800",
+  "results": [
+    {
+      "model": "qwen3.8-max",
+      "base_url": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+      "ok": false,
+      "http_status": 400,
+      "error_body": "{\"error\":{\"message\":\"Access denied, please make sure your account is in good standing. For details, see: https://help.aliyun.com/zh/model-studio/error-code#overdue-payment\",\"type\":\"Arrearage\",\"param\":null,\"code\":\"Arreara"
+    },
+    {
+      "model": "qwen-max",
+      "base_url": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+      "ok": false,
+      "http_status": 400,
+      "error_body": "{\"error\":{\"message\":\"Access denied, please make sure your account is in good standing. For details, see: https://help.aliyun.com/zh/model-studio/error-code#overdue-payment\",\"type\":\"Arrearage\",\"param\":null,\"code\":\"Arreara"
+    },
+    {
+      "model": "qwen-plus",
+      "base_url": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+      "ok": false,
+      "http_status": 400,
+      "error_body": "{\"error\":{\"message\":\"Access denied, please make sure your account is in good standing. For details, see: https://help.aliyun.com/zh/model-studio/error-code#overdue-payment\",\"type\":\"Arrearage\",\"param\":null,\"code\":\"Arreara"
+    },
+    {
+      "model": "qwen3.8-flash",
+      "base_url": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+      "ok": false,
+      "http_status": 403,
+      "error_body": "{\"error\":{\"message\":\"Access to model denied. Please make sure you are eligible for using the model.\",\"type\":\"AccessDenied.Unpurchased\",\"param\":null,\"code\":\"AccessDenied.Unpurchased\"},\"request_id\":\"4347c124-48ad-9b4c-b7a1"
+    },
+    {
+      "model": "qwen3.7-max",
+      "base_url": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+      "ok": false,
+      "http_status": 400,
+      "error_body": "{\"error\":{\"message\":\"Access denied, please make sure your account is in good standing. For details, see: https://help.aliyun.com/zh/model-studio/error-code#overdue-payment\",\"type\":\"Arrearage\",\"param\":null,\"code\":\"Arreara"
+    },
+    {
+      "model": "qwen3.8-27b",
+      "base_url": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+      "ok": false,
+      "http_status": 400,
+      "error_body": "{\"error\":{\"message\":\"Access denied, please make sure your account is in good standing. For details, see: https://help.aliyun.com/zh/model-studio/error-code#overdue-payment\",\"type\":\"Arrearage\",\"param\":null,\"code\":\"Arreara"
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "task_id": "task_42a66413c5e1",
+  "goal": "P0-B S3: cancel a long-running agent process tree",
+  "workspace": "E:\\ResearchForge\\workspaces\\p0b-cancel",
+  "state": "cancelled",
+  "created_at": "2026-11-06T18:53:46.962742+08:00",
+  "updated_at": "2026-11-06T18:55:51.069635+08:00",
+  "event_count": 10,
+  "last_seq": 10,
+  "artifacts": {},
+  "usage": {},
+  "error": null,
+  "cancel_reason": "operator pressed stop during a long command",
+  "terminated_pids": []
+}

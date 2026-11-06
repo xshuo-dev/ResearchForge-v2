@@ -1,0 +1,410 @@
+{
+  "meta": {
+    "started_at": "2026-11-06T18:45:28+0800",
+    "platform": {
+      "python": "3.12.14",
+      "python_executable": "E:\\ResearchForge\\.venv\\Scripts\\python.exe",
+      "platform": "Windows-11-10.0.26200-SP0",
+      "openhands.sdk": "1.60.1",
+      "openhands.tools": "1.60.1",
+      "litellm": "unavailable: AttributeError",
+      "psutil": "7.2.2",
+      "numpy": "2.5.4",
+      "matplotlib": "3.11.0",
+      "pytest": "8.4.2"
+    },
+    "driver": "scripts/p0b_run.py",
+    "env_bootstrap": {
+      "OH_PERSISTENCE_DIR": "E:\\ResearchForge\\workspaces\\.rf-state\\openhands",
+      "MPLCONFIGDIR": "E:\\ResearchForge\\workspaces\\.rf-state\\mpl",
+      "PYTHONUTF8": "1",
+      "PYTHONIOENCODING": "utf-8",
+      "PATH_PREFIX": "E:\\ResearchForge\\.venv\\Scripts"
+    }
+  },
+  "errors": [
+    {
+      "scenario": "s1",
+      "error": "PermissionError: [WinError 5] 拒绝访问。: 'C:\\\\Users\\\\24866\\\\.openhands'",
+      "trace": "Traceback (most recent call last):\n  File \"C:\\Users\\24866\\AppData\\Roaming\\uv\\python\\cpython-3.12.14-windows-x86_64-none\\Lib\\pathlib.py\", line 1311, in mkdir\n    os.mkdir(self, mode)\nFileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'C:\\\\Users\\\\24866\\\\.openhands\\\\profiles'\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"E:\\ResearchForge\\scripts\\p0b_run.py\", line 527, in main\n    result = scenario_s1(data)\n             ^^^^^^^^^^^^^^^^^\n  File \"E:\\ResearchForge\\scripts\\p0b_run.py\", line 184, in scenario_s1\n    adapter = build_adapter(workspace, supervisor, task, max_iter=40)\n              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"E:\\ResearchForge\\scripts\\p0b_run.py\", line 122, in build_adapter\n    adapter.build()\n  File \"E:\\ResearchForge\\runtime\\adapters\\openhands\\adapter.py\", line 116, in build\n    self.conversation = LocalConversation(\n                        ^^^^^^^^^^^^^^^^^^\n  File \"E:\\ResearchForge\\.venv\\Lib\\site-packages\\openhands\\sdk\\conversation\\impl\\local_conversation.py\", line 552, in __init__\n    self._profile_store = LLMProfileStore(profile_store_dir)\n                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"E:\\ResearchForge\\.venv\\Lib\\site-packages\\openhands\\sdk\\llm\\llm_profile_store.py\", line 115, in __init__\n    self.base_dir.mkdir(parents=True, exist_ok=True)\n  File \"C:\\Users\\24866\\AppData\\Roaming\\uv\\python\\cpython-3.12.14-windows-x86_64-none\\Lib\\pathlib.py\", line 1315, in mkdir\n    self.parent.mkdir(parents=True, exist_ok=True)\n  File \"C:\\Users\\24866\\AppData\\Roaming\\uv\\python\\cpython-3.12.14-windows-x86_64-none\\Lib\\pathlib.py\", line 1311, in mkdir\n    os.mkdir(self, mode)\nPermissionError: [WinError 5] 拒绝访问。: 'C:\\\\Users\\\\24866\\\\.openhands'\n"
+    },
+    {
+      "scenario": "s3",
+      "error": "KeyError: 'alive_after_cancel'",
+      "trace": "Traceback (most recent call last):\n  File \"E:\\ResearchForge\\scripts\\p0b_run.py\", line 601, in main\n    k: result[k]\n       ~~~~~~^^^\nKeyError: 'alive_after_cancel'\n"
+    },
+    {
+      "scenario": "summary",
+      "error": "KeyError: 'unparsed_lines'",
+      "trace": "Traceback (most recent call last):\n  File \"E:\\ResearchForge\\scripts\\p0b_run.py\", line 630, in main\n    ok = ok and check[\"gapless_seq\"] and check[\"schema_ok\"] and check[\"unparsed_lines\"] == 0\n                                                                ~~~~~^^^^^^^^^^^^^^^^^^\nKeyError: 'unparsed_lines'\n"
+    }
+  ],
+  "scenarios": {
+    "S1": {
+      "task_id": "task_b2796a16bf7c",
+      "state": "completed",
+      "elapsed_s": 34.54,
+      "error": null,
+      "final_status": "finished",
+      "usage": {
+        "model": "openai/deepseek-v4-flash-0731",
+        "accumulated_cost_usd": 0.0,
+        "cost_is_known": false,
+        "prompt_tokens": 32813,
+        "completion_tokens": 2557,
+        "reasoning_tokens": 1245,
+        "cache_read_tokens": 27392,
+        "total_tokens": 35370,
+        "llm_calls": 6
+      },
+      "raw_event_counts": {
+        "SystemPromptEvent": 1,
+        "MessageEvent": 2,
+        "ActionEvent": 7,
+        "AgentErrorEvent": 1,
+        "ObservationEvent": 6
+      },
+      "rf_event_counts": {
+        "task.created": 1,
+        "runtime.log": 4,
+        "task.started": 1,
+        "task.input": 1,
+        "tool.started": 7,
+        "tool.error": 1,
+        "tool.finished": 6,
+        "artifact.created": 8,
+        "agent.message": 1,
+        "task.completed": 1
+      },
+      "artifacts": {
+        "dataset.csv": {
+          "path": "dataset.csv",
+          "bytes": 13056,
+          "sha256": "0ffe31ac694238bc79134e28bdeda9fae728b7a5f9472a675842d1e0f761df03",
+          "mime": "text/csv"
+        },
+        "generate_analysis.py": {
+          "path": "generate_analysis.py",
+          "bytes": 2324,
+          "sha256": "3399ca45af4ceafc6ffee7236de2084c334890070b78ccc16ce04653a349cf7b",
+          "mime": "text/x-python"
+        },
+        "report.md": {
+          "path": "report.md",
+          "bytes": 225,
+          "sha256": "105b9b92ded228cbcf07ca0e3002c5010e99b055005bad7bccf6d190472c1cf3",
+          "mime": "text/markdown"
+        },
+        "result.png": {
+          "path": "result.png",
+          "bytes": 64606,
+          "sha256": "2bd8d3ca9b43159e87308e4842d2441bb9a73a5072f4da76a11dd0174b1c4140",
+          "mime": "image/png"
+        }
+      },
+      "event_log": "workspaces\\p0b-experiment\\execution.log",
+      "close_info": {
+        "closed": true,
+        "conversation_closed": true
+      },
+      "deliverables": {
+        "dataset.csv": {
+          "exists": true,
+          "bytes": 13056
+        },
+        "result.png": {
+          "exists": true,
+          "bytes": 64606
+        },
+        "report.md": {
+          "exists": true,
+          "bytes": 225
+        },
+        "generate_analysis.py": {
+          "exists": true,
+          "bytes": 2324
+        }
+      },
+      "dataset": {
+        "header": "sample_id,x,y,group",
+        "row_count": 400
+      },
+      "png_signature_ok": true
+    },
+    "S2": {
+      "approve": {
+        "task_id": "task_5928650c6371",
+        "state": "completed",
+        "elapsed_s": 7.3,
+        "error": null,
+        "final_status": "waiting_for_confirmation",
+        "usage": {
+          "model": "openai/deepseek-v4-flash-0731",
+          "accumulated_cost_usd": 0.0,
+          "cost_is_known": false,
+          "prompt_tokens": 6745,
+          "completion_tokens": 404,
+          "reasoning_tokens": 68,
+          "cache_read_tokens": 4864,
+          "total_tokens": 7149,
+          "llm_calls": 2
+        },
+        "raw_event_counts": {
+          "SystemPromptEvent": 1,
+          "MessageEvent": 1,
+          "ActionEvent": 2,
+          "AgentErrorEvent": 1
+        },
+        "rf_event_counts": {
+          "task.created": 1,
+          "runtime.log": 6,
+          "task.started": 1,
+          "task.input": 1,
+          "tool.started": 2,
+          "approval.requested": 1,
+          "approval.granted": 1,
+          "tool.error": 1,
+          "artifact.created": 1,
+          "task.completed": 1
+        },
+        "artifacts": {
+          "approval_probe.txt": {
+            "path": "approval_probe.txt",
+            "bytes": 25,
+            "sha256": "37095334e4d71269bedce3a72686fa947b09c3dfaaea3a8915f307c15878c96d",
+            "mime": "text/plain"
+          }
+        },
+        "event_log": "workspaces\\p0b-approval-approve\\execution.log",
+        "close_info": {
+          "closed": true,
+          "conversation_closed": true
+        },
+        "stopped_for_confirmation": true,
+        "file_existed_before_approval": false,
+        "approve_call_ok": true,
+        "file_existed_after_approval": true,
+        "content_after": "RESEARCHFORGE_APPROVAL_OK"
+      },
+      "reject": {
+        "task_id": "task_8ec0386f91d2",
+        "state": "completed",
+        "elapsed_s": 4.11,
+        "error": null,
+        "final_status": "idle",
+        "usage": {
+          "model": "openai/deepseek-v4-flash-0731",
+          "accumulated_cost_usd": 0.0,
+          "cost_is_known": false,
+          "prompt_tokens": 3243,
+          "completion_tokens": 222,
+          "reasoning_tokens": 75,
+          "cache_read_tokens": 1792,
+          "total_tokens": 3465,
+          "llm_calls": 1
+        },
+        "raw_event_counts": {
+          "SystemPromptEvent": 1,
+          "MessageEvent": 1,
+          "ActionEvent": 1,
+          "UserRejectObservation": 1
+        },
+        "rf_event_counts": {
+          "task.created": 1,
+          "runtime.log": 4,
+          "task.started": 1,
+          "task.input": 1,
+          "tool.started": 1,
+          "approval.requested": 1,
+          "approval.denied": 1,
+          "task.completed": 1
+        },
+        "artifacts": {},
+        "event_log": "workspaces\\p0b-approval-reject\\execution.log",
+        "close_info": {
+          "closed": true,
+          "conversation_closed": true
+        },
+        "stopped_for_confirmation": true,
+        "reject_call_ok": true,
+        "file_created_despite_reject": false
+      }
+    },
+    "S3": {
+      "task_id": "task_42a66413c5e1",
+      "state_after_cancel": "cancelled",
+      "elapsed_s": 2.57,
+      "error": "ConversationRunError: Conversation run failed for id=e4e80bcb-2727-473a-8004-cc557a1c58d4: litellm.APIError: APIError: OpenAIException - Access to model denied. Please make sure you are eligible for using the model.\n\nConversation logs are stored at: E:\\ResearchForge\\workspaces\\p0b-cancel\\.runtime\\conversation\\e4e80bcb2727473a8004cc557a1c58d4\n\nTo help debug this issue, please file a bug report at:\n  https://github.com/OpenHands/software-agent-sdk/issues/new\nand attach the conversation logs from the directory above.",
+      "final_status": "error",
+      "detected_pids": null,
+      "spawn_to_cancel_s": null,
+      "alive_before_cancel": null,
+      "graceful_stop_within_grace": null,
+      "grace_s": null,
+      "alive_after_grace": null,
+      "close_returned_s": null,
+      "run_returned_after_close": null,
+      "alive_after_close": null,
+      "alive_final": {},
+      "killed_by_supervisor": [],
+      "terminated_by_runtime": [],
+      "all_dead": false,
+      "natural_exit_impossible": false,
+      "stopper_error": null,
+      "close_error": null,
+      "usage": {
+        "model": "openai/deepseek-v4-flash-0731",
+        "accumulated_cost_usd": 0.0,
+        "cost_is_known": false,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "reasoning_tokens": 0,
+        "cache_read_tokens": 0,
+        "total_tokens": 0,
+        "llm_calls": 0
+      },
+      "raw_event_counts": {},
+      "rf_event_counts": {
+        "task.created": 1,
+        "runtime.log": 4,
+        "task.started": 1,
+        "task.input": 1,
+        "task.failed": 1,
+        "task.interrupted": 1,
+        "task.cancelled": 1
+      },
+      "artifacts": {},
+      "event_log": "workspaces\\p0b-cancel\\execution.log",
+      "double_cancel_was_noop": true
+    }
+  },
+  "summary": {
+    "event_log_checks": {
+      "workspaces\\p0b-approval-approve\\execution.log": {
+        "records": 16,
+        "gapless_seq": true,
+        "unparseable_lines": 0,
+        "schemas": [
+          "rf.task.event.v1"
+        ],
+        "schema_ok": true,
+        "unknown_event_types": [],
+        "types": {
+          "task.created": 1,
+          "runtime.log": 6,
+          "task.started": 1,
+          "task.input": 1,
+          "tool.started": 2,
+          "approval.requested": 1,
+          "approval.granted": 1,
+          "tool.error": 1,
+          "artifact.created": 1,
+          "task.completed": 1
+        }
+      },
+      "workspaces\\p0b-approval-reject\\execution.log": {
+        "records": 11,
+        "gapless_seq": true,
+        "unparseable_lines": 0,
+        "schemas": [
+          "rf.task.event.v1"
+        ],
+        "schema_ok": true,
+        "unknown_event_types": [],
+        "types": {
+          "task.created": 1,
+          "runtime.log": 4,
+          "task.started": 1,
+          "task.input": 1,
+          "tool.started": 1,
+          "approval.requested": 1,
+          "approval.denied": 1,
+          "task.completed": 1
+        }
+      },
+      "workspaces\\p0b-cancel\\execution.log": {
+        "records": 10,
+        "gapless_seq": true,
+        "unparseable_lines": 0,
+        "schemas": [
+          "rf.task.event.v1"
+        ],
+        "schema_ok": true,
+        "unknown_event_types": [],
+        "types": {
+          "task.created": 1,
+          "runtime.log": 4,
+          "task.started": 1,
+          "task.input": 1,
+          "task.failed": 1,
+          "task.interrupted": 1,
+          "task.cancelled": 1
+        }
+      },
+      "workspaces\\p0b-experiment\\execution.log": {
+        "records": 31,
+        "gapless_seq": true,
+        "unparseable_lines": 0,
+        "schemas": [
+          "rf.task.event.v1"
+        ],
+        "schema_ok": true,
+        "unknown_event_types": [],
+        "types": {
+          "task.created": 1,
+          "runtime.log": 4,
+          "task.started": 1,
+          "task.input": 1,
+          "tool.started": 7,
+          "tool.error": 1,
+          "tool.finished": 6,
+          "artifact.created": 8,
+          "agent.message": 1,
+          "task.completed": 1
+        }
+      },
+      "workspaces\\p0b-smoke\\execution.log": {
+        "records": 26,
+        "gapless_seq": true,
+        "unparseable_lines": 0,
+        "schemas": [
+          "rf.task.event.v1"
+        ],
+        "schema_ok": true,
+        "unknown_event_types": [],
+        "types": {
+          "task.created": 1,
+          "runtime.log": 4,
+          "task.started": 1,
+          "task.input": 1,
+          "tool.started": 1,
+          "tool.finished": 1,
+          "artifact.created": 15,
+          "agent.message": 1,
+          "task.completed": 1
+        }
+      }
+    },
+    "tokens": {
+      "prompt_tokens": 42801,
+      "completion_tokens": 3183,
+      "reasoning_tokens": 1388,
+      "total_tokens": 45984,
+      "llm_calls": 9,
+      "cost_usd": 0.0,
+      "cost_note": "litellm has no price mapping for deepseek-v4-flash-0731; accumulated_cost is 0.0 and must not be reported as a real cost"
+    },
+    "versions": {
+      "python": "3.12.14",
+      "python_executable": "E:\\ResearchForge\\.venv\\Scripts\\python.exe",
+      "platform": "Windows-11-10.0.26200-SP0",
+      "openhands.sdk": "1.60.1",
+      "openhands.tools": "1.60.1",
+      "litellm": "unavailable: AttributeError",
+      "psutil": "7.2.2",
+      "numpy": "2.5.4",
+      "matplotlib": "3.11.0",
+      "pytest": "8.4.2"
+    }
+  }
+}

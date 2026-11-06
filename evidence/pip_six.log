@@ -1,0 +1,16 @@
+Collecting six
+  Downloading six-1.17.0-py2.py3-none-any.whl.metadata (1.7 kB)
+ERROR: Could not install packages due to an OSError: [Errno 13] Permission denied: 'E:\\ResearchForge\\.tmp\\pip-unpack-87itqh0_\\six-1.17.0-py2.py3-none-any.whl.metadata'
+Check the permissions.
+
+
+[notice] A new release of pip is available: 24.2 -> 26.3
+[notice] To update, run: E:\ResearchForge\.venv\Scripts\python.exe -m pip install --upgrade pip
+WARNING: Failed to remove contents in a temporary directory 'E:\ResearchForge\.tmp\pip-build-tracker-om_o6yrd'.
+You can safely remove it manually.
+WARNING: Failed to remove contents in a temporary directory 'E:\ResearchForge\.tmp\pip-unpack-87itqh0_'.
+You can safely remove it manually.
+WARNING: Failed to remove contents in a temporary directory 'E:\ResearchForge\.tmp\pip-ephem-wheel-cache-5w0etwby'.
+You can safely remove it manually.
+WARNING: Failed to remove contents in a temporary directory 'E:\ResearchForge\.tmp\pip-install-zmv6rc5e'.
+You can safely remove it manually.

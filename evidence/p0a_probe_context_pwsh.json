@@ -1,0 +1,13 @@
+{
+  "executor_context": "pwsh",
+  "argv": [
+    "scripts\\probe_context.py",
+    "evidence\\p0a_probe_context_pwsh.json"
+  ],
+  "executable": "E:\\ResearchForge\\.venv\\Scripts\\python.exe",
+  "cwd": "E:\\ResearchForge",
+  "error": "OpenProcessToken failed: 6",
+  "os_pipe": "ok",
+  "subprocess_capture": "rc=0 stdout='PROBE'",
+  "subprocess_pipe_error": null
+}

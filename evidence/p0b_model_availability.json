@@ -1,0 +1,36 @@
+{
+  "base_url": "https://ws-hyq21bnl4plehena.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+  "checked_at": "2026-11-06T18:56:51+0800",
+  "models": [
+    {
+      "model": "deepseek-v4-flash-0731",
+      "ok": false,
+      "http_status": 403,
+      "error_body": "{\"error\":{\"message\":\"Access to model denied. Please make sure you are eligible for using the model.\",\"id\":\"1cde3ee0-5e51-99e4-811c-3833219586cc\",\"type\":\"AccessDenied.Unpurchased\",\"code\":\"AccessDenied.Unpurchased\"}}"
+    },
+    {
+      "model": "deepseek-v4.1-flash",
+      "ok": false,
+      "http_status": 403,
+      "error_body": "{\"error\":{\"message\":\"Access to model denied. Please make sure you are eligible for using the model.\",\"id\":\"9472f2c2-c89c-9526-bff6-aeea8fc141d4\",\"type\":\"AccessDenied.Unpurchased\",\"code\":\"AccessDenied.Unpurchased\"}}"
+    },
+    {
+      "model": "deepseek-v4-pro",
+      "ok": false,
+      "http_status": 403,
+      "error_body": "{\"error\":{\"message\":\"Access to model denied. Please make sure you are eligible for using the model.\",\"id\":\"ec8269cb-a71b-907d-bb6f-96b294a177df\",\"type\":\"AccessDenied.Unpurchased\",\"code\":\"AccessDenied.Unpurchased\"}}"
+    },
+    {
+      "model": "qwen3.8-max-0902",
+      "ok": false,
+      "http_status": 403,
+      "error_body": "{\"error\":{\"message\":\"Access to model denied. Please make sure you are eligible for using the model.\",\"id\":\"0266ca4a-774d-9466-a193-b71f986686b7\",\"type\":\"AccessDenied.Unpurchased\",\"code\":\"AccessDenied.Unpurchased\"}}"
+    },
+    {
+      "model": "glm-5.3",
+      "ok": false,
+      "http_status": 403,
+      "error_body": "{\"error\":{\"message\":\"Access to model denied. Please make sure you are eligible for using the model.\",\"id\":\"c1d35334-f887-9e3a-86d9-b9465f3f83a9\",\"type\":\"AccessDenied.Unpurchased\",\"code\":\"AccessDenied.Unpurchased\"}}"
+    }
+  ]
+}

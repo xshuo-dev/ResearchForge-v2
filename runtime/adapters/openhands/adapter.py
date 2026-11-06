@@ -1,0 +1,359 @@
+"""OpenHands SDK -> ResearchForge runtime adapter.
+
+This is the only module in ResearchForge that imports ``openhands``. Everything
+above it (supervisor, evidence recorder, future UI) consumes the neutral
+``rf.task.event.v1`` contract from :mod:`runtime.adapters.openhands.events`.
+
+What P0-B must prove, and where it is proven here
+-------------------------------------------------
+RT-02  raw SDK events reach the product contract .... ``_on_event`` ->
+                                                      ``map_event`` -> recorder
+RT-03  the agent really writes files and runs Python .. ``terminal`` + artifact
+                                                      scanner (``_on_observation``)
+       approval gating ............................... ``set_confirmation_policy``
+                                                      (``AlwaysConfirm``)
+       cancellation + no surviving children .......... ``interrupt`` + ``close``
+       per-run token accounting ...................... ``usage()``
+"""
+
+from __future__ import annotations
+
+import os
+import sys
+import threading
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, Callable
+
+from runtime.adapters.openhands import events as rf_events
+from runtime.supervisor.state import TaskState, TERMINAL_STATES
+
+os.environ.setdefault("OPENHANDS_SUPPRESS_BANNER", "1")
+
+DEFAULT_SYSTEM_PROMPT = """\
+You are the ResearchForge execution agent running on a Windows workstation.
+
+You work inside a single project directory (the workspace shown in each tool
+result). Everything you create must live inside that directory.
+
+Rules:
+- Use the terminal tool to run Python. The workspace is on Windows PowerShell:
+  use PowerShell syntax, not bash.
+- Prefer creating a script file and running it over long one-liners.
+- Never invent results. If a step fails, report the real error.
+- When the user's task is complete, reply with a short plain-text summary of the
+  files you produced. Do not ask follow-up questions.
+"""
+
+
+@dataclass
+class AdapterConfig:
+    """Everything the adapter needs, with no global state."""
+
+    workspace: Path
+    model: str
+    base_url: str
+    api_key: str
+    system_prompt: str = DEFAULT_SYSTEM_PROMPT
+    max_iterations_per_run: int = 60
+    confirmation: str = "never"  # "never" | "always"
+    persistence_dir: Path | None = None
+    state_dir: Path | None = None
+    venv_scripts: Path | None = None
+    enable_browser: bool = False
+    terminal_type: str | None = None
+    extra_env: dict[str, str] = field(default_factory=dict)
+
+
+class OpenHandsRuntimeAdapter:
+    """Owns one OpenHands conversation bound to one supervisor task."""
+
+    def __init__(self, config: AdapterConfig, recorder: Any, task_id: str) -> None:
+        self.config = config
+        self.recorder = recorder
+        self.task_id = task_id
+        self.llm = None
+        self.agent = None
+        self.conversation = None
+        self._raw_counts: dict[str, int] = {}
+        self._closed = False
+        self._lock = threading.RLock()
+        self._artifacts: dict[str, dict[str, Any]] = {}
+        self._baseline: dict[str, tuple[int, int]] = {}
+        self._cancel_event = threading.Event()
+        self._last_usage: dict[str, Any] = {}
+
+    # ------------------------------------------------------------------ build
+    def build(self) -> "OpenHandsRuntimeAdapter":
+        from runtime.adapters.openhands.bootstrap import prepare_runtime_env
+
+        applied_env = prepare_runtime_env(
+            self.config.state_dir or (self.config.workspace / ".runtime" / "state"),
+            self.config.venv_scripts,
+        )
+        for key, value in self.config.extra_env.items():
+            os.environ.setdefault(key, value)
+
+        from openhands.sdk import LLM, Agent
+        from openhands.sdk.conversation import LocalConversation
+        from openhands.tools.preset.default import get_default_tools
+
+        self.llm = LLM(
+            model=self.config.model,
+            base_url=self.config.base_url,
+            api_key=self.config.api_key,
+            usage_id=f"rf-{self.task_id}",
+            num_retries=2,
+            timeout=180,
+        )
+        tools = get_default_tools(enable_browser=self.config.enable_browser)
+        self.agent = Agent(
+            llm=self.llm,
+            tools=tools,
+            system_prompt=self.config.system_prompt,
+        )
+        persistence = self.config.persistence_dir or (self.config.workspace / ".runtime")
+        persistence.mkdir(parents=True, exist_ok=True)
+        # ``profile_store_dir`` must be explicit: left as None the SDK falls back
+        # to ``~/.openhands/profiles``, a module-level constant frozen at import
+        # time that ignores OH_PERSISTENCE_DIR. On a locked-down Windows profile
+        # that path is not writable and conversation creation dies with
+        # ``PermissionError: [WinError 5] ... C:\Users\<user>\.openhands``.
+        profiles = self.config.state_dir or persistence
+        self.conversation = LocalConversation(
+            agent=self.agent,
+            workspace=str(self.config.workspace),
+            callbacks=[self._on_event],
+            persistence_dir=str(persistence),
+            profile_store_dir=str(profiles / "profiles"),
+            delete_on_close=False,
+            max_iteration_per_run=self.config.max_iterations_per_run,
+            stuck_detection=False,
+        )
+        self.set_confirmation(self.config.confirmation)
+        self._baseline = rf_events.known_files(self.config.workspace)
+        self.recorder.record(
+            "runtime.log",
+            {
+                "level": "info",
+                "message": "openhands conversation created",
+                "sdk_version": self._sdk_version(),
+                "model": self.config.model,
+                "base_url": self.config.base_url,
+                "confirmation": self.config.confirmation,
+                "tools": [
+                    getattr(t, "name", repr(t)) for t in (self.agent.tools or [])
+                ],
+                "workspace": str(self.config.workspace),
+                "env": applied_env,
+            },
+        )
+        return self
+
+    @staticmethod
+    def _sdk_version() -> str:
+        try:
+            import openhands.sdk as sdk
+
+            return getattr(sdk, "__version__", "unknown")
+        except Exception:  # noqa: BLE001
+            return "unknown"
+
+    # ------------------------------------------------------------- lifecycle
+    def set_confirmation(self, mode: str) -> None:
+        from openhands.sdk.security.confirmation_policy import (
+            AlwaysConfirm,
+            NeverConfirm,
+        )
+
+        if mode not in ("never", "always"):
+            raise ValueError(f"unknown confirmation mode {mode!r}")
+        policy = AlwaysConfirm() if mode == "always" else NeverConfirm()
+        self.conversation.set_confirmation_policy(policy)
+        self._confirmation_mode = mode
+
+    def run_prompt(self, prompt: str) -> None:
+        """Send one user turn and run the agent loop until it stops."""
+        self.conversation.send_message(prompt)
+        self.conversation.run()
+        self._record_usage("run_prompt")
+        if self.is_waiting_for_confirmation():
+            self.recorder.record(
+                "approval.requested",
+                {
+                    "message": "runtime paused awaiting operator decision",
+                    "status": self.status(),
+                    "confirmation_mode": self._confirmation_mode,
+                },
+                raw_event_type="supervisor.approval",
+            )
+
+    def status(self) -> str:
+        if self.conversation is None:
+            return "not_built"
+        return self.conversation.state.execution_status.value
+
+    def is_waiting_for_confirmation(self) -> bool:
+        return self.status() == "waiting_for_confirmation"
+
+    def approve_and_continue(self) -> None:
+        """Second ``run()`` executes the pending actions (implicit confirmation)."""
+        self.recorder.record(
+            "approval.granted",
+            {"tool_name": None, "message": "operator approved pending actions"},
+            raw_event_type="supervisor.approval",
+        )
+        self.conversation.run()
+        self._record_usage("approve_and_continue")
+
+    def reject_pending(self, reason: str = "operator rejected the action") -> None:
+        self.conversation.reject_pending_actions(reason)
+
+    def interrupt(self) -> None:
+        """Graceful stop request.
+
+        Measured on Windows during P0-B: this does **not** abort a terminal command
+        that is already executing. ``conversation.interrupt()`` cancels the agent
+        loop, but a tool call that is blocked inside the terminal session keeps
+        running until the command exits on its own (observed: ``run()`` returned
+        298 s later, exactly when the child process finished). Always pair this
+        with :meth:`hard_stop` and a grace period, which is what
+        ``TaskSupervisor.cancel()`` does.
+        """
+        self._cancel_event.set()
+        self.conversation.interrupt()
+
+    def hard_stop(self) -> dict[str, Any]:
+        """Stop that actually terminates in-flight work.
+
+        Closes the conversation, which closes the terminal session; the Windows
+        terminal backend then terminates the whole child process tree. Verified in
+        ``evidence/p0b_teardown.json``: parent + two children alive before the
+        stop, all three dead afterwards, nothing left to clean up.
+        """
+        return self.close()
+
+    def close(self) -> dict[str, Any]:
+        """Tear the conversation down and report what the runtime terminated."""
+        with self._lock:
+            if self._closed:
+                return {}
+            self._closed = True
+        info: dict[str, Any] = {"closed": True}
+        try:
+            self._record_usage("close")
+        except Exception as exc:  # noqa: BLE001 - accounting must not block teardown
+            info["usage_record_error"] = f"{type(exc).__name__}: {exc}"
+        try:
+            if self.conversation is not None:
+                self.conversation.close()
+                info["conversation_closed"] = True
+        except Exception as exc:  # noqa: BLE001
+            info["conversation_close_error"] = f"{type(exc).__name__}: {exc}"
+        info["raw_event_counts"] = dict(self._raw_counts)
+        return info
+
+    # --------------------------------------------------------------- events
+    def _on_event(self, event: Any) -> None:
+        """SDK callback: map a raw event into the product contract."""
+        raw_type = type(event).__name__
+        self._raw_counts[raw_type] = self._raw_counts.get(raw_type, 0) + 1
+        try:
+            mapped = rf_events.map_event(self.task_id, 0, event)
+            if mapped:
+                self.recorder.record_many(mapped)
+        except Exception as exc:  # noqa: BLE001 - telemetry must never kill a run
+            self.recorder.record(
+                "runtime.log",
+                {
+                    "level": "error",
+                    "message": f"event mapping failed for {raw_type}: {exc!r}",
+                },
+            )
+        if raw_type == "ObservationEvent":
+            self._on_observation(event)
+
+    def _on_observation(self, event: Any) -> None:
+        created = self._scan_artifacts()
+        for payload in created:
+            self.recorder.record(
+                "artifact.created",
+                payload,
+                raw_event_type="filesystem.watch",
+            )
+
+    def _scan_artifacts(self) -> list[dict[str, Any]]:
+        created: list[dict[str, Any]] = []
+        for rel, (size, mtime_ns) in rf_events.known_files(self.config.workspace).items():
+            if self._baseline.get(rel) == (size, mtime_ns):
+                continue
+            try:
+                data = (self.config.workspace / rel).read_bytes()
+            except OSError:
+                continue
+            payload = {
+                "path": rel,
+                "bytes": len(data),
+                "sha256": __import__("hashlib").sha256(data).hexdigest(),
+                "mime": rf_events.sniff_mime(rel),
+            }
+            self._baseline[rel] = (size, mtime_ns)
+            self._artifacts[rel] = payload
+            created.append(payload)
+        return created
+
+    @property
+    def artifacts(self) -> dict[str, dict[str, Any]]:
+        return dict(self._artifacts)
+
+    # ---------------------------------------------------------------- usage
+    def _record_usage(self, phase: str) -> None:
+        """Persist a ``token.usage`` event for the tokens spent since the last one.
+
+        The contract declares ``token.usage``; without this the only token record
+        would live outside the execution log, which is the one place an auditor
+        reads. Both the cumulative counters and the per-phase delta are stored,
+        because the delta is what makes a single expensive turn visible.
+        """
+        usage = self.usage()
+        if not usage:
+            return
+        previous = self._last_usage
+        delta = {
+            key: usage.get(key, 0) - previous.get(key, 0)
+            for key in (
+                "prompt_tokens",
+                "completion_tokens",
+                "reasoning_tokens",
+                "cache_read_tokens",
+                "total_tokens",
+                "llm_calls",
+            )
+        }
+        self._last_usage = usage
+        self.recorder.record(
+            "token.usage",
+            {**usage, "phase": phase, "delta": delta},
+            raw_event_type="supervisor.usage",
+        )
+
+    def usage(self) -> dict[str, Any]:
+        """Real token accounting gathered from the SDK's own metrics."""
+        if self.llm is None:
+            return {}
+        metrics = self.llm.metrics
+        token_usage = metrics.accumulated_token_usage
+        return {
+            "model": self.config.model,
+            "accumulated_cost_usd": metrics.accumulated_cost,
+            "cost_is_known": bool(metrics.accumulated_cost),
+            "prompt_tokens": getattr(token_usage, "prompt_tokens", 0),
+            "completion_tokens": getattr(token_usage, "completion_tokens", 0),
+            "reasoning_tokens": getattr(token_usage, "reasoning_tokens", 0),
+            "cache_read_tokens": getattr(token_usage, "cache_read_tokens", 0),
+            "total_tokens": (
+                getattr(token_usage, "prompt_tokens", 0)
+                + getattr(token_usage, "completion_tokens", 0)
+            ),
+            "llm_calls": len(getattr(metrics, "token_usages", []) or []),
+        }

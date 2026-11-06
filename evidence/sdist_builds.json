@@ -1,0 +1,30 @@
+{
+  "builds": [
+    {
+      "package": "func-timeout",
+      "version": "4.3.5",
+      "sdist_filename": "func_timeout-4.3.5.tar.gz",
+      "sdist_url": "https://files.pythonhosted.org/packages/b3/0d/bf0567477f7281d9a3926c582bfef21bff7498fc0ffd3e9de21811896a0b/func_timeout-4.3.5.tar.gz",
+      "sdist_sha256": "74cd3c428ec94f4edfba81f9b2f14904846d5ffccc27c92433b8b5939b5575dd",
+      "sdist_sha256_verified": true,
+      "builder": "scripts/build_sdist_wheel.py (in-process, no subprocess)",
+      "wheel_filename": "func_timeout-4.3.5-py3-none-any.whl",
+      "wheel_sha256": "001ef427454dc39f5cc17000856f0827a401dd5d9615e422dbffa72441313036",
+      "wheel_bytes": 12169,
+      "packaged_files": [
+        "func_timeout-4.3.5.dist-info/METADATA",
+        "func_timeout-4.3.5.dist-info/RECORD",
+        "func_timeout-4.3.5.dist-info/WHEEL",
+        "func_timeout/StoppableThread.py",
+        "func_timeout/__init__.py",
+        "func_timeout/dafunc.py",
+        "func_timeout/exceptions.py",
+        "func_timeout/py2_raise.py",
+        "func_timeout/py3_raise.py"
+      ],
+      "top_level": [
+        "func_timeout"
+      ]
+    }
+  ]
+}
