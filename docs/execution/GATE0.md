@@ -21,6 +21,14 @@ Nothing already passing in P0-C was redone or re-litigated; the P0-C gate
 | P0D-07 | Pin pricing version and real token facts | **PASS** | `docs/execution/P0D-07-pricing-and-token-facts.md`; unpriced cost is now `null` + `pricing_status: "unknown"`, never `0.00` |
 | P0D-08 | This document | **PASS** | — |
 
+## Board state vs technical state
+
+`TASK_STATUS.csv` records **P0-D: 4 PASS / 4 BLOCKED** (P0D-01, -05, -06, -07 pass).
+P0D-03, P0D-04 and P0D-08 are `BLOCKED` **only because the plan's dependency graph
+requires P0D-02 to pass first** — their implementation and tests are complete and green
+(see §Item-by-item). This report does not upgrade them to PASS; it records both verdicts
+so neither is hidden.
+
 ## What "BLOCKED" means here, precisely
 
 - It is **not** a code defect: P0D-02's machinery (two-stage cancel, survivor

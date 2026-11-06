@@ -1,6 +1,6 @@
 # Project status — ResearchForge v6
 
-Updated: 2026-11-06 (after P0-C)
+Updated: 2026-11-06 (after P0-D)
 
 ## Where we are
 
@@ -8,8 +8,8 @@ Updated: 2026-11-06 (after P0-C)
 |---|---|---|
 | P0-A environment + dependency audit | PASS (v5, `d989977`) | `docs/P0_environment.md`, `docs/P0_dependency_audit.md` |
 | P0-B real OpenHands execution | PASS with 1 blocked case (v5) | `docs/P0_real_execution.md`, `docs/P0_ACCEPTANCE.md` |
-| P0-C workbench foundation (v6) | **PASS** | `docs/execution/STAGE_REPORT_P0C.md`, `evidence/p0c_v6_gate.json` |
-| P0-D model diag / real cancel rerun | not started | — |
+| P0-C workbench foundation (v6) | **PASS** (re-verified after P0-D changes: gate 10/10) | `docs/execution/STAGE_REPORT_P0C.md`, `evidence/p0c_v6_gate.json` |
+| P0-D model diag / cancel truth / licence / pricing | **BLOCKED (external)** — 7 PASS, P0D-02 blocked | `docs/execution/STAGE_REPORT_P0D.md`, `docs/execution/GATE0.md`, [ADR 0003](docs/adr/0003-proprietary-transitive-dependency.md) |
 
 ## Repository shape (v6)
 
@@ -33,8 +33,8 @@ workspaces              recorded P0-B runs used as real replay evidence
 
 | ID | Blocker | Owner | Effect |
 |---|---|---|---|
-| BLOCK-1 | Model provider returns `403 AccessDenied.Unpurchased` for every available route | you | P0-D S3 rerun, P1 live execution |
-| BLOCK-2 | `lmnr-claude-code-proxy` is `LicenseRef-Proprietary` (hard dependency of `openhands-sdk`) | you | commercial distribution |
+| BLOCK-1 | Model provider returns `403 AccessDenied.Unpurchased` — **diagnosed in P0D-01**: the key authenticates (`GET /models` 200) but the account has not purchased the model | you | P0D-02 (agent-driven S3 rerun), P1 live execution |
+| BLOCK-2 | `lmnr-claude-code-proxy` is `LicenseRef-Proprietary` — **resolved by decision** ([ADR 0003](docs/adr/0003-proprietary-transitive-dependency.md)): excluded from the shipped runtime, proven removable | us (installer step) | none for development; installer must prune it |
 | BLOCK-3 | Rust toolchain is installed inside the repo (`.tools/`), not system-wide | us | reproducible, but not the default developer experience |
 
 ## Test commands

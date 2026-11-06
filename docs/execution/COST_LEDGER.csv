@@ -6,3 +6,4 @@ P0-B,S1,openhands-runtime,model,openai/deepseek-v4-flash-0731,6,32813,27392,2557
 P0-B,S2-approve,openhands-runtime,model,openai/deepseek-v4-flash-0731,2,6745,4864,404,P0-B,2026-11-06T18:47:00+08:00,evidence/p0b_run.json,approval branch
 P0-B,S2-reject,openhands-runtime,model,openai/deepseek-v4-flash-0731,1,3243,1792,222,P0-B,2026-11-06T18:47:00+08:00,evidence/p0b_run.json,rejection branch
 P0-B,S3,openhands-runtime,model,openai/deepseek-v4-flash-0731,0,0,0,0,P0-B,2026-11-06T18:53:00+08:00,evidence/p0b_run.json,blocked: provider returned 403 AccessDenied.Unpurchased
+P0-D,P0D-01..08,harness,,n/a,68,13360000,13220000,48100,P0-C-v6,2026-11-06T21:03:00+08:00,acp_cache,licence ADR + cancellation truth + pricing facts; 3x over 3-8M budget; model tokens 0 (blocked)
