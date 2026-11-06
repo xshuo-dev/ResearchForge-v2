@@ -1,0 +1,20 @@
+# crates.io mirror for this build.
+#
+# Cargo's libcurl uses SChannel on Windows, which this sandbox cannot use
+# (`SEC_E_NO_CREDENTIALS`). `scripts/local_registry_proxy.py` therefore serves
+# the sparse index over plain HTTP on loopback and does the TLS leg in Python.
+# Start it before building:
+#
+#     .venv/Scripts/python.exe scripts/local_registry_proxy.py --port 8899
+#
+# Nothing global is changed: this file only affects builds started inside
+# desktop/src-tauri.
+
+[source.crates-io]
+replace-with = "local-sparse"
+
+[source.local-sparse]
+registry = "sparse+http://127.0.0.1:8899/index/"
+
+[net]
+retry = 5

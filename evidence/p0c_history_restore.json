@@ -1,0 +1,16 @@
+{
+  "probes": [
+    {
+      "label": "restart-3",
+      "captured_at": "2026-11-06T20:16:49+0800",
+      "history": [
+        "p0b-experiment 刚刚 · 打开 3 次",
+        "p0b-approval-approve 8 分钟前 · 打开 1 次",
+        "p0b-approval-reject 8 分钟前 · 打开 1 次",
+        "p0b-cancel 8 分钟前 · 打开 2 次"
+      ],
+      "sidebarText": "RF\nResearchForge\nRESEARCH OS · DESKTOP\n运行记录\n5\np0b-experiment\n已完成 · 31 事件 · 24.7 KB\n3×\np0b-approval-approve\n已完成 · 16 事件 · 7.5 KB\n1×\np0b-approval-reject\n已完成 · 11 事件 · 5.0 KB\n1×\np0b-cancel\n已取消 · 10 事件 · 4.7 KB\n2×\np0b-smoke\n已完成 · 26 事件 · 12.4 KB\n本地历史\n清空\np0b-experiment\n刚刚 · 打开 3 次\np0b-approval-approve\n8 分钟前 · 打开 1 次\np0b-approval-reject\n8 分钟前 · 打开 1 次\np0b-cancel\n8 分钟前 · 打开 2 次\n工作区根\n…/ResearchForge/workspaces\n历史存储\n…/.tools/desktop-state",
+      "runCount": 5
+    }
+  ]
+}
