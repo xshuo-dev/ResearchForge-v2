@@ -58,7 +58,9 @@ def pid_alive(pid: int) -> bool:
     except psutil.NoSuchProcess:
         return False
     try:
-        return proc.is_running() and proc.status() != psutil.STATUS_ZOMBIE
+        if not proc.is_running():
+            return False
+        return proc.status() != psutil.STATUS_ZOMBIE
     except psutil.Error:
         return False
 

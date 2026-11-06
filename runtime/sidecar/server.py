@@ -22,6 +22,7 @@ import os
 import socket
 import sys
 import threading
+import time
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -32,19 +33,25 @@ if __package__ in (None, ""):  # allow `python runtime/sidecar/server.py`
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
     from runtime.sidecar.store import Store  # type: ignore
     from runtime.sidecar import workspaces  # type: ignore
+    from runtime.harness.runner import HarnessRunner, RunError  # type: ignore
+    from runtime.harness import hostinfo  # type: ignore
 else:
     from .store import Store
     from . import workspaces
+    from ..harness.runner import HarnessRunner, RunError
+    from ..harness import hostinfo
 
 VERSION = "0.1.0"
 MAX_BODY = 256 * 1024
 
 
 class Sidecar:
-    def __init__(self, root: Path, store: Store, token: str) -> None:
+    def __init__(self, root: Path, store: Store, token: str, projects_root: Path) -> None:
         self.root = root
         self.store = store
         self.token = token
+        self.projects_root = projects_root
+        self.runner = HarnessRunner(store)
 
     # -- routes ----------------------------------------------------------
     def handle(self, method: str, raw_path: str, body: bytes) -> tuple[int, dict[str, Any]]:
@@ -53,6 +60,98 @@ class Sidecar:
         query = parse_qs(url.query)
         if not parts or parts[0] != "v1":
             return HTTPStatus.NOT_FOUND, {"error": "unknown route"}
+
+        if parts[1:] == ["host"] and method == "GET":
+            return HTTPStatus.OK, hostinfo.describe()
+
+        if parts[1:] == ["projects"] and method == "GET":
+            return HTTPStatus.OK, {"projects": self.store.list_projects()}
+
+        if parts[1:] == ["projects"] and method == "POST":
+            payload = self._json(body)
+            name = str(payload.get("name", "")).strip()
+            if not name:
+                return HTTPStatus.BAD_REQUEST, {"error": "project needs a name"}
+            slug = "".join(ch if ch.isalnum() or ch in "-_" else "-" for ch in name.lower())[:40]
+            root = (self.projects_root / f"{slug or 'project'}-{os.urandom(3).hex()}").resolve()
+            root.mkdir(parents=True, exist_ok=True)
+            try:
+                root.relative_to(self.projects_root.resolve())
+            except ValueError:
+                return HTTPStatus.BAD_REQUEST, {"error": "project root escapes the projects directory"}
+            return HTTPStatus.OK, {"project": self.store.add_project(name[:80], str(root))}
+
+        if len(parts) == 3 and parts[1] == "projects" and parts[2] == "archive" and method == "POST":
+            return HTTPStatus.NOT_FOUND, {"error": "unknown route"}
+
+        if parts[1:] == ["tasks"] and method == "GET":
+            project = query.get("project", [None])[0]
+            tasks = self.store.list_tasks(project)
+            for task in tasks:
+                task["runs"] = self.store.runs_for_task(task["task_id"])
+            return HTTPStatus.OK, {"tasks": tasks}
+
+        if len(parts) == 3 and parts[1] == "tasks" and method == "GET":
+            try:
+                task = self.store.get_task(parts[2])
+            except Exception:
+                return HTTPStatus.NOT_FOUND, {"error": f"unknown task {parts[2]}"}
+            task["runs"] = self.store.runs_for_task(parts[2])
+            task["events"] = self.store.events_page(parts[2], limit=500)
+            task["artifacts"] = self.store.list_artifacts(task["project_id"])
+            return HTTPStatus.OK, {"task": task}
+
+        if len(parts) == 4 and parts[1] == "tasks" and parts[3] == "events" and method == "GET":
+            since = int(query.get("since", ["0"])[0])
+            limit = max(1, min(int(query.get("limit", ["500"])[0]), 1000))
+            try:
+                events = self.store.events_page(parts[2], since_seq=since, limit=limit)
+            except Exception:
+                return HTTPStatus.NOT_FOUND, {"error": f"unknown task {parts[2]}"}
+            return HTTPStatus.OK, {
+                "events": events,
+                "lastSeq": self.store.last_seq(parts[2]),
+            }
+
+        if len(parts) == 4 and parts[1] == "tasks" and parts[3] == "artifacts" and method == "GET":
+            try:
+                task = self.store.get_task(parts[2])
+            except Exception:
+                return HTTPStatus.NOT_FOUND, {"error": f"unknown task {parts[2]}"}
+            return HTTPStatus.OK, {"artifacts": self.store.list_artifacts(task["project_id"])}
+
+        if parts[1:] == ["runs"] and method == "POST":
+            payload = self._json(body)
+            argv = payload.get("argv")
+            if isinstance(argv, str):
+                argv = argv.split()
+            if not isinstance(argv, list) or not argv:
+                return HTTPStatus.BAD_REQUEST, {"error": "argv must be a non-empty list"}
+            try:
+                started = self.runner.start(
+                    project_id=str(payload.get("projectId", "")),
+                    title=str(payload.get("title", "local run"))[:200],
+                    argv=[str(item) for item in argv],
+                    approval_mode=str(payload.get("approvalMode", "auto")),
+                    timeout_seconds=float(payload.get("timeoutSeconds", 120)),
+                    task_id=(str(payload["taskId"]) if payload.get("taskId") else None),
+                )
+            except RunError as error:
+                return HTTPStatus.BAD_REQUEST, {"error": str(error)}
+            return HTTPStatus.OK, started
+
+        if len(parts) == 4 and parts[1] == "runs" and method == "POST":
+            action, run_id = parts[3], parts[2]
+            try:
+                if action == "approve":
+                    return HTTPStatus.OK, self.runner.approve(run_id)
+                if action == "deny":
+                    return HTTPStatus.OK, self.runner.deny(run_id, str(self._json(body).get("note", "operator denied")))
+                if action == "cancel":
+                    return HTTPStatus.OK, self.runner.cancel(run_id, str(self._json(body).get("reason", "operator cancelled")))
+            except RunError as error:
+                return HTTPStatus.BAD_REQUEST, {"error": str(error)}
+            return HTTPStatus.NOT_FOUND, {"error": f"unknown run action {action}"}
 
         if parts[1:] == ["health"] and method == "GET":
             return HTTPStatus.OK, {
@@ -142,11 +241,59 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data)
 
+    def _stream(self) -> None:
+        """Server-sent events: every new rf.task.event.v1 record for one task."""
+        assert self.sidecar is not None
+        url = urlparse(self.path)
+        query = parse_qs(url.query)
+        task_id = (query.get("task") or [""])[0]
+        since = int((query.get("since") or ["0"])[0])
+        if not task_id:
+            self._send(HTTPStatus.BAD_REQUEST, {"error": "task query parameter is required"})
+            return
+        self.send_response(HTTPStatus.OK)
+        self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Connection", "close")
+        self.end_headers()
+        last = since
+        idle = 0.0
+        try:
+            while True:
+                events = self.sidecar.store.events_page(task_id, since_seq=last, limit=200)
+                if events:
+                    for event in events:
+                        last = max(last, int(event["seq"]))
+                        chunk = f"id: {event["seq"]}\ndata: {json.dumps(event, ensure_ascii=False)}\n\n"
+                        self.wfile.write(chunk.encode("utf-8"))
+                    self.wfile.flush()
+                    idle = 0.0
+                else:
+                    idle += 0.25
+                    if idle >= 1.0:
+                        self.wfile.write(b": keep-alive\n\n")
+                        self.wfile.flush()
+                        idle = 0.0
+                task = None
+                try:
+                    task = self.sidecar.store.get_task(task_id)
+                except Exception:
+                    task = None
+                if task and task.get("state") in {"completed", "failed", "cancelled", "failed_cancellation"}:
+                    if not self.sidecar.runner.is_live_event(task_id):
+                        break
+                time.sleep(0.25)
+        except (BrokenPipeError, ConnectionResetError):
+            return
+
     def _dispatch(self, method: str) -> None:
         if self._reject_origin():
             return
         if not self._authorised():
             self._send(HTTPStatus.UNAUTHORIZED, {"error": "missing or invalid launch token"})
+            return
+        if self.path.startswith("/v1/stream") and method == "GET":
+            self._stream()
             return
         length = int(self.headers.get("Content-Length") or 0)
         if length > MAX_BODY:
@@ -167,12 +314,14 @@ class Handler(BaseHTTPRequestHandler):
         self._dispatch("POST")
 
 
-def serve(workspaces_root: Path, state_dir: Path, host: str, port: int, token: str) -> None:
+def serve(workspaces_root: Path, state_dir: Path, host: str, port: int, token: str, projects_root: Path | None = None) -> None:
     store = Store(state_dir / "researchforge.db")
+    projects_root = (projects_root or (state_dir.parent / "projects")).resolve()
+    projects_root.mkdir(parents=True, exist_ok=True)
     server = ThreadingHTTPServer((host, port), Handler)
     server.daemon_threads = True
     actual = server.socket.getsockname()[1]
-    Handler.sidecar = Sidecar(workspaces_root, store, token)
+    Handler.sidecar = Sidecar(workspaces_root, store, token, projects_root)
     sys.stdout.write(
         json.dumps(
             {
@@ -181,6 +330,7 @@ def serve(workspaces_root: Path, state_dir: Path, host: str, port: int, token: s
                 "pid": os.getpid(),
                 "host": host,
                 "db": str(state_dir / "researchforge.db"),
+                "projectsRoot": str(projects_root),
             }
         )
         + "\n"
@@ -201,6 +351,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--state-dir", required=True, help="directory for the SQLite database")
     parser.add_argument("--host", default="127.0.0.1", help="bind address (loopback only)")
     parser.add_argument("--port", type=int, default=0, help="0 lets the OS pick an ephemeral port")
+    parser.add_argument("--projects-root", default=os.environ.get("RF_PROJECTS_ROOT", ""), help="directory that holds locally created projects")
     parser.add_argument("--print-token", action="store_true", help="debug only: print the token length")
     args = parser.parse_args(argv)
 
@@ -218,7 +369,8 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     if args.print_token:
         print(f"token length {len(token)}", file=sys.stderr)
-    serve(root, state, args.host, args.port, token)
+    projects = Path(args.projects_root).resolve() if args.projects_root else None
+    serve(root, state, args.host, args.port, token, projects)
     return 0
 
 

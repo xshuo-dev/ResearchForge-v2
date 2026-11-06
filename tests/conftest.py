@@ -44,3 +44,14 @@ def task_workspace(repo_root: Path):
         yield workspace
     finally:
         shutil.rmtree(workspace.parent, ignore_errors=True)
+
+
+@pytest.fixture(scope="session")
+def scratch_session(repo_root: Path):
+    """Session-wide disposable directory (for fixtures that start servers)."""
+    base = repo_root / ".work" / f"ss-{uuid.uuid4().hex[:8]}"
+    base.mkdir(parents=True)
+    try:
+        yield base
+    finally:
+        shutil.rmtree(base, ignore_errors=True)

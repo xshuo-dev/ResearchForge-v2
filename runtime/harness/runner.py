@@ -48,6 +48,7 @@ def to_task_state(value: str) -> TaskState:
 
 @dataclass
 class _Live:
+    task_id: str
     cancel_event: threading.Event
     thread: threading.Thread
     decision: PolicyDecision
@@ -161,6 +162,7 @@ class HarnessRunner:
         run_id = run["run_id"]
 
         live = _Live(
+            task_id=task_id,
             cancel_event=threading.Event(),
             thread=threading.Thread(
                 target=self._run, args=(run_id,), name=f"run-{run_id}", daemon=True
@@ -305,6 +307,11 @@ class HarnessRunner:
 
     def is_live(self, run_id: str) -> bool:
         return run_id in self._live
+
+    def is_live_event(self, task_id: str) -> bool:
+        """True while any run of *task_id* is still executing."""
+        with self._lock:
+            return any(live.task_id == task_id for live in self._live.values())
 
     # ---------------------------------------------------------------- internals
     def _require_run(self, run_id: str) -> dict:
