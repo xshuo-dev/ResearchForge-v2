@@ -1,0 +1,15 @@
+{
+  "base_url": "https://api.deepseek.com",
+  "model": "deepseek-flash",
+  "key": {
+    "length": 46,
+    "prefix": "ark..."
+  },
+  "key_source": "dsh credentials ref",
+  "models": {
+    "status": 401,
+    "elapsed_s": 0.33,
+    "body": "{\"error\":{\"message\":\"Authentication Fails, Your api key: ****05f3 is invalid (request_id: 1ea6d0b4-a9e4-4e53-a937-828a89e9dc48)\",\"type\":\"authentication_error\",\"param\":null,\"code\":\"invalid_request_error\"}}"
+  },
+  "verdict": "the credential is not accepted by api.deepseek.com"
+}
