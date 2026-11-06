@@ -52,7 +52,7 @@ with real runs before the quota ran out.
 | `runtime/supervisor/state.py` | task state machine with an explicit transition table |
 | `runtime/supervisor/supervisor.py` | `TaskSupervisor`, `EventRecorder` (gapless, thread-safe JSONL), two-phase cancel |
 | `tests/runtime-integration/` | 20 offline tests (contract, state machine, cancel ordering, usage arithmetic, real-log validation) |
-| `scripts/` | 20 reproducible probe/build/driver scripts (env probe, PyPI resolver, sdist wheel builder, licence audit, scenario drivers, teardown harness) |
+| `scripts/` | 21 reproducible probe/build/driver scripts (env probe, PyPI resolver, sdist wheel builder, licence audit, scenario drivers, teardown harness) |
 
 `docs/` holds the four reports listed at the top.
 
