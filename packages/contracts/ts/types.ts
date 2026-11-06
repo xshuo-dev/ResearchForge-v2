@@ -112,3 +112,59 @@ export interface StopResult {
   stdout?: string;
   stderr?: string;
 }
+
+// ---------------------------------------------------------------- P1 live harness
+export interface ProjectInfo {
+  id: string;
+  name: string;
+  root: string;
+  createdAt: string;
+  archived: boolean;
+}
+
+export interface HostInfo {
+  os: { platform: string; release: string; version: string; machine: string; hostname: string };
+  cpu: { logical: number; physical: number | null; name: string | null; usagePercent: number };
+  memory: { totalBytes: number; availableBytes: number; usedPercent: number };
+  disk: { root: string; totalBytes: number; freeBytes: number } | null;
+  python: { executable: string; version: string };
+  gpu: Array<{ name?: string; driverVersion?: string; memoryBytes?: number }>;
+  gpuNote?: string;
+  tools: Record<string, string | null>;
+}
+
+export interface LiveRunInfo {
+  id: string;
+  taskId: string;
+  attempt: number;
+  state: string;
+  cwd: string;
+  startedAt: string | null;
+  finishedAt: string | null;
+}
+
+export interface LiveTaskInfo {
+  id: string;
+  projectId: string;
+  title: string;
+  state: string;
+  createdAt: string;
+  updatedAt: string;
+  runs: LiveRunInfo[];
+}
+
+export interface StartRunRequest {
+  projectId: string;
+  title: string;
+  argv: string[];
+  approvalMode: "auto" | "always";
+  timeoutSeconds: number;
+}
+
+export interface StartRunResult {
+  taskId: string;
+  runId: string;
+  state: string;
+  approvalRequired?: boolean;
+}
+

@@ -9,11 +9,19 @@ import type {
   RunInfo,
   StopResult,
 } from "../../contracts/ts/index";
-import type { WorkbenchClient } from "../../contracts/ts/index";
+import type { LiveClient, WorkbenchClient } from "../../contracts/ts/index";
 import { stateLabel } from "./lib/format";
+import LivePanel from "./components/LivePanel";
 import PreviewOverlay from "./components/PreviewOverlay";
 import RunView, { type TabKey } from "./components/RunView";
 import Sidebar from "./components/Sidebar";
+
+/** The host may report history either bare or wrapped; never crash the tree. */
+function normalizeHistory(value: History | { entries?: History["entries"] } | null | undefined): History {
+  if (!value) return { version: 1, entries: [] };
+  const entries = Array.isArray((value as History).entries) ? (value as History).entries : [];
+  return { version: (value as History).version ?? 1, entries };
+}
 
 interface Toast {
   tone: "ok" | "warn" | "bad" | "info";
@@ -23,9 +31,11 @@ interface Toast {
 
 export interface WorkbenchProps {
   client: WorkbenchClient;
+  /** Present only in hosts that really own a local runtime. */
+  live?: LiveClient;
 }
 
-export default function Workbench({ client: api }: WorkbenchProps) {
+export default function Workbench({ client: api, live }: WorkbenchProps) {
   const [boot, setBoot] = useState<Bootstrap | null>(null);
   const [runs, setRuns] = useState<RunInfo[]>([]);
   const [history, setHistory] = useState<History>({ version: 1, entries: [] });
@@ -41,6 +51,7 @@ export default function Workbench({ client: api }: WorkbenchProps) {
   const [fatal, setFatal] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<Toast | null>(null);
+  const [liveOpen, setLiveOpen] = useState(false);
 
   const run = useMemo(() => runs.find((item) => item.id === selected) ?? null, [runs, selected]);
 
@@ -58,7 +69,7 @@ export default function Workbench({ client: api }: WorkbenchProps) {
         ? lastType.replace("task.", "")
         : "unknown";
       const nextHistory = await api.recordOpen(runId, runId, log.records, derivedState);
-      setHistory(nextHistory);
+      setHistory(normalizeHistory(nextHistory));
     } catch (cause) {
       setError(api.errorMessage(cause));
       setEvents([]);
@@ -76,7 +87,7 @@ export default function Workbench({ client: api }: WorkbenchProps) {
         if (cancelled) return;
         setBoot(payload);
         setRuns(payload.runs);
-        setHistory(payload.history);
+        setHistory(normalizeHistory(payload.history));
         const first = payload.history.entries[0]?.runId;
         // Prefer the last run the operator opened, then the newest completed
         // run, and only fall back to whatever exists: opening a cancelled or
@@ -136,7 +147,7 @@ export default function Workbench({ client: api }: WorkbenchProps) {
   const handleClearHistory = useCallback(async () => {
     try {
       const next = await api.clearHistory();
-      setHistory(next);
+      setHistory(normalizeHistory(next));
       setToast({ tone: "info", title: "本地历史已清空", body: "运行记录本身不受影响。" });
     } catch (cause) {
       setToast({ tone: "bad", title: "清空失败", body: api.errorMessage(cause) });
@@ -186,6 +197,18 @@ export default function Workbench({ client: api }: WorkbenchProps) {
           </div>
         </div>
 
+        <div className="live-launch">
+          <button
+            type="button"
+            className="ghost-button"
+            onClick={() => setLiveOpen(true)}
+            disabled={!live}
+            title={live ? "启动本机真实任务并观察实时事件" : "该宿主没有本地运行时"}
+          >
+            本地执行
+          </button>
+        </div>
+
         <RunView
           run={run}
           events={events}
@@ -212,6 +235,8 @@ export default function Workbench({ client: api }: WorkbenchProps) {
           </span>
         </footer>
       </main>
+
+      {liveOpen && live && <LivePanel live={live} onClose={() => setLiveOpen(false)} />}
 
       {(preview || previewLoading) && (
         <PreviewOverlay

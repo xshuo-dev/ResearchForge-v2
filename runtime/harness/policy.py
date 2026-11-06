@@ -92,6 +92,62 @@ def resolve_inside(root: Path, candidate: str | Path) -> Path:
     return resolved
 
 
+def quote_command(argv: Sequence[str]) -> str:
+    """Render argv as one command line that split_command() reads back exactly.
+
+    The run row stores a single text column, so the argv has to survive a
+    round-trip. Arguments that contain whitespace or quotes are double-quoted
+    with their inner quotes escaped.
+    """
+    rendered: list[str] = []
+    for item in argv:
+        text = str(item)
+        if text and not any(ch.isspace() or ch in "\"" for ch in text):
+            rendered.append(text)
+            continue
+        escaped = text.replace("\\", "\\\\").replace("\"", "\\\"")
+        rendered.append(f'"{escaped}"')
+    return " ".join(rendered)
+
+
+def split_command(command: str) -> list[str]:
+    """Split a command line into argv, honouring single and double quotes.
+
+    A shell is never started, so quoting only ever groups arguments here. That is
+    why ``python -c "import time; time.sleep(60)"`` has to stay three arguments
+    instead of being shredded on whitespace, and why ``;`` inside such a string
+    is inert rather than a command separator.
+    """
+    argv: list[str] = []
+    current: list[str] = []
+    quote: str | None = None
+    started = False
+    for char in command:
+        if quote is not None:
+            if char == quote:
+                quote = None
+            else:
+                current.append(char)
+            continue
+        if char in ("\"", "'"):
+            quote = char
+            started = True
+            continue
+        if char.isspace():
+            if started:
+                argv.append("".join(current))
+                current = []
+                started = False
+            continue
+        current.append(char)
+        started = True
+    if quote is not None:
+        raise PolicyError("unbalanced quote in the command")
+    if started:
+        argv.append("".join(current))
+    return argv
+
+
 def check_command(
     command: Sequence[str] | str,
     *,
@@ -105,13 +161,7 @@ def check_command(
     example "run this script file we just wrote"), never for model or user text.
     """
     if isinstance(command, str):
-        if any(token in command for token in FORBIDDEN_TOKENS):
-            return PolicyDecision(
-                allowed=False,
-                requires_approval=True,
-                reason="shell metacharacters are not accepted in a harness command",
-            )
-        argv = command.split()
+        argv = split_command(command)
     else:
         argv = list(command)
 

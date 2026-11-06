@@ -1,6 +1,6 @@
 # Project status — ResearchForge v6
 
-Updated: 2026-11-06 (after P0-D)
+Updated: 2026-11-06 (after P1)
 
 ## Where we are
 
@@ -10,6 +10,7 @@ Updated: 2026-11-06 (after P0-D)
 | P0-B real OpenHands execution | PASS with 1 blocked case (v5) | `docs/P0_real_execution.md`, `docs/P0_ACCEPTANCE.md` |
 | P0-C workbench foundation (v6) | **PASS** (re-verified after P0-D changes: gate 10/10) | `docs/execution/STAGE_REPORT_P0C.md`, `evidence/p0c_v6_gate.json` |
 | P0-D model diag / cancel truth / licence / pricing | **BLOCKED (external)** — 7 PASS, P0D-02 blocked | `docs/execution/STAGE_REPORT_P0D.md`, `docs/execution/GATE0.md`, [ADR 0003](docs/adr/0003-proprietary-transitive-dependency.md) |
+| P1 local harness core | **BLOCKED (external)** — 8 of 19 tasks PASS, 3 blocked on model access | `docs/execution/STAGE_REPORT_P1.md`, `evidence/p1_live_gate.json` |
 
 ## Repository shape (v6)
 

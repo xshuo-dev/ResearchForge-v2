@@ -1446,3 +1446,239 @@ code,
   color: var(--text-mute);
   font-size: 11.5px;
 }
+
+/* ------------------------------------------------------------------ live panel */
+.live-launch {
+  position: absolute;
+  top: 14px;
+  right: 26px;
+  z-index: 6;
+}
+
+.live-launch .ghost-button {
+  padding: 4px 12px;
+  font-size: 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: rgba(45, 212, 191, 0.08);
+  color: var(--accent);
+}
+
+.live-launch .ghost-button:disabled {
+  color: var(--muted);
+  background: transparent;
+  cursor: not-allowed;
+}
+
+.live-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 22px 26px 18px;
+  background: rgba(8, 10, 13, 0.97);
+  border-left: 1px solid var(--line);
+  overflow: hidden;
+}
+
+.live-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.live-head h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.live-head p {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.live-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.live-error {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(232, 141, 145, 0.45);
+  background: rgba(232, 141, 145, 0.12);
+  color: var(--danger);
+  font-size: 12px;
+}
+
+.live-grid {
+  display: grid;
+  grid-template-columns: minmax(320px, 420px) minmax(0, 1fr);
+  gap: 16px;
+  min-height: 0;
+  flex: 1;
+}
+
+.live-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  overflow: auto;
+}
+
+.live-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.live-form input,
+.live-form select {
+  padding: 7px 9px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--surface-2, #16181d);
+  color: var(--text);
+  font-size: 12px;
+  font-family: var(--font-mono, ui-monospace, monospace);
+}
+
+.live-row {
+  display: flex;
+  gap: 8px;
+}
+
+.live-row input {
+  flex: 1;
+}
+
+.live-approval {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px dashed rgba(237, 194, 120, 0.6);
+  background: rgba(237, 194, 120, 0.1);
+  font-size: 12px;
+  color: var(--warn);
+}
+
+.live-host {
+  display: grid;
+  grid-template-columns: 64px 1fr;
+  gap: 4px 10px;
+  margin: 6px 0 0;
+  font-size: 11.5px;
+}
+
+.live-host dt {
+  color: var(--muted);
+}
+
+.live-host dd {
+  margin: 0;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.live-tasks h3 {
+  margin: 12px 0 6px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+
+.live-task-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 0;
+  font-size: 12px;
+  border-bottom: 1px solid rgba(45, 50, 58, 0.5);
+}
+
+.live-task-title {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.live-task-state {
+  color: var(--muted);
+}
+
+.live-stream {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #0b0d11;
+  overflow: auto;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 12px;
+}
+
+.live-empty {
+  margin: 0;
+  color: var(--muted);
+}
+
+.live-event {
+  display: grid;
+  grid-template-columns: 40px 150px 78px 1fr;
+  gap: 8px;
+  align-items: baseline;
+  padding: 4px 6px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.live-event.tone-bad {
+  background: rgba(232, 141, 145, 0.12);
+}
+
+.live-seq {
+  color: var(--muted);
+}
+
+.live-type {
+  color: var(--accent);
+}
+
+.live-time {
+  color: var(--muted);
+}
+
+.live-payload {
+  margin: 0;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.live-foot {
+  margin: 0;
+  font-size: 11px;
+  color: var(--muted);
+  font-family: var(--font-mono, ui-monospace, monospace);
+}
+

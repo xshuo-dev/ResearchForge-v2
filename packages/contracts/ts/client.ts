@@ -11,8 +11,14 @@ import type {
   EventLog,
   FileNode,
   History,
+  HostInfo,
+  LiveTaskInfo,
   Preview,
+  ProjectInfo,
+  RfEvent,
   RunInfo,
+  StartRunRequest,
+  StartRunResult,
   StopResult,
 } from "./types";
 
@@ -26,5 +32,25 @@ export interface WorkbenchClient {
   recordOpen(runId: string, title: string, records: number, taskState: string): Promise<History>;
   clearHistory(): Promise<History>;
   requestStop(runId: string): Promise<StopResult>;
+  errorMessage(error: unknown): string;
+}
+
+
+/**
+ * The live-execution boundary. Only a host that actually owns a local runtime
+ * implements it; a host without one must say so instead of faking a run.
+ */
+export interface LiveClient {
+  hostInfo(): Promise<HostInfo>;
+  listProjects(): Promise<ProjectInfo[]>;
+  createProject(name: string): Promise<ProjectInfo>;
+  listTasks(projectId?: string): Promise<LiveTaskInfo[]>;
+  getTask(taskId: string): Promise<LiveTaskInfo>;
+  startRun(request: StartRunRequest): Promise<StartRunResult>;
+  approveRun(runId: string): Promise<{ ok: boolean; state: string }>;
+  denyRun(runId: string, note?: string): Promise<{ ok: boolean; state: string }>;
+  cancelRun(runId: string, reason?: string): Promise<{ ok: boolean; state: string; survivors?: number[] }>;
+  /** Subscribe to the task's event stream; resolves with an unsubscribe hook. */
+  subscribeEvents(taskId: string, onEvent: (event: RfEvent) => void): Promise<() => void>;
   errorMessage(error: unknown): string;
 }

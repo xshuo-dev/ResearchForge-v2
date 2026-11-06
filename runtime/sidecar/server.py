@@ -29,6 +29,8 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, urlparse
 
+import psutil
+
 if __package__ in (None, ""):  # allow `python runtime/sidecar/server.py`
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
     from runtime.sidecar.store import Store  # type: ignore
@@ -174,22 +176,24 @@ class Sidecar:
                 return HTTPStatus.BAD_REQUEST, {"error": str(error)}
 
         if parts[1:] == ["history"] and method == "GET":
-            return HTTPStatus.OK, {"entries": self.store.history()}
+            return HTTPStatus.OK, {"version": 1, "entries": self.store.history()}
 
         if parts[1:] == ["history", "open"] and method == "POST":
             payload = self._json(body)
             run_id = str(payload.get("runId", ""))
             if not workspaces.valid_run_id(run_id):
                 return HTTPStatus.BAD_REQUEST, {"error": f"invalid run id: {run_id}"}
-            return HTTPStatus.OK, self.store.record_open(
+            entries = self.store.record_open(
                 run_id,
                 str(payload.get("title", run_id))[:200],
                 int(payload.get("records", 0)),
                 str(payload.get("state", "unknown"))[:40],
             )
+            return HTTPStatus.OK, {"version": 1, "entries": entries}
 
         if parts[1:] == ["history", "clear"] and method == "POST":
-            return HTTPStatus.OK, {"cleared": self.store.clear_history()}
+            cleared = self.store.clear_history()
+            return HTTPStatus.OK, {"version": 1, "cleared": cleared, "entries": self.store.history()}
 
         if parts[1:] == ["audit"] and method == "POST":
             payload = self._json(body)
@@ -314,7 +318,38 @@ class Handler(BaseHTTPRequestHandler):
         self._dispatch("POST")
 
 
-def serve(workspaces_root: Path, state_dir: Path, host: str, port: int, token: str, projects_root: Path | None = None) -> None:
+def watch_parent(parent_pid: int, on_gone) -> None:
+    """Poll the host process; when it disappears the sidecar must die too.
+
+    A host that is killed (not closed) never gets the chance to send WM_CLOSE, so
+    without this watchdog the sidecar - and every child process a task started -
+    would survive it (SEC-03).
+    """
+    while True:
+        time.sleep(1.0)
+        if parent_pid <= 0:
+            continue
+        if not psutil.pid_exists(parent_pid):
+            on_gone()
+            return
+        try:
+            if psutil.Process(parent_pid).status() == psutil.STATUS_ZOMBIE:
+                on_gone()
+                return
+        except psutil.Error:
+            on_gone()
+            return
+
+
+def serve(
+    workspaces_root: Path,
+    state_dir: Path,
+    host: str,
+    port: int,
+    token: str,
+    projects_root: Path | None = None,
+    parent_pid: int = 0,
+) -> None:
     store = Store(state_dir / "researchforge.db")
     projects_root = (projects_root or (state_dir.parent / "projects")).resolve()
     projects_root.mkdir(parents=True, exist_ok=True)
@@ -336,6 +371,17 @@ def serve(workspaces_root: Path, state_dir: Path, host: str, port: int, token: s
         + "\n"
     )
     sys.stdout.flush()
+
+    def _on_parent_gone() -> None:
+        # Kill any live run first: its children would outlive the sidecar.
+        try:
+            Handler.sidecar.runner.shutdown("host process disappeared")
+        finally:
+            server.shutdown()
+
+    if parent_pid:
+        threading.Thread(target=watch_parent, args=(parent_pid, _on_parent_gone), daemon=True).start()
+
     try:
         server.serve_forever(poll_interval=0.2)
     except KeyboardInterrupt:  # pragma: no cover
@@ -353,6 +399,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--port", type=int, default=0, help="0 lets the OS pick an ephemeral port")
     parser.add_argument("--projects-root", default=os.environ.get("RF_PROJECTS_ROOT", ""), help="directory that holds locally created projects")
     parser.add_argument("--print-token", action="store_true", help="debug only: print the token length")
+    parser.add_argument(
+        "--parent-pid",
+        type=int,
+        default=0,
+        help="exit when this process disappears, so a crashed host never leaves an orphan sidecar",
+    )
     args = parser.parse_args(argv)
 
     if args.host not in ("127.0.0.1", "::1", "localhost"):
@@ -370,7 +422,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.print_token:
         print(f"token length {len(token)}", file=sys.stderr)
     projects = Path(args.projects_root).resolve() if args.projects_root else None
-    serve(root, state, args.host, args.port, token, projects)
+    serve(root, state, args.host, args.port, token, projects, args.parent_pid)
     return 0
 
 

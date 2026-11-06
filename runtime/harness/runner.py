@@ -20,7 +20,14 @@ from pathlib import Path
 from typing import Any, Callable
 
 from runtime.harness.executor import ExecResult, LocalExecutor, kill_tree, now_iso, pid_alive
-from runtime.harness.policy import PolicyDecision, PolicyError, check_command, resolve_inside
+from runtime.harness.policy import (
+    PolicyDecision,
+    PolicyError,
+    check_command,
+    quote_command,
+    resolve_inside,
+    split_command,
+)
 from runtime.supervisor.state import ALLOWED, TaskState, ensure_transition
 
 SCHEMA = "rf.task.event.v1"
@@ -150,14 +157,14 @@ class HarnessRunner:
                 "",
                 [
                     ("task.created", {"goal": title, "projectId": project_id}),
-                    ("task.input", {"text": " ".join(argv), "sender": "operator"}),
+                    ("task.input", {"text": quote_command(argv), "sender": "operator"}),
                 ],
             )
         else:
-            self._emit(task_id, "", [("task.input", {"text": " ".join(argv), "sender": "operator"})])
+            self._emit(task_id, "", [("task.input", {"text": quote_command(argv), "sender": "operator"})])
 
         attempt = self.store.next_attempt(task_id)
-        run = self.store.add_run(task_id, attempt, " ".join(argv), str(root))
+        run = self.store.add_run(task_id, attempt, quote_command(argv), str(root))
         self.store.update_run(run_id=run["run_id"], timeout_seconds=float(timeout_seconds))
         run_id = run["run_id"]
 
@@ -381,7 +388,7 @@ class HarnessRunner:
             return
 
         root = Path(run["cwd"])
-        argv = str(run["command"]).split()
+        argv = split_command(str(run["command"]))
         project_id = self.store.get_task(task_id)["project_id"]
         self._emit(task_id, run_id, [("tool.started", {"toolName": "terminal", "command": argv})])
 

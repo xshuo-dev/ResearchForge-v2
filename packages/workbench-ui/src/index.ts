@@ -9,6 +9,7 @@
 export { default as Workbench } from "./Workbench";
 export { default as Conversation } from "./components/Conversation";
 export { default as Inspector } from "./components/Inspector";
+export { default as LivePanel } from "./components/LivePanel";
 export { default as Markdown, highlightPython } from "./components/Markdown";
 export { default as PreviewOverlay } from "./components/PreviewOverlay";
 export { default as RawLog } from "./components/RawLog";

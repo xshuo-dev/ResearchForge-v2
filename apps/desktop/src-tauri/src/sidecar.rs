@@ -74,6 +74,8 @@ impl Sidecar {
             .arg(workspaces)
             .arg("--state-dir")
             .arg(state_dir)
+            .arg("--parent-pid")
+            .arg(std::process::id().to_string())
             .current_dir(repo)
             .env("RF_SIDECAR_TOKEN", &token)
             .env("PYTHONPATH", repo)
@@ -200,6 +202,12 @@ impl Sidecar {
         })
     }
 
+    /// The per-launch token. Only the SSE reader asks for a copy, and it never
+    /// leaves the process.
+    pub fn token(&self) -> String {
+        self.token.clone()
+    }
+
     /// Kill the sidecar and everything it started. Returns the PIDs we knew about.
     pub fn shutdown(&mut self) -> Vec<u32> {
         let pid = self.pid;
@@ -214,4 +222,48 @@ impl Sidecar {
         let _ = self.child.wait();
         vec![pid]
     }
+}
+
+/// Open a streaming (SSE) request. The caller reads frames with [`read_frames`].
+pub fn open_stream(port: u16, token: &str, path: &str) -> Result<std::net::TcpStream, String> {
+    use std::io::Write;
+    let mut stream = std::net::TcpStream::connect(("127.0.0.1", port))
+        .map_err(|err| format!("cannot reach sidecar on 127.0.0.1:{port}: {err}"))?;
+    let request = format!(
+        "GET {path} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nX-RF-Token: {token}\r\nAccept: text/event-stream\r\nConnection: close\r\n\r\n"
+    );
+    stream
+        .write_all(request.as_bytes())
+        .map_err(|err| format!("cannot write stream request: {err}"))?;
+    stream
+        .flush()
+        .map_err(|err| format!("cannot flush stream request: {err}"))?;
+    Ok(stream)
+}
+
+/// Read SSE frames until the stream ends, handing every `data:` payload to
+/// `on_event`. Returns `Ok(())` when the server closed the stream.
+pub fn read_frames(
+    stream: &mut std::net::TcpStream,
+    on_event: &mut dyn FnMut(serde_json::Value),
+) -> Result<(), String> {
+    use std::io::{BufRead, BufReader};
+    let reader = BufReader::new(stream);
+    let mut in_body = false;
+    for line in reader.lines() {
+        let line = line.map_err(|err| format!("stream read failed: {err}"))?;
+        if !in_body {
+            if line.is_empty() {
+                in_body = true;
+            }
+            continue;
+        }
+        let trimmed = line.trim_end_matches('\r');
+        if let Some(payload) = trimmed.strip_prefix("data: ") {
+            if let Ok(value) = serde_json::from_str::<serde_json::Value>(payload) {
+                on_event(value);
+            }
+        }
+    }
+    Ok(())
 }

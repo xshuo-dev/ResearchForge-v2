@@ -1,0 +1,387 @@
+{
+  "started": true,
+  "steps": {
+    "open_panel": true,
+    "screenshot_host": 57520,
+    "auto_run": {
+      "terminal_event": {
+        "seq": "6",
+        "type": "task.completed",
+        "payload": ""
+      },
+      "state": "已完成",
+      "types": [
+        "task.created",
+        "task.input",
+        "task.started",
+        "tool.started",
+        "tool.finished",
+        "task.completed"
+      ],
+      "footer": "task task_d8da0f46a79b · run run_a87638adf3ab · 事件 6"
+    },
+    "screenshot_auto": 71539,
+    "approval": {
+      "prompt_visible": true,
+      "events_before": [
+        "task.created",
+        "task.input",
+        "task.started",
+        "approval.requested"
+      ],
+      "state_before": "started",
+      "completed": {
+        "seq": "8",
+        "type": "task.completed",
+        "payload": ""
+      }
+    },
+    "screenshot_approval": 73761,
+    "slow_task": {
+      "python_pids_before_stop": [
+        31268
+      ],
+      "screenshot": 70550
+    },
+    "cancel": {
+      "event": {
+        "seq": "7",
+        "type": "task.cancelled",
+        "payload": "operator cancelled from the workbench"
+      },
+      "state": "已取消",
+      "survivors": [],
+      "screenshot": 73005
+    }
+  },
+  "host": [
+    "读取中",
+    "读取中",
+    "读取中",
+    "读取中"
+  ],
+  "host_error": "",
+  "sqlite": {
+    "tasks": [
+      [
+        "task_864ab238acde",
+        "completed"
+      ],
+      [
+        "task_6542256a1439",
+        "completed"
+      ],
+      [
+        "task_81dd2f3676ff",
+        "failed"
+      ],
+      [
+        "task_147f19b39c9e",
+        "failed"
+      ],
+      [
+        "task_abbf711a833e",
+        "completed"
+      ],
+      [
+        "task_08655017c02e",
+        "completed"
+      ],
+      [
+        "task_5a3f654d2bae",
+        "failed"
+      ],
+      [
+        "task_793ce30ef143",
+        "failed"
+      ],
+      [
+        "task_91c0378ec94a",
+        "failed"
+      ],
+      [
+        "task_91cf34572c40",
+        "completed"
+      ],
+      [
+        "task_71d2a6bc73f1",
+        "completed"
+      ],
+      [
+        "task_2e2f4eada88d",
+        "failed"
+      ],
+      [
+        "task_e363ad60bbb1",
+        "failed"
+      ],
+      [
+        "task_bc981ab37d11",
+        "completed"
+      ],
+      [
+        "task_47b90e49512e",
+        "completed"
+      ],
+      [
+        "task_e4c8573d3228",
+        "cancelled"
+      ],
+      [
+        "task_a64ac11e5e2d",
+        "completed"
+      ],
+      [
+        "task_82e05fd8db8d",
+        "completed"
+      ],
+      [
+        "task_51409e5fc39f",
+        "cancelled"
+      ],
+      [
+        "task_065687bb1575",
+        "completed"
+      ],
+      [
+        "task_c8d878ead671",
+        "completed"
+      ],
+      [
+        "task_8c3362ac440d",
+        "failed"
+      ],
+      [
+        "task_deb33b6486fd",
+        "completed"
+      ],
+      [
+        "task_1569577728f1",
+        "completed"
+      ],
+      [
+        "task_f1329425ba38",
+        "cancelled"
+      ],
+      [
+        "task_ff10568c4df9",
+        "completed"
+      ],
+      [
+        "task_cc2c3e08b5fc",
+        "completed"
+      ],
+      [
+        "task_fe32045b2285",
+        "cancelled"
+      ],
+      [
+        "task_e6e5cb4c4f31",
+        "completed"
+      ],
+      [
+        "task_63fc64889125",
+        "completed"
+      ],
+      [
+        "task_e88b0ee93911",
+        "cancelled"
+      ],
+      [
+        "task_81aa1153d8e1",
+        "completed"
+      ],
+      [
+        "task_c20d01460e5e",
+        "completed"
+      ],
+      [
+        "task_fc9e24d50a1d",
+        "cancelled"
+      ],
+      [
+        "task_0941476882bd",
+        "cancelled"
+      ],
+      [
+        "task_6a55ceb04641",
+        "cancelled"
+      ],
+      [
+        "task_d8da0f46a79b",
+        "completed"
+      ],
+      [
+        "task_ce9546f8c879",
+        "completed"
+      ],
+      [
+        "task_7e680357a889",
+        "cancelled"
+      ]
+    ],
+    "runs": [
+      [
+        "run_b309dc907695",
+        "completed"
+      ],
+      [
+        "run_b954b9f28237",
+        "completed"
+      ],
+      [
+        "run_e75bafab45c8",
+        "failed"
+      ],
+      [
+        "run_dab7e24ef53a",
+        "failed"
+      ],
+      [
+        "run_07c48255d4ac",
+        "completed"
+      ],
+      [
+        "run_44b620bf6d7f",
+        "completed"
+      ],
+      [
+        "run_ec05257fc282",
+        "failed"
+      ],
+      [
+        "run_0cc39d38aefa",
+        "failed"
+      ],
+      [
+        "run_03fc1feeb41e",
+        "failed"
+      ],
+      [
+        "run_9c67f05e9465",
+        "completed"
+      ],
+      [
+        "run_5c055234907c",
+        "completed"
+      ],
+      [
+        "run_6ba52f119ea8",
+        "failed"
+      ],
+      [
+        "run_882b634f1aff",
+        "failed"
+      ],
+      [
+        "run_b9256a676d42",
+        "completed"
+      ],
+      [
+        "run_438bd53834dd",
+        "completed"
+      ],
+      [
+        "run_e8a1a98ed62e",
+        "cancelled"
+      ],
+      [
+        "run_32ebd72f6826",
+        "completed"
+      ],
+      [
+        "run_2afa82a93ad1",
+        "completed"
+      ],
+      [
+        "run_6732eddea01a",
+        "cancelled"
+      ],
+      [
+        "run_036d2f817902",
+        "completed"
+      ],
+      [
+        "run_c76f06068cef",
+        "completed"
+      ],
+      [
+        "run_c0ffdb2bb32e",
+        "failed"
+      ],
+      [
+        "run_bb0d6961c4ac",
+        "completed"
+      ],
+      [
+        "run_31c5f7830db7",
+        "completed"
+      ],
+      [
+        "run_959c02fa8a81",
+        "cancelled"
+      ],
+      [
+        "run_68987dc84ccb",
+        "completed"
+      ],
+      [
+        "run_e878a37c152a",
+        "completed"
+      ],
+      [
+        "run_c38a57dfc010",
+        "cancelled"
+      ],
+      [
+        "run_8d8fd676137e",
+        "completed"
+      ],
+      [
+        "run_2f76d743cf58",
+        "completed"
+      ],
+      [
+        "run_8642957acbbb",
+        "cancelled"
+      ],
+      [
+        "run_f1144df27ec8",
+        "completed"
+      ],
+      [
+        "run_fd22eccb6d70",
+        "completed"
+      ],
+      [
+        "run_0410269b7da9",
+        "cancelled"
+      ],
+      [
+        "run_e45d94ef257b",
+        "cancelled"
+      ],
+      [
+        "run_e4bd955fb143",
+        "cancelled"
+      ],
+      [
+        "run_a87638adf3ab",
+        "completed"
+      ],
+      [
+        "run_21845969fa42",
+        "completed"
+      ],
+      [
+        "run_715119e1d96a",
+        "cancelled"
+      ]
+    ],
+    "path": "E:\\ResearchForge\\.tools\\p1-gate-state\\sidecar\\researchforge.db"
+  },
+  "leftover_pids": [],
+  "watched_pids": [
+    31268
+  ]
+}

@@ -94,6 +94,129 @@ fn shutdown_sidecar(state: &AppState) -> Vec<u32> {
 
 // ------------------------------------------------------------------ commands
 
+
+// ---------------------------------------------------------------- P1 harness
+fn sidecar_parts(state: &tauri::State<'_, AppState>) -> R<(u16, String)> {
+    let guard = state.sidecar.lock().map_err(|_| "sidecar lock poisoned".to_string())?;
+    match guard.as_ref() {
+        Some(worker) => Ok((worker.port, worker.token())),
+        None => Err("local sidecar is not running".to_string()),
+    }
+}
+
+#[tauri::command]
+fn host_info(state: tauri::State<'_, AppState>) -> R<Value> {
+    via_sidecar(&state, "GET", "/v1/host", None).unwrap_or_else(|| Err("local sidecar is not running".into()))
+}
+
+#[tauri::command]
+fn list_projects(state: tauri::State<'_, AppState>) -> R<Value> {
+    via_sidecar(&state, "GET", "/v1/projects", None).unwrap_or_else(|| Err("local sidecar is not running".into()))
+}
+
+#[tauri::command]
+fn create_project(state: tauri::State<'_, AppState>, name: String) -> R<Value> {
+    via_sidecar(&state, "POST", "/v1/projects", Some(json!({ "name": name })))
+        .unwrap_or_else(|| Err("local sidecar is not running".into()))
+}
+
+#[tauri::command]
+fn list_tasks(state: tauri::State<'_, AppState>, project_id: Option<String>) -> R<Value> {
+    let path = match project_id {
+        Some(id) => format!("/v1/tasks?project={id}"),
+        None => "/v1/tasks".to_string(),
+    };
+    via_sidecar(&state, "GET", &path, None).unwrap_or_else(|| Err("local sidecar is not running".into()))
+}
+
+#[tauri::command]
+fn get_task(state: tauri::State<'_, AppState>, task_id: String) -> R<Value> {
+    let path = format!("/v1/tasks/{task_id}");
+    via_sidecar(&state, "GET", &path, None).unwrap_or_else(|| Err("local sidecar is not running".into()))
+}
+
+#[tauri::command]
+fn start_run(
+    state: tauri::State<'_, AppState>,
+    project_id: String,
+    title: String,
+    argv: Vec<String>,
+    approval_mode: Option<String>,
+    timeout_seconds: Option<f64>,
+) -> R<Value> {
+    let body = json!({
+        "projectId": project_id,
+        "title": title,
+        "argv": argv,
+        "approvalMode": approval_mode.unwrap_or_else(|| "auto".to_string()),
+        "timeoutSeconds": timeout_seconds.unwrap_or(120.0),
+    });
+    state
+        .store
+        .audit("start_run", &json!({"project": project_id, "argv": body["argv"]}));
+    via_sidecar(&state, "POST", "/v1/runs", Some(body))
+        .unwrap_or_else(|| Err("local sidecar is not running".into()))
+}
+
+fn run_action(state: &tauri::State<'_, AppState>, run_id: &str, action: &str, body: Option<Value>) -> R<Value> {
+    let path = format!("/v1/runs/{run_id}/{action}");
+    state.store.audit(&format!("run_{action}"), &json!({"run": run_id}));
+    via_sidecar(state, "POST", &path, body).unwrap_or_else(|| Err("local sidecar is not running".into()))
+}
+
+#[tauri::command]
+fn approve_run(state: tauri::State<'_, AppState>, run_id: String) -> R<Value> {
+    run_action(&state, &run_id, "approve", None)
+}
+
+#[tauri::command]
+fn deny_run(state: tauri::State<'_, AppState>, run_id: String, note: Option<String>) -> R<Value> {
+    run_action(&state, &run_id, "deny", Some(json!({ "note": note.unwrap_or_else(|| "operator denied".into()) })))
+}
+
+#[tauri::command]
+fn cancel_run(state: tauri::State<'_, AppState>, run_id: String, reason: Option<String>) -> R<Value> {
+    run_action(
+        &state,
+        &run_id,
+        "cancel",
+        Some(json!({ "reason": reason.unwrap_or_else(|| "operator cancelled".into()) })),
+    )
+}
+
+/// Forward the sidecar's SSE stream to the webview as `rf-task-event` events.
+#[tauri::command]
+fn stream_task_events(app: tauri::AppHandle, state: tauri::State<'_, AppState>, task_id: String) -> R<Value> {
+    use tauri::Emitter;
+    let (port, token) = sidecar_parts(&state)?;
+    let path = format!("/v1/stream?task={task_id}&since=0");
+    let handle = app.clone();
+    std::thread::spawn(move || {
+        let mut stream = match sidecar::open_stream(port, &token, &path) {
+            Ok(stream) => stream,
+            Err(err) => {
+                let _ = handle.emit("rf-task-stream-error", json!({"error": err}));
+                return;
+            }
+        };
+        let mut finished = false;
+        let mut forward = |event: Value| {
+            let kind = event.get("type").and_then(Value::as_str).unwrap_or("");
+            if matches!(kind, "task.completed" | "task.failed" | "task.cancelled" | "task.cancellation_failed") {
+                finished = true;
+            }
+            let _ = handle.emit("rf-task-event", event);
+        };
+        if let Err(err) = sidecar::read_frames(&mut stream, &mut forward) {
+            let _ = handle.emit("rf-task-stream-error", json!({"error": err}));
+        }
+        if !finished {
+            let _ = handle.emit("rf-task-event", json!({"type": "stream.closed"}));
+        }
+    });
+    Ok(json!({"streaming": true, "port": port, "taskId": task_id}))
+}
+
 #[tauri::command]
 fn bootstrap(state: tauri::State<'_, AppState>) -> R<Value> {
     let root = root_of(&state)?;
@@ -480,7 +603,17 @@ pub fn run() {
             clear_history,
             audit_tail,
             set_workspace_root,
-            request_stop
+            request_stop,
+            host_info,
+            list_projects,
+            create_project,
+            list_tasks,
+            get_task,
+            start_run,
+            approve_run,
+            deny_run,
+            cancel_run,
+            stream_task_events
         ])
         .build(tauri::generate_context!())
         .expect("error while building ResearchForge Desktop");
