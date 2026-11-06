@@ -2,14 +2,19 @@
   "base_url": "https://api.deepseek.com",
   "model": "deepseek-flash",
   "key": {
-    "length": 46,
-    "prefix": "ark..."
+    "length": 35,
+    "prefix": "sk-..."
   },
-  "key_source": "dsh credentials ref",
+  "key_source": "process env",
   "models": {
-    "status": 401,
-    "elapsed_s": 0.33,
-    "body": "{\"error\":{\"message\":\"Authentication Fails, Your api key: ****05f3 is invalid (request_id: 1ea6d0b4-a9e4-4e53-a937-828a89e9dc48)\",\"type\":\"authentication_error\",\"param\":null,\"code\":\"invalid_request_error\"}}"
+    "status": 200,
+    "elapsed_s": 0.16,
+    "body": "{\"object\":\"list\",\"data\":[{\"id\":\"deepseek-flash\",\"object\":\"model\",\"owned_by\":\"deepseek\",\"name\":\"DeepSeek-V4.1-Flash\",\"context_window\":1048576,\"max_output_tokens\":393216,\"input_modalities\":[\"text\",\"image\"],\"output_modalities\":[\"text\"],\"effort\":{\"supported_levels\":[\"low\",\"high\",\"max\"],\"default_level\":\"high\"},\"api_capabilities\":{\"anthropic_messages\":{\"system_prompt_update\":\"in-history\",\"tool_update\":\"addition-only\"}}},{\"id\":\"deepseek-v4-pro\",\"object\":\"model\",\"owned_by\":\"deepseek\",\"name\":\"DeepSeek-V4-Pro\",\"context_window\":1048576,\"max_output_tokens\":393216,\"input_modalities\":[\"text\"],\"output_modalities\":[\"text\"],\"effort\":{\"supported_levels\":[\"low\",\"high\",\"max\"],\"default_level\":\"high\"},\"api_capabilities\":{\"anthropic_messages\":{\"system_prompt_update\":\"leading-only\",\"tool_update\":\"leading-only\"}}}"
   },
-  "verdict": "the credential is not accepted by api.deepseek.com"
+  "chat": {
+    "status": 200,
+    "elapsed_s": 0.89,
+    "body": "{\"id\":\"2bf415c1-91e3-4013-8708-13d735dfd0a9\",\"object\":\"chat.completion\",\"created\":1793973914,\"model\":\"deepseek-flash\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"\",\"reasoning_content\":\"The user wants a single word response: RESEARCHFORGE_P0_OK. Just\"},\"logprobs\":null,\"finish_reason\":\"length\"}],\"usage\":{\"prompt_tokens\":41,\"completion_tokens\":16,\"total_tokens\":57,\"prompt_tokens_details\":{\"cached_tokens\":0},\"completion_tokens_details\":{\"reasoning_tokens\":16},\"prompt_cache_hit_tokens\":0,\"prompt_cache_miss_tokens\":41},\"system_fingerprint\":\"bc19ba97cbe016479903222bb1578db6\"}"
+  },
+  "verdict": "chat attempted"
 }

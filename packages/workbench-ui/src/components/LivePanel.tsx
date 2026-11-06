@@ -74,7 +74,11 @@ export default function LivePanel({ live, onClose }: LivePanelProps) {
   const [tasks, setTasks] = useState<LiveTaskInfo[]>([]);
   const [projectId, setProjectId] = useState<string>("");
   const [projectName, setProjectName] = useState("新研究项目");
+  const [mode, setMode] = useState<"command" | "agent">("command");
   const [command, setCommand] = useState("python --version");
+  const [prompt, setPrompt] = useState(
+    "Run exactly one command: python -c \"print(2+2)\". Then reply with one line: the number it printed.",
+  );
   const [approvalMode, setApprovalMode] = useState<"auto" | "always">("auto");
   const [events, setEvents] = useState<RfEvent[]>([]);
   const [taskId, setTaskId] = useState<string>("");
@@ -133,15 +137,29 @@ export default function LivePanel({ live, onClose }: LivePanelProps) {
     setEvents([]);
     unsubscribe.current?.();
     try {
-      const argv = splitCommand(command);
-      if (argv.length === 0) throw new Error("command is empty");
-      const started = await live.startRun({
-        projectId,
-        title: argv.slice(0, 2).join(" ") || "local run",
-        argv,
-        approvalMode,
-        timeoutSeconds: 120,
-      });
+      let started;
+      if (mode === "agent") {
+        const text = prompt.trim();
+        if (!text) throw new Error("prompt is empty");
+        started = await live.startAgentRun({
+          projectId,
+          title: text.split("\n")[0].slice(0, 60) || "Agent task",
+          prompt: text,
+          approvalMode,
+          maxIterations: 8,
+          timeoutSeconds: 900,
+        });
+      } else {
+        const argv = splitCommand(command);
+        if (argv.length === 0) throw new Error("command is empty");
+        started = await live.startRun({
+          projectId,
+          title: argv.slice(0, 2).join(" ") || "local run",
+          argv,
+          approvalMode,
+          timeoutSeconds: 120,
+        });
+      }
       setTaskId(started.taskId);
       setRunId(started.runId);
       setState(started.state);
@@ -167,9 +185,11 @@ export default function LivePanel({ live, onClose }: LivePanelProps) {
     if (!runId) return;
     setBusy(true);
     try {
-      if (kind === "approve") await live.approveRun(runId);
-      else if (kind === "deny") await live.denyRun(runId, "operator denied from the workbench");
-      else await live.cancelRun(runId, "operator cancelled from the workbench");
+      const note = kind === "deny" ? "operator denied from the workbench" : "operator cancelled from the workbench";
+      if (isAgent) await live.agentRunAction(runId, kind, note);
+      else if (kind === "approve") await live.approveRun(runId);
+      else if (kind === "deny") await live.denyRun(runId, note);
+      else await live.cancelRun(runId, note);
     } catch (err) {
       setError(live.errorMessage(err));
     } finally {
@@ -177,6 +197,33 @@ export default function LivePanel({ live, onClose }: LivePanelProps) {
     }
   };
 
+  const isAgent = events.some((event) => event.type === "runtime.log" &&
+    String((event.payload as Record<string, unknown> | undefined)?.message ?? "").includes("openhands conversation created"));
+  const usage = events
+    .filter((event) => event.type === "token.usage")
+    .map((event) => event.payload as Record<string, unknown>)
+    .reduce<Record<string, unknown> | undefined>((best, current) => {
+      if (!best) return current;
+      return Number(current?.["total"] ?? current?.["total_tokens"] ?? 0) >=
+        Number(best?.["total"] ?? best?.["total_tokens"] ?? 0)
+        ? current
+        : best;
+    }, undefined);
+  const lastEventType = events.length > 0 ? events[events.length - 1].type : "";
+  useEffect(() => {
+    if (!projectId || !lastEventType || !TERMINAL.has(lastEventType)) return;
+    let cancelled = false;
+    void live
+      .listTasks(projectId)
+      .then((rows) => {
+        if (!cancelled) setTasks(rows);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [projectId, lastEventType]);
   const waitingApproval = events.some((event) => event.type === "approval.requested") &&
     !events.some((event) => event.type === "approval.granted" || event.type === "approval.denied");
   const live_ = runId !== "" && !TERMINAL.has(`task.${state}`) && state !== "completed";
@@ -218,9 +265,29 @@ export default function LivePanel({ live, onClose }: LivePanelProps) {
             </button>
           </div>
           <label>
-            命令（仅允许白名单程序，无 shell）
-            <input value={command} onChange={(event) => setCommand(event.target.value)} spellCheck={false} />
+            执行方式
+            <select value={mode} onChange={(event) => setMode(event.target.value as "command" | "agent")}>
+              <option value="command">直接命令（白名单，无 shell）</option>
+              <option value="agent">Agent 任务（OpenHands SDK + 模型）</option>
+            </select>
           </label>
+          {mode === "agent" ? (
+            <label>
+              Agent 指令
+              <textarea
+                className="live-prompt"
+                value={prompt}
+                onChange={(event) => setPrompt(event.target.value)}
+                rows={4}
+                spellCheck={false}
+              />
+            </label>
+          ) : (
+            <label>
+              命令（仅允许白名单程序，无 shell）
+              <input value={command} onChange={(event) => setCommand(event.target.value)} spellCheck={false} />
+            </label>
+          )}
           <label>
             审批
             <select value={approvalMode} onChange={(event) => setApprovalMode(event.target.value as "auto" | "always")}>
@@ -290,6 +357,13 @@ export default function LivePanel({ live, onClose }: LivePanelProps) {
       </div>
       <p className="live-foot">
         task {taskId || "—"} · run {runId || "—"} · 事件 {events.length}
+        {usage
+          ? ` · tokens ${String(usage.total ?? 0)}（prompt ${String(usage.prompt ?? 0)} / completion ${String(
+              usage.completion ?? 0,
+            )} / reasoning ${String(usage.reasoning ?? 0)}） · 费用 ${
+              usage.cost_is_known === true ? `$${String(usage.accumulated_cost_usd)}` : "未知（模型未定价）"
+            }`
+          : ""}
       </p>
     </section>
   );

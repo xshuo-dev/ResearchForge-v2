@@ -1,0 +1,42 @@
+{
+  "provider": {
+    "provider": "deepseek",
+    "baseUrl": "https://api.deepseek.com",
+    "model": "deepseek-flash",
+    "keyEnv": "DEEPSEEK_API_KEY",
+    "keySource": "process env",
+    "keyPresent": true,
+    "keyLength": 35,
+    "keyPrefix": "sk-..."
+  },
+  "model": "deepseek-flash",
+  "plain": {
+    "status": 200,
+    "elapsed_s": 0.77,
+    "content": "RESEARCHFORGE_LIVE_OK",
+    "reasoning_chars": 76,
+    "finish_reason": "stop",
+    "usage": {
+      "prompt_tokens": 40,
+      "completion_tokens": 29,
+      "total_tokens": 69,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 21
+      },
+      "prompt_cache_hit_tokens": 0,
+      "prompt_cache_miss_tokens": 40
+    },
+    "response_id": "7d20ab36-33ce-4cf6-b9c1-c3e2504db455"
+  },
+  "sdk": {
+    "ok": true,
+    "elapsed_s": 1.61,
+    "content": "RESEARCHFORGE_SDK_OK",
+    "raw_response_id": "ccd5957e-2a78-4f44-815c-22c1953704bc",
+    "usage": "Usage(completion_tokens=26, prompt_tokens=40, total_tokens=66, completion_tokens_details=CompletionTokensDetailsWrapper(accepted_prediction_tokens=None, audio_tokens=None, reasoning_tokens=18, rejected_prediction_tokens=None, text_tokens=None, image_tokens=None, video_tokens=None), prompt_tokens_details=PromptTokensDetailsWrapper(audio_tokens=None, cached_tokens=0, text_tokens=None, image_tokens=None, video_tokens=None), prompt_cache_hit_tokens=0, prompt_cache_miss_tokens=40)",
+    "metrics_cost": 0.0
+  }
+}

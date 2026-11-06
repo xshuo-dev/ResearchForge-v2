@@ -161,6 +161,15 @@ export interface StartRunRequest {
   timeoutSeconds: number;
 }
 
+export interface StartAgentRunRequest {
+  projectId: string;
+  title: string;
+  prompt: string;
+  approvalMode: "auto" | "always";
+  maxIterations?: number;
+  timeoutSeconds?: number;
+}
+
 export interface StartRunResult {
   taskId: string;
   runId: string;

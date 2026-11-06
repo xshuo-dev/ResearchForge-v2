@@ -165,6 +165,52 @@ fn run_action(state: &tauri::State<'_, AppState>, run_id: &str, action: &str, bo
 }
 
 #[tauri::command]
+fn start_agent_run(
+    state: tauri::State<'_, AppState>,
+    project_id: String,
+    title: String,
+    prompt: String,
+    approval_mode: Option<String>,
+    max_iterations: Option<u32>,
+    timeout_seconds: Option<f64>,
+) -> R<Value> {
+    let body = json!({
+        "projectId": project_id,
+        "title": title,
+        "prompt": prompt,
+        "approvalMode": approval_mode.unwrap_or_else(|| "auto".to_string()),
+        "maxIterations": max_iterations.unwrap_or(8),
+        "timeoutSeconds": timeout_seconds.unwrap_or(900.0),
+    });
+    let prompt_chars = body["prompt"].as_str().map(|text| text.chars().count()).unwrap_or(0);
+    state.store.audit(
+        "start_agent_run",
+        &json!({"project": project_id, "promptChars": prompt_chars}),
+    );
+    via_sidecar(&state, "POST", "/v1/agent/runs", Some(body))
+        .unwrap_or_else(|| Err("local sidecar is not running".into()))
+}
+
+#[tauri::command]
+fn agent_run_action(
+    state: tauri::State<'_, AppState>,
+    run_id: String,
+    action: String,
+    note: Option<String>,
+) -> R<Value> {
+    let path = format!("/v1/agent/runs/{run_id}/{action}");
+    state
+        .store
+        .audit(&format!("agent_run_{action}"), &json!({"run": run_id}));
+    let body = match action.as_str() {
+        "deny" => Some(json!({ "note": note.unwrap_or_else(|| "operator denied".into()) })),
+        "cancel" => Some(json!({ "reason": note.unwrap_or_else(|| "operator cancelled".into()) })),
+        _ => None,
+    };
+    via_sidecar(&state, "POST", &path, body).unwrap_or_else(|| Err("local sidecar is not running".into()))
+}
+
+#[tauri::command]
 fn approve_run(state: tauri::State<'_, AppState>, run_id: String) -> R<Value> {
     run_action(&state, &run_id, "approve", None)
 }
@@ -613,6 +659,8 @@ pub fn run() {
             approve_run,
             deny_run,
             cancel_run,
+            start_agent_run,
+            agent_run_action,
             stream_task_events
         ])
         .build(tauri::generate_context!())

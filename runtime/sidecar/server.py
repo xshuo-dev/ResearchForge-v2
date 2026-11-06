@@ -37,11 +37,13 @@ if __package__ in (None, ""):  # allow `python runtime/sidecar/server.py`
     from runtime.sidecar import workspaces  # type: ignore
     from runtime.harness.runner import HarnessRunner, RunError  # type: ignore
     from runtime.harness import artifacts, hostinfo, projectfs  # type: ignore
+    from runtime.harness.agent_runner import AgentError, AgentRunner  # type: ignore
 else:
     from .store import Store
     from . import workspaces
     from ..harness.runner import HarnessRunner, RunError
     from ..harness import artifacts, hostinfo, projectfs
+    from ..harness.agent_runner import AgentError, AgentRunner
 
 VERSION = "0.1.0"
 MAX_BODY = 256 * 1024
@@ -54,6 +56,7 @@ class Sidecar:
         self.token = token
         self.projects_root = projects_root
         self.runner = HarnessRunner(store)
+        self.agent = AgentRunner(store)
 
     def _preview(self, project_id: str, path, rel: str) -> dict[str, Any]:
         import base64
@@ -221,6 +224,39 @@ class Sidecar:
                 return HTTPStatus.BAD_REQUEST, {"error": str(error)}
             return HTTPStatus.NOT_FOUND, {"error": f"unknown run action {action}"}
 
+        if parts[1:] == ["agent", "runs"] and method == "POST":
+            payload = self._json(body)
+            prompt = str(payload.get("prompt", "")).strip()
+            if not prompt:
+                return HTTPStatus.BAD_REQUEST, {"error": "prompt must not be empty"}
+            try:
+                started = self.agent.start(
+                    project_id=str(payload.get("projectId", "")),
+                    title=str(payload.get("title", "Agent task"))[:200],
+                    prompt=prompt,
+                    approval_mode=str(payload.get("approvalMode", "auto")),
+                    max_iterations=int(payload.get("maxIterations", 8)),
+                    timeout_seconds=float(payload.get("timeoutSeconds", 900)),
+                )
+            except AgentError as error:
+                return HTTPStatus.BAD_REQUEST, {"error": str(error)}
+            except Exception as error:  # noqa: BLE001 - report, never crash the sidecar
+                return HTTPStatus.INTERNAL_SERVER_ERROR, {"error": f"{type(error).__name__}: {error}"}
+            return HTTPStatus.OK, started
+
+        if len(parts) == 5 and parts[1] == "agent" and parts[2] == "runs" and method == "POST":
+            run_id, action = parts[3], parts[4]
+            try:
+                if action == "approve":
+                    return HTTPStatus.OK, self.agent.approve(run_id)
+                if action == "deny":
+                    return HTTPStatus.OK, self.agent.deny(run_id, str(self._json(body).get("note", "operator denied")))
+                if action == "cancel":
+                    return HTTPStatus.OK, self.agent.cancel(run_id, str(self._json(body).get("reason", "operator cancelled")))
+            except AgentError as error:
+                return HTTPStatus.BAD_REQUEST, {"error": str(error)}
+            return HTTPStatus.NOT_FOUND, {"error": f"unknown agent run action {action}"}
+
         if parts[1:] == ["health"] and method == "GET":
             return HTTPStatus.OK, {
                 "ok": True,
@@ -387,6 +423,22 @@ class Handler(BaseHTTPRequestHandler):
         self._dispatch("DELETE")
 
 
+def _silence_stdout() -> None:
+    """Point stdout at the null device once the ready ticket is out.
+
+    The host reads exactly one line from the pipe and then stops draining it.
+    Any later write - libraries printing, rich rendering a conversation - raises
+    ``OSError: [Errno 22] Invalid argument`` on Windows and would abort a live
+    turn, so stdout is closed for business after the handshake. Diagnostics go
+    to stderr, which the host keeps draining.
+    """
+    try:
+        devnull = os.open(os.devnull, os.O_WRONLY)
+        os.dup2(devnull, sys.stdout.fileno())
+    except (OSError, ValueError):
+        pass
+
+
 def watch_parent(parent_pid: int, on_gone) -> None:
     """Poll the host process; when it disappears the sidecar must die too.
 
@@ -443,13 +495,16 @@ def serve(
         + "\n"
     )
     sys.stdout.flush()
+    _silence_stdout()
 
     def _on_parent_gone() -> None:
         # Kill any live run first: its children would outlive the sidecar.
-        try:
-            Handler.sidecar.runner.shutdown("host process disappeared")
-        finally:
-            server.shutdown()
+        for runner in (Handler.sidecar.runner, Handler.sidecar.agent):
+            try:
+                runner.shutdown("host process disappeared")
+            except Exception:  # noqa: BLE001
+                pass
+        server.shutdown()
 
     if parent_pid:
         threading.Thread(target=watch_parent, args=(parent_pid, _on_parent_gone), daemon=True).start()

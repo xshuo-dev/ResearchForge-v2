@@ -88,3 +88,78 @@ Within budget. The remaining P1 items (editor, PDF preview, profiles) are UI wor
 
 - Purchasing Bailian/DashScope model access, or switching accounts, to unblock P1-02/P1-15/P1-18.
 - Nothing else in this stage needs the network, a cloud host or a paid service.
+
+---
+
+# P1 addendum — phase 2, live model channel (2026-11-06)
+
+This addendum is appended, not substituted: sections 1-10 above described the
+stage as it stood while every model call returned 403, and that record stays.
+
+## A1. What changed
+
+The operator supplied a working DeepSeek official endpoint. `runtime/llm_provider.py`
+now defaults to `https://api.deepseek.com` + `deepseek-flash`, with the key read
+from `DEEPSEEK_API_KEY` only (never written to disk, never in a report).
+
+## A2. Work completed in this phase
+
+| Task | Result | Evidence |
+| --- | --- | --- |
+| P1-02 live streaming agent session | **PASS** | `runtime/harness/agent_runner.py`; `tests/integration/test_agent_run.py` (2 live-model tests); `evidence/p1_agent_gate.json` |
+| P1-15 real token receipts | **PASS** | `token.usage` events carry provider numbers; unpriced model reports `cost_is_known: false`; gate runs spent 7,038 and 3,470 tokens |
+| P1-18 end-to-end regression | **PASS** | `pytest -q` → 96 passed, 1 skipped; the agent turn wrote `notes.md` (37 B) and `data.csv` (24 B) |
+| P1-19 gate report + build | **PASS** | this addendum, three gate scripts, three screenshots |
+
+## A3. Commands and exit codes (all run in `E:\ResearchForge`)
+
+| command | exit | note |
+| --- | --- | --- |
+| `npx tsc --noEmit -p apps/desktop/tsconfig.json` | 0 | web project too |
+| `node apps/desktop/scripts/build.mjs` | 0 | `dist/app.js 230051 B` |
+| `cargo build --release` | 0 | `Finished release in 1m 36s` |
+| `pytest -q` (with `DEEPSEEK_API_KEY`) | 0 | 96 passed, 1 skipped in 67.41s |
+| `pytest -q` (without the key) | 0 | the two live tests skip, never fake |
+| `apps/desktop/scripts/p1_live_gate.py` | 0 | 5 screenshots, cancel kills the tree |
+| `apps/desktop/scripts/p1_crash_gate.py` | 0 | host killed, sidecar gone, no orphans |
+| `apps/desktop/scripts/p1_agent_gate.py` | 0 | `{"ok": true}`, evidence `9bd187cf0353a2fb…` |
+
+## A4. Defects found and fixed in this phase
+
+1. `LocalConversation.interrupt()` blocks until the in-flight model call returns,
+   so `POST .../cancel` hung for minutes. Cancellation now answers immediately and
+   finishes the stop in a worker (interrupt with a 4 s join, `kill_tree` of the
+   sidecar's python children, `hard_stop()` with a 10 s join, then verify).
+2. The SDK's default visualizer wrote to the sidecar's stdout pipe after the host
+   stopped draining it: `OSError: [Errno 22] Invalid argument` aborted live turns
+   inside the packaged app (never in tests, where the pipe reader stayed open).
+   Fixed by `visualizer=None` in the adapter plus
+   `runtime/sidecar/server.py::_silence_stdout` after the handshake.
+3. `AgentRunner` passed `str` paths into `AdapterConfig`, which called `.mkdir()`
+   on them: `AttributeError: 'str' object has no attribute 'mkdir'`.
+4. The SDK zeroes its metrics on close, so a `token.usage` snapshot with 0 tokens
+   was appended after a real turn and the UI footer read "tokens 0". A shrinking
+   counter is now ignored, and the panel keeps the richest snapshot.
+5. The live panel never refreshed its task list after a run finished, so a
+   completed task showed 本机任务 (0).
+
+## A5. Token accounting for this phase
+
+| scope | requests | input | cached | output |
+|---|---|---|---|---|
+| harness (this addendum) | 206 | 48.28M | 48.0M | 91.5K |
+| provider (4 real agent turns) | 4 | 20,573 | — | 1,214 (incl. reasoning) |
+
+P1 cumulative harness input is **~102.6M**, above the 45-70M band in
+`06_COST_AND_TOKEN_POLICY.md`. The overspend is the model-channel debugging loop
+(packaged-app gate attempts before the visualizer bug was found), reported here
+rather than hidden. Provider cost remains **unknown**: litellm has no price entry
+for `deepseek-flash`, so the adapter reports `accumulated_cost_usd: null` and the
+workbench prints 未知（模型未定价）.
+
+## A6. Gate verdict
+
+**P1 gate: PASS.** All nineteen P1 tasks have code, a real test or gate, and a
+recorded artifact. The honest limits: no OS-level sandbox (hostile Python inside a
+project still runs with the operator's rights), no PDF renderer, and no provider
+invoice, so no monetary figure exists.

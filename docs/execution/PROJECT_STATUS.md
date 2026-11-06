@@ -53,4 +53,17 @@ P0-D (`P0D-01..08`): diagnose the 403 once, keep the S3 real-cancel test blocked
 provider works, add `FAILED_CANCELLATION`, verify hard process-tree stop without a model,
 resolve the proprietary dependency question, document the price/version facts, and produce
 the Gate 0 conclusion. No UI work is planned in P0-D.
-| P1 local harness core | IN_PROGRESS (Gate blocked by model) | 10 implementation rows done, 3 blocked, 6 TODO; see docs/execution/P1_STATUS_MATRIX.md |
+| P1 local harness core | **PASS** (2026-11-06, real DeepSeek channel) | all 19 tasks done; agent turns run against https://api.deepseek.com, stop path verified with a live turn (survivors []); see docs/execution/P1_STATUS_MATRIX.md and docs/execution/STAGE_REPORT_P1.md |
+
+## Model channel (2026-11-06, phase 2)
+
+Provider: DeepSeek official API, base URL https://api.deepseek.com, model
+deepseek-flash (present in the live /models listing, no fallback needed).
+The key is read from DEEPSEEK_API_KEY only: it is never written to a file,
+never committed, and never printed in a report. 
+untime/llm_provider.py masks
+it as keyPresent/keyLength/keyPrefix for diagnostics.
+
+The earlier Bailian 403 AccessDenied.Unpurchased remains recorded as an
+entitlement block (docs/execution/P0D-01-model-access.md); nothing about that
+diagnosis was rewritten.

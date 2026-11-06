@@ -17,6 +17,7 @@ import type {
   ProjectInfo,
   RfEvent,
   RunInfo,
+  StartAgentRunRequest,
   StartRunRequest,
   StartRunResult,
   StopResult,
@@ -47,6 +48,9 @@ export interface LiveClient {
   listTasks(projectId?: string): Promise<LiveTaskInfo[]>;
   getTask(taskId: string): Promise<LiveTaskInfo>;
   startRun(request: StartRunRequest): Promise<StartRunResult>;
+  /** Start a real OpenHands agent turn; the host must have a live runtime. */
+  startAgentRun(request: StartAgentRunRequest): Promise<StartRunResult>;
+  agentRunAction(runId: string, action: "approve" | "deny" | "cancel", note?: string): Promise<{ ok: boolean; state: string }>;
   approveRun(runId: string): Promise<{ ok: boolean; state: string }>;
   denyRun(runId: string, note?: string): Promise<{ ok: boolean; state: string }>;
   cancelRun(runId: string, reason?: string): Promise<{ ok: boolean; state: string; survivors?: number[] }>;

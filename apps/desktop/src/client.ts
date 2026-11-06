@@ -14,6 +14,7 @@ import type {
   ProjectInfo,
   RfEvent,
   RunInfo,
+  StartAgentRunRequest,
   StartRunRequest,
   StartRunResult,
   StopResult,
@@ -178,6 +179,26 @@ export async function startRun(request: StartRunRequest): Promise<StartRunResult
   };
 }
 
+export async function startAgentRun(request: StartAgentRunRequest): Promise<StartRunResult> {
+  const raw = (await invoke<Raw>("start_agent_run", {
+    projectId: request.projectId,
+    title: request.title,
+    prompt: request.prompt,
+    approvalMode: request.approvalMode,
+    maxIterations: request.maxIterations ?? 8,
+    timeoutSeconds: request.timeoutSeconds ?? 900,
+  })) as Raw;
+  return {
+    taskId: str(raw.taskId ?? raw.task_id),
+    runId: str(raw.runId ?? raw.run_id),
+    state: str(raw.state, "unknown"),
+    approvalRequired: Boolean(raw.approvalRequired ?? raw.approval_required),
+  };
+}
+
+export const agentRunAction = (runId: string, action: "approve" | "deny" | "cancel", note?: string) =>
+  invoke<{ ok: boolean; state: string }>("agent_run_action", { runId, action, note: note ?? null });
+
 export const approveRun = (runId: string) => invoke<{ ok: boolean; state: string }>("approve_run", { runId });
 
 export const denyRun = (runId: string, note?: string) =>
@@ -203,6 +224,8 @@ export const liveClient: LiveClient = {
   listTasks: listLiveTasks,
   getTask: getLiveTask,
   startRun,
+  startAgentRun,
+  agentRunAction,
   approveRun,
   denyRun,
   cancelRun,

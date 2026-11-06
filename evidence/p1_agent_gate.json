@@ -1,0 +1,101 @@
+{
+  "started": true,
+  "steps": {
+    "project": {
+      "name": "Agent 门禁项目",
+      "created": true
+    },
+    "scene1": {
+      "mode_select": true
+    },
+    "after_start": {
+      "error": "",
+      "events": []
+    },
+    "agent_run": {
+      "state": "已完成",
+      "foot": "task task_62fe786e39ce · run run_fe3da85aeb96 · 事件 20 · tokens 0（prompt 0 / completion 0 / reasoning 0） · 费用 未知（模型未定价）",
+      "event_types": [
+        "task.created",
+        "task.input",
+        "runtime.log",
+        "task.started",
+        "runtime.log",
+        "task.input",
+        "tool.started",
+        "tool.finished",
+        "artifact.created",
+        "artifact.created",
+        "artifact.created",
+        "artifact.created",
+        "artifact.created",
+        "artifact.created",
+        "artifact.created",
+        "artifact.created",
+        "agent.message",
+        "token.usage",
+        "token.usage",
+        "task.completed"
+      ],
+      "event_count": 20,
+      "artifacts_ok": true
+    },
+    "db_tasks": [
+      [
+        "task_62fe786e39ce",
+        "completed"
+      ]
+    ],
+    "artifacts": {
+      "root": "E:\\ResearchForge\\.tools\\p1-agent-projects\\agent-门禁项目-4f3df3",
+      "files": [
+        {
+          "name": "data.csv",
+          "bytes": 24,
+          "sha16": "88f016d5c21a867c"
+        },
+        {
+          "name": "notes.md",
+          "bytes": 37,
+          "sha16": "642546bf69a808c0"
+        }
+      ]
+    },
+    "cancel": {
+      "watched": [
+        29104
+      ],
+      "stop_clicked_in_s": 0.0,
+      "terminal": "task.cancelled",
+      "state": "已取消",
+      "survivors": [],
+      "event_types": [
+        "task.created",
+        "task.input",
+        "runtime.log",
+        "task.started",
+        "runtime.log",
+        "task.input",
+        "tool.started",
+        "task.interrupted",
+        "tool.finished",
+        "artifact.created",
+        "artifact.created",
+        "artifact.created",
+        "artifact.created",
+        "artifact.created",
+        "artifact.created",
+        "task.paused",
+        "token.usage",
+        "token.usage",
+        "task.cancelled"
+      ]
+    }
+  },
+  "shots": {
+    "agent-completed": 84879,
+    "agent-running": 71128,
+    "agent-cancelled": 90204
+  },
+  "ok": true
+}

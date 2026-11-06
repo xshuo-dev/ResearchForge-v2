@@ -36,11 +36,33 @@ so neither is hidden.
 - It is **not** a P0-C regression: P0-C gate re-ran clean after these changes.
 - It is a **commercial entitlement** on the model provider side.
 
+## Revision 2 — 2026-11-06 (later the same day): the block is gone
+
+The operator supplied a working model channel (DeepSeek official API, key passed
+through `DEEPSEEK_API_KEY` only, never written to disk). The S3 scenario was then
+executed for real against the packaged desktop app:
+
+| ID | Item | Verdict now | Evidence |
+| --- | --- | --- | --- |
+| P0D-02 | S3 real cancellation with a live agent | **PASS** | `docs/execution/P0D-02-s3-real-cancellation.md`; `evidence/p1_agent_gate.json` (sha256 `9bd187cf0353a2fb…`): agent turn ran, `tool.started` observed, stop pressed, terminal event `task.cancelled`, survivors `[]`; screenshots `p1-agent-02-running.png`, `p1-agent-03-cancelled.png` |
+| P0D-03 | A failed cancellation must not be recorded as success | **PASS** (unchanged implementation, now unblocked) | as above + `TaskState.FAILED_CANCELLATION` tests |
+| P0D-04 | Hard stop of a blocking command kills the whole tree | **PASS** | survivors `[]` from a live model turn; `evidence/p1_agent_gate.json`; crash gate `evidence/p1_crash_gate.json` |
+| P0D-08 | This document | **PASS** | this revision |
+
+**Gate 0 = PASS** with open items below kept explicit. The revision-1 record is
+retained verbatim above: the BLOCKED verdict was true when it was written, and
+nothing that failed then is erased now.
+
+Everything from the earlier revision still stands except item 1 (now closed):
+`lmnr-claude-code-proxy` exclusion still awaits an installer, no provider invoice
+means cost stays "unknown", the Tauri build still needs the local toolchain, and
+WebView2 still needs a non-restricted integrity level.
+
 ## Everything still open, in one place (not laundered away)
 
 | # | open item | type | impact if never closed |
 | --- | --- | --- | --- |
-| 1 | P0D-02 agent-driven S3 cancellation | external block | the *model-driven* stop path stays unproven; the mechanism below it is proven |
+| 1 | P0D-02 agent-driven S3 cancellation | external block | **closed 2026-11-06** — see revision 2 |
 | 2 | `lmnr-claude-code-proxy` exclusion not yet in an installer | release work | shipping it would be a licence violation |
 | 3 | No provider invoice → no monetary figure | unknown | any cost statement is "unknown", not zero |
 | 4 | Tauri build needs `.tools/` toolchain + local cargo proxy | environment | reproducible only with `apps/desktop/README.md` steps |

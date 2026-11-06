@@ -15,8 +15,8 @@ channel · `n/a` = gated by an upstream task.
 
 | Task | Implementation | Verification (real evidence) | Gate |
 | --- | --- | --- | --- |
-| P1-01 runtime/supervisor state machine mapped into the harness | done | `tests/integration/test_local_run.py`, `tests/unit/test_store.py`, `evidence/p1_live_gate.json` | blocked: P0D-08 |
-| P1-02 live streaming agent session (OpenHands + model) | not started | — | blocked: model 403 `AccessDenied.Unpurchased` |
+| P1-01 runtime/supervisor state machine mapped into the harness | done | `tests/integration/test_local_run.py`, `tests/unit/test_store.py`, `evidence/p1_live_gate.json`, `evidence/p1_agent_gate.json` (agent turns reach the same terminal states) | **PASS** (P0D-08 closed) |
+| P1-02 live streaming agent session (OpenHands + model) | done | real DeepSeek turn through the packaged app: `tests/integration/test_agent_run.py` (2 pass), `evidence/p1_agent_gate.json`, screenshots `p1-agent-01..03` | **PASS** |
 | P1-03 project scoping, ownership and file API access control | done | `tests/security/test_project_isolation.py` (15 pass / 1 skip), `tests/integration/test_recovery_and_stream.py` | blocked: P1-01 |
 | P1-04 SQLite migrations, transactions, integrity, backup | done | `tests/unit/test_store.py` (migrate/rollback/backup/integrity), `tests/integration/test_recovery_and_stream.py` (8 threads x 25 events, seq 1..200 gapless) | blocked: P1-03 |
 | P1-05 event log by task/run/seq with paging and backfill | done | `events_page` unit tests, SSE `since=` backfill test, `evidence/p1_live_gate.json` | blocked: P1-02, P1-04 |
@@ -55,3 +55,21 @@ Project path checks keep the harness from touching another project's files. They
 sandbox: a hostile Python script that a user deliberately starts inside a project can still reach
 anything the current Windows account can reach. Real isolation would need a container, a restricted
 token or an AppContainer job object, and none of those is in P1 scope.
+
+## Phase 2 update — live model channel (2026-11-06)
+
+The DeepSeek official API (`https://api.deepseek.com`, model `deepseek-flash`)
+became available, so every row that was waiting on a model now has real
+evidence:
+
+| Task | Implementation | Verification (real evidence) | Gate |
+| --- | --- | --- | --- |
+| P1-02 live streaming agent session | done | packaged-app gate: agent turns stream into the panel, real files written | **PASS** |
+| P1-15 context and token usage from real receipts | done | `token.usage` events carry prompt/completion/reasoning/total from the provider; unpriced model reports `cost_is_known: false` (7,038 and 3,470 tokens in the gate runs) | **PASS** |
+| P1-18 end-to-end regression with the five artifact classes | done for the harness; agent path writes the project files it is asked for | `pytest -q` 96 passed / 1 skipped; `evidence/p1_agent_gate.json` | **PASS** |
+| P1-19 P1 gate report and runnable build | done | `docs/execution/STAGE_REPORT_P1.md`, `evidence/p1_live_gate.json`, `evidence/p1_crash_gate.json`, `evidence/p1_agent_gate.json` | **PASS** |
+
+Everything above was produced by real processes: real child processes for the
+command path, real OpenHands SDK turns against a real endpoint for the agent
+path, and a real `kill_tree` for the stop path. Nothing was replayed from P0-B
+logs to stand in for a live turn.

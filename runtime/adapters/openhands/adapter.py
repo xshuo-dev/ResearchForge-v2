@@ -112,14 +112,14 @@ class OpenHandsRuntimeAdapter:
             tools=tools,
             system_prompt=self.config.system_prompt,
         )
-        persistence = self.config.persistence_dir or (self.config.workspace / ".runtime")
+        persistence = Path(self.config.persistence_dir or (self.config.workspace / ".runtime"))
         persistence.mkdir(parents=True, exist_ok=True)
         # ``profile_store_dir`` must be explicit: left as None the SDK falls back
         # to ``~/.openhands/profiles``, a module-level constant frozen at import
         # time that ignores OH_PERSISTENCE_DIR. On a locked-down Windows profile
         # that path is not writable and conversation creation dies with
         # ``PermissionError: [WinError 5] ... C:\Users\<user>\.openhands``.
-        profiles = self.config.state_dir or persistence
+        profiles = Path(self.config.state_dir) if self.config.state_dir else persistence
         self.conversation = LocalConversation(
             agent=self.agent,
             workspace=str(self.config.workspace),
@@ -129,9 +129,16 @@ class OpenHandsRuntimeAdapter:
             delete_on_close=False,
             max_iteration_per_run=self.config.max_iterations_per_run,
             stuck_detection=False,
+            # The default visualizer prints the whole conversation through a rich
+            # Console bound to stdout. Inside the desktop the sidecar's stdout is a
+            # pipe owned by the host, and once the host stops draining it every
+            # write fails with ``OSError: [Errno 22] Invalid argument`` right in the
+            # middle of a turn (observed with the packaged app, not in tests).
+            # The workbench renders the event stream itself, so it is off.
+            visualizer=None,
         )
         self.set_confirmation(self.config.confirmation)
-        self._baseline = rf_events.known_files(self.config.workspace)
+        self._baseline = rf_events.known_files(Path(self.config.workspace))
         self.recorder.record(
             "runtime.log",
             {
@@ -284,7 +291,7 @@ class OpenHandsRuntimeAdapter:
 
     def _scan_artifacts(self) -> list[dict[str, Any]]:
         created: list[dict[str, Any]] = []
-        for rel, (size, mtime_ns) in rf_events.known_files(self.config.workspace).items():
+        for rel, (size, mtime_ns) in rf_events.known_files(Path(self.config.workspace)).items():
             if self._baseline.get(rel) == (size, mtime_ns):
                 continue
             try:
@@ -319,6 +326,11 @@ class OpenHandsRuntimeAdapter:
         if not usage:
             return
         previous = self._last_usage
+        if usage.get("total_tokens", 0) < previous.get("total_tokens", 0):
+            # The SDK zeroes its metrics when the conversation closes. Recording
+            # that snapshot would report "0 tokens" after a real turn in the
+            # workbench, so a shrinking counter is ignored instead of published.
+            return
         delta = {
             key: usage.get(key, 0) - previous.get(key, 0)
             for key in (
