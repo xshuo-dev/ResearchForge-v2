@@ -1,0 +1,48 @@
+/*
+ * ResearchForge design tokens (P0C-04).
+ *
+ * Single source of truth for colour, type and density. `styles.css` consumes
+ * these variables only - there are no literal colours in component rules, so a
+ * future light theme or brand refresh is a change in this file alone.
+ * The values follow the v6 UI spec (07_UI_PRODUCT_SPEC.md): near-black shell,
+ * one mint accent, muted greys, 13-14px body text and 12-13px code.
+ */
+:root {
+  /* surfaces */
+  --bg: #0a0c0f;
+  --bg-elev: #0e1116;
+  --panel: #111620;
+  --panel-2: #151b26;
+  --panel-3: #1a2130;
+
+  /* strokes */
+  --line: #1e2632;
+  --line-strong: #2a3442;
+
+  /* text */
+  --text: #e7ecf3;
+  --text-dim: #9aa6b6;
+  --text-mute: #65717f;
+
+  /* accent + semantic */
+  --accent: #2dd4bf;
+  --accent-dim: rgba(45, 212, 191, 0.14);
+  --ok: #34d399;
+  --warn: #f5b23d;
+  --bad: #f87171;
+  --info: #60a5fa;
+  --mute: #7c8899;
+
+  /* type */
+  --mono: "Cascadia Mono", "JetBrains Mono", "Consolas", monospace;
+  --sans: -apple-system, "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+  --fs-body: 13px;
+  --fs-code: 12px;
+
+  /* layout */
+  --sidebar-w: 252px;
+  --inspector-w: 344px;
+  --radius: 10px;
+
+  color-scheme: dark;
+}

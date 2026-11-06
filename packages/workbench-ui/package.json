@@ -1,0 +1,11 @@
+{
+  "name": "@rf/workbench-ui",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Shared ResearchForge workbench UI (presentation only, data via WorkbenchClient)",
+  "peerDependencies": {
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  }
+}

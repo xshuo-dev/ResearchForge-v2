@@ -1,0 +1,110 @@
+{
+  "captured_at": "2026-11-06T20:39:30+0800",
+  "binary": "E:\\ResearchForge\\apps\\desktop\\src-tauri\\target\\release\\researchforge-desktop.exe",
+  "binary_bytes": 3331072,
+  "checks": {
+    "run_items": 5,
+    "tabs": [
+      "会话",
+      "执行轨迹",
+      "工具调用",
+      "原始日志"
+    ],
+    "replay_banner": "历史事件回放\n以下内容读取自 P0-B 真实执行时写入的 execution.log，不是正在运行的 Agent。 桌面端本阶段不启动任何模型或工具进程。",
+    "replay_labelled": true,
+    "opened_run": "clicked",
+    "run_title": "可复现数据分析实验",
+    "previews": {
+      "dataset.csv": {
+        "click": "clicked",
+        "overlay": "▦ dataset.csv table · 12.8 KB ✕ sample_id x y group 0 1.574189 2.791435 control 1 1.390974 1.463085 control 2 -0.715729 -1.580014 control 3 ",
+        "closed": "closed/gone"
+      },
+      "result.png": {
+        "click": "clicked",
+        "overlay": "◫ result.png image · 63.1 KB ✕ 二进制文件经后端读取为 data URL，仅在本机窗口内渲染，不经过任何网络通道。",
+        "closed": "closed/gone"
+      },
+      "report.md": {
+        "click": "clicked",
+        "overlay": "¶ report.md markdown · 225 B ✕ Analysis report Fixed seed: 20261106 Row count: 400 Per-group statistics group n mean(y) std(y) control 200 -",
+        "closed": "closed/gone"
+      },
+      "generate_analysis.py": {
+        "click": "clicked",
+        "overlay": "⌘ generate_analysis.py code · 2.3 KB ✕ 1 \"\"\"Synthetic data generation and analysis for a small reproducible research task.\"\"\" 2 import numpy",
+        "closed": "closed/gone"
+      },
+      "execution.log": {
+        "click": "clicked",
+        "overlay": "≡ execution.log text · 24.7 KB ✕ {\"schema\": \"rf.task.event.v1\", \"task_id\": \"task_b2796a16bf7c\", \"seq\": 1, \"ts\": \"2026-11-06T18:46:06.863386+",
+        "closed": "closed/gone"
+      }
+    },
+    "preview_ok": true,
+    "stop_control": {
+      "header": {
+        "disabled": true,
+        "title": "回放模式：没有正在运行的进程可停止",
+        "text": "停止"
+      },
+      "inspector": {
+        "disabled": true,
+        "title": "回放模式：没有正在运行的进程可停止",
+        "text": "停止任务"
+      }
+    },
+    "layout_1280x720": {
+      "scrollW": 1280,
+      "clientW": 1280,
+      "scrollH": 720,
+      "clientH": 720
+    },
+    "console_errors": 0,
+    "sidecar_pids": [
+      33136,
+      30536
+    ],
+    "sidecar_listen": [
+      "127.0.0.1:60293"
+    ],
+    "sqlite_path": "E:\\ResearchForge\\.tools\\v6-gate-state\\sidecar\\researchforge.db",
+    "sqlite_exists": true,
+    "sqlite_history_rows": 2,
+    "sqlite_audit_rows": 0,
+    "window_close_sent": true,
+    "app_exit_code": 0,
+    "sidecar_alive_after_close": [],
+    "no_orphan_sidecar": true,
+    "history_after_restart": {
+      "panel": "p0b-experiment 刚刚 · 打开 2 次 p0b-approval-approve 刚刚 · 打开 1 次"
+    }
+  },
+  "screenshots": {
+    "app-v6-01-conversation.png": 281788,
+    "app-v6-02-timeline.png": 284323,
+    "app-v6-03-tool-calls.png": 241799,
+    "app-v6-04-raw-log.png": 462977,
+    "app-v6-05-preview-csv.png": 184070,
+    "app-v6-06-preview-png.png": 218060,
+    "app-v6-07-preview-md.png": 201827,
+    "app-v6-08-preview-py.png": 210586,
+    "app-v6-09-preview-log.png": 444162,
+    "app-v6-10-stop-disabled.png": 289119,
+    "app-v6-11-1280x720.png": 225075,
+    "app-v6-12-history-restored.png": 289215
+  },
+  "verdicts": {
+    "window_launched": true,
+    "replay_labelled": true,
+    "previews_open": true,
+    "stop_disabled": true,
+    "no_overflow_1280": true,
+    "no_console_errors": true,
+    "sidecar_loopback_only": true,
+    "sqlite_persisted": true,
+    "no_orphan_sidecar": true,
+    "history_after_restart": true
+  },
+  "all_passed": true
+}

@@ -1,0 +1,7 @@
+{
+  "name": "@rf/contracts",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "rf.task.event.v1 wire contract, shared TS types and the workbench data boundary"
+}

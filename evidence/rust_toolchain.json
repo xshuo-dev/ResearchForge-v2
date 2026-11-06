@@ -1,0 +1,13 @@
+{
+  "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+  "cargo": "cargo 1.99.1 (5f94df478 2026-08-27)",
+  "host_target": "x86_64-pc-windows-msvc",
+  "target_available": true,
+  "rustup_home": "E:\\ResearchForge\\.tools\\rustup",
+  "cargo_home": "E:\\ResearchForge\\.tools\\cargo",
+  "dist_server": "https://rsproxy.cn",
+  "note": "Toolchain lives inside the repo (.tools/) so it can be removed without touching the machine",
+  "verified_at": "2026-11-06T20:38:29.5507797+08:00",
+  "cli": "not installed as a binary; the build calls cargo directly (see apps/desktop/README.md)",
+  "tauri_crate": "version = \"2.12.5\""
+}

@@ -1,0 +1,16 @@
+{
+  "name": "researchforge-desktop",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "ResearchForge Desktop shell (Tauri 2): thin host for @rf/workbench-ui",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2.1.1",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  }
+}
