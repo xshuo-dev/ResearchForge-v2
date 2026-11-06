@@ -1,0 +1,33 @@
+{
+  "started_at": "2026-11-06T20:56:12+0800",
+  "targets": [
+    "lmnr_claude_code_proxy",
+    "lmnr_claude_code_proxy-0.2.0.dist-info"
+  ],
+  "moved": [
+    "lmnr_claude_code_proxy",
+    "lmnr_claude_code_proxy-0.2.0.dist-info"
+  ],
+  "steps": [
+    {
+      "step": "import smoke",
+      "exit": 0,
+      "stdout": "{\"ok\": true, \"lmnr\": false, \"proxy\": false}",
+      "stderr": ""
+    },
+    {
+      "step": "pytest",
+      "exit": 0,
+      "tail": "34 passed in 0.75s"
+    }
+  ],
+  "absent_confirmed": [
+    "lmnr_claude_code_proxy",
+    "lmnr_claude_code_proxy-0.2.0.dist-info"
+  ],
+  "restored": [
+    "lmnr_claude_code_proxy",
+    "lmnr_claude_code_proxy-0.2.0.dist-info"
+  ],
+  "finished_at": "2026-11-06T20:56:23+0800"
+}

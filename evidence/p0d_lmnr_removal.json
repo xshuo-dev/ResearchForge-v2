@@ -1,0 +1,29 @@
+{
+  "started_at": "2026-11-06T20:56:29+0800",
+  "targets": [
+    "lmnr",
+    "lmnr-0.7.67.dist-info"
+  ],
+  "moved": [
+    "lmnr",
+    "lmnr-0.7.67.dist-info"
+  ],
+  "steps": [
+    {
+      "step": "import smoke",
+      "exit": 0,
+      "stdout": "{\"ok\": true, \"lmnr\": false}",
+      "stderr": ""
+    },
+    {
+      "step": "pytest",
+      "exit": 0,
+      "tail": "34 passed in 0.76s"
+    }
+  ],
+  "restored": [
+    "lmnr",
+    "lmnr-0.7.67.dist-info"
+  ],
+  "finished_at": "2026-11-06T20:56:40+0800"
+}

@@ -343,10 +343,17 @@ class OpenHandsRuntimeAdapter:
             return {}
         metrics = self.llm.metrics
         token_usage = metrics.accumulated_token_usage
+        cost = metrics.accumulated_cost
+        cost_is_known = bool(cost)
         return {
             "model": self.config.model,
-            "accumulated_cost_usd": metrics.accumulated_cost,
-            "cost_is_known": bool(metrics.accumulated_cost),
+            # P0D-07: an unpriced model must never be reported as costing 0.00.
+            "accumulated_cost_usd": cost if cost_is_known else None,
+            "cost_is_known": cost_is_known,
+            "pricing_status": "known" if cost_is_known else "unknown",
+            "pricing_note": None
+            if cost_is_known
+            else "no price mapping for this model; the cost is unknown, not zero",
             "prompt_tokens": getattr(token_usage, "prompt_tokens", 0),
             "completion_tokens": getattr(token_usage, "completion_tokens", 0),
             "reasoning_tokens": getattr(token_usage, "reasoning_tokens", 0),

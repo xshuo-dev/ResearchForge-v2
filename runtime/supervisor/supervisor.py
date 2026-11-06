@@ -20,6 +20,8 @@ from __future__ import annotations
 import json
 import os
 import threading
+
+import psutil
 import time
 import uuid
 from dataclasses import dataclass, field
@@ -119,6 +121,7 @@ class Task:
     error: str | None = None
     cancel_reason: str | None = None
     terminated_pids: list[int] = field(default_factory=list)
+    tracked_pids: list[int] = field(default_factory=list)
     on_cancel: list[Callable[[], None]] = field(default_factory=list)
     on_hard_stop: list[Callable[[], None]] = field(default_factory=list)
     _baseline: dict[str, tuple[int, int]] = field(default_factory=dict)
@@ -236,6 +239,9 @@ class TaskSupervisor:
 
         The whole tree is verified dead before ``task.cancelled`` is recorded, and
         the recorded ``terminated_pids`` is the evidence that a real stop happened.
+        If any tracked pid (or a descendant of it) is still alive afterwards the
+        task is moved to ``FAILED_CANCELLATION`` and ``task.cancellation_failed``
+        is recorded: a stop that did not stop must never look like a clean cancel.
         """
         if task.state in TERMINAL_STATES:
             return []
@@ -260,12 +266,25 @@ class TaskSupervisor:
                         "runtime.log",
                         {"level": "warning", "message": f"hard stop hook failed: {exc!r}"},
                     )
-        terminated = task.terminated_pids
+        terminated = list(task.terminated_pids)
+        survivors = _wait_for_exit(task.tracked_pids)
         if task.state not in TERMINAL_STATES:
-            self.transition(task, TaskState.CANCELLED, reason=reason)
-        task.recorder.record(
-            "task.cancelled", {"reason": reason, "terminated_pids": terminated}
-        )
+            target = TaskState.FAILED_CANCELLATION if survivors else TaskState.CANCELLED
+            self.transition(task, target, reason=reason)
+        if survivors:
+            task.recorder.record(
+                "task.cancellation_failed",
+                {
+                    "reason": reason,
+                    "survivors": survivors,
+                    "terminated_pids": terminated,
+                    "message": "stop was requested but these processes are still alive",
+                },
+            )
+        else:
+            task.recorder.record(
+                "task.cancelled", {"reason": reason, "terminated_pids": terminated}
+            )
         return terminated
 
     # -------------------------------------------------------------- artifacts
@@ -296,6 +315,46 @@ class TaskSupervisor:
         path.write_text(
             json.dumps(task.snapshot(), indent=2, ensure_ascii=False), encoding="utf-8"
         )
+
+
+def _surviving_pids(pids: list[int]) -> list[int]:
+    """PIDs (plus descendants) that are still running."""
+    alive: set[int] = set()
+    for pid in pids:
+        if pid_alive(pid):
+            alive.add(pid)
+        try:
+            proc = psutil.Process(pid)
+        except psutil.Error:
+            continue
+        for child in proc.children(recursive=True):
+            if pid_alive(child.pid):
+                alive.add(child.pid)
+    return sorted(alive)
+
+
+def _wait_for_exit(pids: list[int], timeout: float = 1.5, interval: float = 0.05) -> list[int]:
+    """Give the OS a moment to reap killed processes, then report survivors.
+
+    ``taskkill /F`` returns before the kernel has torn every handle down, so an
+    immediate check would report a false "still alive". Polling briefly keeps the
+    verdict honest without pretending a live process is gone.
+    """
+    deadline = time.monotonic() + timeout
+    survivors = _surviving_pids(pids)
+    while survivors and time.monotonic() < deadline:
+        time.sleep(interval)
+        survivors = _surviving_pids(pids)
+    return survivors
+
+
+def pid_alive(pid: int) -> bool:
+    """True only if the process exists and is not a zombie."""
+    try:
+        proc = psutil.Process(pid)
+        return proc.is_running() and proc.status() != psutil.STATUS_ZOMBIE
+    except psutil.Error:
+        return False
 
 
 def kill_descendants(pid: int) -> list[int]:

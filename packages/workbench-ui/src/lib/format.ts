@@ -37,6 +37,7 @@ export const STATE_LABEL: Record<string, string> = {
   completed: "已完成",
   failed: "失败",
   cancelled: "已取消",
+  failed_cancellation: "取消失败",
   paused: "已暂停",
   running: "记录中",
   unknown: "未知",
@@ -51,6 +52,7 @@ export function stateTone(state: string): string {
     case "completed":
       return "ok";
     case "failed":
+    case "failed_cancellation":
       return "bad";
     case "cancelled":
     case "paused":

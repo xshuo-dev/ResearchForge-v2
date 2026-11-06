@@ -31,6 +31,7 @@ export const EVENT_TYPES = [
   "task.completed",
   "task.failed",
   "task.cancelled",
+  "task.cancellation_failed",
   "runtime.log",
   "token.usage",
 ] as const;
@@ -88,6 +89,7 @@ export function deriveRunState(events: readonly { type: string }[]): string {
     if (event.type === "task.completed") state = "completed";
     else if (event.type === "task.failed") state = "failed";
     else if (event.type === "task.cancelled") state = "cancelled";
+  else if (event.type === "task.cancellation_failed") state = "failed_cancellation";
     else if (event.type === "task.paused") state = "paused";
     else if (event.type === "task.started" && state === "unknown") state = "running";
   }

@@ -41,6 +41,7 @@ task.interrupted   reason
 task.completed     status, iterations, tokens, artifacts
 task.failed        error, classification
 task.cancelled     reason, terminated_pids
+task.cancellation_failed  reason, survivors, terminated_pids, message
 runtime.log        message, level      (adapter-level diagnostics)
 token.usage        prompt_tokens, completion_tokens, total_tokens, cost_usd
 
@@ -76,6 +77,7 @@ EVENT_TYPES = (
     "task.completed",
     "task.failed",
     "task.cancelled",
+    "task.cancellation_failed",
     "runtime.log",
     "token.usage",
 )

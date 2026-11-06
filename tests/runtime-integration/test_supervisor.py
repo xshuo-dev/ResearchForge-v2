@@ -3,16 +3,24 @@
 from __future__ import annotations
 
 import json
+import subprocess
+import sys
+import time
 from pathlib import Path
 
 import pytest
 
 from runtime.supervisor.state import ALLOWED, IllegalTransition, TaskState, ensure_transition
-from runtime.supervisor.supervisor import EventRecorder, TaskSupervisor
+from runtime.supervisor.supervisor import EventRecorder, TaskSupervisor, kill_descendants, pid_alive
 
 
 def test_terminal_states_have_no_outgoing_edges():
-    for state in (TaskState.COMPLETED, TaskState.CANCELLED, TaskState.FAILED):
+    for state in (
+        TaskState.COMPLETED,
+        TaskState.CANCELLED,
+        TaskState.FAILED,
+        TaskState.FAILED_CANCELLATION,
+    ):
         assert ALLOWED[state] == frozenset(), f"{state} must be terminal"
 
 
@@ -57,6 +65,73 @@ def test_cancel_runs_graceful_then_hard_stop(task_workspace: Path):
     assert task.state is TaskState.CANCELLED
     types = [e.type for e in task.recorder.events]
     assert "task.interrupted" in types and "task.cancelled" in types
+
+
+def test_cancel_with_a_surviving_process_is_not_reported_as_cancelled(task_workspace: Path):
+    """A stop that did not stop must never be recorded as a clean cancel."""
+    proc = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(120)"])
+    try:
+        supervisor = TaskSupervisor()
+        task = supervisor.create_task("blocking work", task_workspace)
+        supervisor.start(task)
+        task.tracked_pids.append(proc.pid)
+
+        supervisor.cancel(task, reason="operator pressed stop", grace_seconds=0)
+
+        assert task.state is TaskState.FAILED_CANCELLATION
+        types = [e.type for e in task.recorder.events]
+        assert "task.cancellation_failed" in types
+        assert "task.cancelled" not in types
+        failed = [e for e in task.recorder.events if e.type == "task.cancellation_failed"][0]
+        assert proc.pid in failed.payload["survivors"]
+    finally:
+        proc.kill()
+        proc.wait(timeout=10)
+
+
+def test_cancel_after_the_tree_is_gone_records_a_clean_cancelled(task_workspace: Path):
+    proc = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(120)"])
+    supervisor = TaskSupervisor()
+    task = supervisor.create_task("blocking work", task_workspace)
+    supervisor.start(task)
+    task.tracked_pids.append(proc.pid)
+    task.on_hard_stop.append(lambda: proc.kill())
+
+    supervisor.cancel(task, reason="operator pressed stop", grace_seconds=0)
+    proc.wait(timeout=10)
+
+    assert task.state is TaskState.CANCELLED
+    types = [e.type for e in task.recorder.events]
+    assert "task.cancelled" in types
+    assert "task.cancellation_failed" not in types
+
+
+def test_kill_descendants_stops_the_whole_tree():
+    """P0D-04: a blocking command and its children must all disappear."""
+    parent = subprocess.Popen(
+        [
+            sys.executable,
+            "-c",
+            "import subprocess, sys, time\n"
+            "kids=[subprocess.Popen([sys.executable,'-c','import time; time.sleep(120)']) for _ in range(2)]\n"
+            "print(' '.join(str(k.pid) for k in kids), flush=True)\n"
+            "time.sleep(120)",
+        ],
+        stdout=subprocess.PIPE,
+        text=True,
+    )
+    line = parent.stdout.readline().strip()
+    kid_pids = [int(x) for x in line.split()] if line else []
+    assert len(kid_pids) == 2, f"children did not start: {line!r}"
+    tracked = [parent.pid, *kid_pids]
+    assert all(pid_alive(pid) for pid in tracked)
+
+    killed = kill_descendants(parent.pid)
+    time.sleep(0.5)
+
+    assert not pid_alive(parent.pid)
+    assert not any(pid_alive(pid) for pid in kid_pids), "descendants survived the hard stop"
+    assert set(tracked) <= set(killed) | {parent.pid}
 
 
 def test_cancel_is_idempotent(task_workspace: Path):

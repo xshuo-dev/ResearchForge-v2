@@ -10,7 +10,10 @@ PENDING           created, nothing running
 RUNNING           agent runtime is executing
 WAITING_APPROVAL  agent proposed a tool action that needs a human decision
 PAUSED            execution suspended (interrupt acknowledged)
-CANCELLED         stopped by the operator; runtime + process tree torn down
+CANCELLED         stopped by the operator; runtime + process tree verified dead
+FAILED_CANCELLATION
+                  a stop was requested but processes survived; never shown as a
+                  success, because the operator asked for the work to end
 COMPLETED         finished successfully
 FAILED            finished with an error
 
@@ -37,14 +40,25 @@ class TaskState(str, Enum):
     WAITING_APPROVAL = "waiting_approval"
     PAUSED = "paused"
     CANCELLED = "cancelled"
+    FAILED_CANCELLATION = "failed_cancellation"
     COMPLETED = "completed"
     FAILED = "failed"
 
 
-TERMINAL_STATES = frozenset({TaskState.CANCELLED, TaskState.COMPLETED, TaskState.FAILED})
+TERMINAL_STATES = frozenset(
+    {
+        TaskState.CANCELLED,
+        TaskState.FAILED_CANCELLATION,
+        TaskState.COMPLETED,
+        TaskState.FAILED,
+    }
+)
 
 ALLOWED: dict[TaskState, frozenset[TaskState]] = {
-    TaskState.PENDING: frozenset({TaskState.RUNNING, TaskState.CANCELLED, TaskState.FAILED}),
+    TaskState.PENDING: frozenset(
+        {TaskState.RUNNING, TaskState.CANCELLED, TaskState.FAILED,
+         TaskState.FAILED_CANCELLATION}
+    ),
     TaskState.RUNNING: frozenset(
         {
             TaskState.WAITING_APPROVAL,
@@ -52,15 +66,19 @@ ALLOWED: dict[TaskState, frozenset[TaskState]] = {
             TaskState.COMPLETED,
             TaskState.FAILED,
             TaskState.CANCELLED,
+            TaskState.FAILED_CANCELLATION,
         }
     ),
     TaskState.WAITING_APPROVAL: frozenset(
-        {TaskState.RUNNING, TaskState.CANCELLED, TaskState.FAILED}
+        {TaskState.RUNNING, TaskState.CANCELLED, TaskState.FAILED,
+         TaskState.FAILED_CANCELLATION}
     ),
     TaskState.PAUSED: frozenset(
-        {TaskState.RUNNING, TaskState.CANCELLED, TaskState.FAILED}
+        {TaskState.RUNNING, TaskState.CANCELLED, TaskState.FAILED,
+         TaskState.FAILED_CANCELLATION}
     ),
     TaskState.CANCELLED: frozenset(),
+    TaskState.FAILED_CANCELLATION: frozenset(),
     TaskState.COMPLETED: frozenset(),
     TaskState.FAILED: frozenset(),
 }

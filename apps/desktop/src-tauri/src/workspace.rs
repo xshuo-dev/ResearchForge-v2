@@ -148,6 +148,7 @@ fn derive_state(events: &[Value]) -> String {
             "task.completed" => state = "completed",
             "task.failed" => state = "failed",
             "task.cancelled" => state = "cancelled",
+            "task.cancellation_failed" => state = "failed_cancellation",
             _ => {}
         }
     }

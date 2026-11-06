@@ -77,3 +77,29 @@ def test_usage_events_survive_a_gapless_log(task_workspace: Path):
     records = adapter.recorder.events
     assert [e.seq for e in records] == list(range(1, len(records) + 1))
 
+
+
+def test_unknown_price_is_never_reported_as_zero(task_workspace: Path):
+    """P0D-07: litellm has no price mapping for this model, so cost must be None."""
+    adapter = _adapter(task_workspace)
+    adapter.llm = SimpleNamespace(metrics=_metrics(10, 2, 0, 0, 1, cost=0.0))
+
+    adapter._record_usage("run_prompt")
+
+    payload = [e for e in adapter.recorder.events if e.type == "token.usage"][0].payload
+    assert payload["accumulated_cost_usd"] is None
+    assert payload["cost_is_known"] is False
+    assert payload["pricing_status"] == "unknown"
+    assert "unknown" in payload["pricing_note"]
+
+
+def test_known_price_is_reported_as_a_number(task_workspace: Path):
+    adapter = _adapter(task_workspace)
+    adapter.llm = SimpleNamespace(metrics=_metrics(10, 2, 0, 0, 1, cost=0.0012))
+
+    adapter._record_usage("run_prompt")
+
+    payload = [e for e in adapter.recorder.events if e.type == "token.usage"][0].payload
+    assert payload["accumulated_cost_usd"] == 0.0012
+    assert payload["cost_is_known"] is True
+    assert payload["pricing_status"] == "known"

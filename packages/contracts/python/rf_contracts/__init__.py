@@ -33,6 +33,7 @@ EVENT_TYPES: tuple[str, ...] = (
     "task.completed",
     "task.failed",
     "task.cancelled",
+    "task.cancellation_failed",
     "runtime.log",
     "token.usage",
 )
@@ -46,6 +47,7 @@ _STATE_BY_EVENT = {
     "task.completed": "completed",
     "task.failed": "failed",
     "task.cancelled": "cancelled",
+    "task.cancellation_failed": "failed_cancellation",
     "task.paused": "paused",
 }
 

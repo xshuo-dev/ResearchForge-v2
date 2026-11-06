@@ -1,0 +1,31 @@
+{
+  "checked_at": "2026-11-06T21:00:56+0800",
+  "routes": {
+    "bailian_chat": {
+      "endpoint": "https://ws-hyq21bnl4plehena.cn-beijing.maas.aliyuncs.com/compatible-mode/v1/chat/completions",
+      "model": "deepseek-v4-flash-0731",
+      "status": 403,
+      "elapsed_s": 0.24,
+      "body": "{\"error\":{\"message\":\"Access to model denied. Please make sure you are eligible for using the model.\",\"id\":\"e3a28d3f-5a75-99d1-bba8-7afd59cd6500\",\"type\":\"AccessDenied.Unpurchased\",\"code\":\"AccessDenied.Unpurchased\"}}",
+      "headers": {
+        "content-type": "text/plain",
+        "date": "Fri, 06 Nov 2026 13:00:47 GMT",
+        "server": "istio-envoy",
+        "x-request-id": "e3a28d3f-5a75-99d1-bba8-7afd59cd6500"
+      }
+    },
+    "bailian_models": {
+      "endpoint": "https://ws-hyq21bnl4plehena.cn-beijing.maas.aliyuncs.com/compatible-mode/v1/models",
+      "status": 200,
+      "elapsed_s": 0.22,
+      "body": "{\"object\":\"list\",\"data\":[{\"id\":\"kimi-k3.1-pro\",\"object\":\"model\",\"created\":1793949409,\"owned_by\":\"system\"},{\"id\":\"antdigital/Ling-3.1-flash\",\"object\":\"model\",\"created\":1793261758,\"owned_by\":\"system\"},{\"id\":\"vanchin/deepseek-v4.1-flash-1017\",\"object\":\"model\",\"created\":1793771713,\"owned_by\":\"system\"},{\"id\":\"qwen-audio-3.1-realtime-flash\",\"object\":\"model\",\"created\":1793588592,\"owned_by\":\"system\"},{\"id\":\"cmaas-glm-5.3\",\"object\":\"model\",\"created\":1793951411,\"owned_by\":\"system\"},{\"id\":\"kimi/kimi-k3.1-pro-highspeed\",\"object\":\"model\",\"created\":1792830480,\"owned_by\":\"system\"},{\"id\":\"kimi/kimi-k3.1-pro\",\"object\":\"model\",\"created\":1792830469,\"owned_by\":\"system\"},{\"id\":\"MiniMax/MiniMax-M3.1-Flash\",\"object\":\"model\",\"created\":1792573561,\"owned_by\":\"system\"},{\"id\":\"xiaomi/mimo-v2.6-pro-ultraspeed\",\"object\":\"model\",\"created\":1792389853,\"owned_by\":\"system\"},{\"id\":\"deepseek-v4.1-flash-1017\",\"object\":\"model\",\"created\":1793264868,\"owned_by\":\"system\"},{\"id\":\"cmaas-qwen3.8-flash\",\"object\":\"model\",\"created\":1793866511,\"owned_by\":\"system\"},{\"id\":\"qwen-image-2.1-pro\",\"object\":\"model\",\"created\":1791022057,\"owned_by\":\"system\"},{\"id\":\"qwen3.8-omni-flash-realtime\",\"object\":\"model\",\"created\":1792072934,\"owned_by"
+    }
+  },
+  "conclusion": {
+    "key_authenticates": true,
+    "models_visible": 13,
+    "chat_status": 403,
+    "error_code": "AccessDenied.Unpurchased",
+    "classification": "entitlement: the API key authenticates (model list works) but the account has not purchased/activated this model, so inference is refused"
+  }
+}

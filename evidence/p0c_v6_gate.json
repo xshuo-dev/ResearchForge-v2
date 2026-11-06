@@ -1,5 +1,5 @@
 {
-  "captured_at": "2026-11-06T20:39:30+0800",
+  "captured_at": "2026-11-06T21:00:47+0800",
   "binary": "E:\\ResearchForge\\apps\\desktop\\src-tauri\\target\\release\\researchforge-desktop.exe",
   "binary_bytes": 3331072,
   "checks": {
@@ -62,11 +62,11 @@
     },
     "console_errors": 0,
     "sidecar_pids": [
-      33136,
-      30536
+      31708,
+      34984
     ],
     "sidecar_listen": [
-      "127.0.0.1:60293"
+      "127.0.0.1:63089"
     ],
     "sqlite_path": "E:\\ResearchForge\\.tools\\v6-gate-state\\sidecar\\researchforge.db",
     "sqlite_exists": true,
