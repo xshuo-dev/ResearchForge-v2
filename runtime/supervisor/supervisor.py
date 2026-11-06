@@ -333,7 +333,7 @@ def _surviving_pids(pids: list[int]) -> list[int]:
     return sorted(alive)
 
 
-def _wait_for_exit(pids: list[int], timeout: float = 1.5, interval: float = 0.05) -> list[int]:
+def _wait_for_exit(pids: list[int], timeout: float = 5.0, interval: float = 0.05) -> list[int]:
     """Give the OS a moment to reap killed processes, then report survivors.
 
     ``taskkill /F`` returns before the kernel has torn every handle down, so an

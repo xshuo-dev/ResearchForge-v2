@@ -75,7 +75,7 @@ class Sidecar:
                 return HTTPStatus.BAD_REQUEST, {"error": str(error)}
 
         if parts[1:] == ["history"] and method == "GET":
-            return HTTPStatus.OK, self.store.history()
+            return HTTPStatus.OK, {"entries": self.store.history()}
 
         if parts[1:] == ["history", "open"] and method == "POST":
             payload = self._json(body)
@@ -90,7 +90,7 @@ class Sidecar:
             )
 
         if parts[1:] == ["history", "clear"] and method == "POST":
-            return HTTPStatus.OK, self.store.clear_history()
+            return HTTPStatus.OK, {"cleared": self.store.clear_history()}
 
         if parts[1:] == ["audit"] and method == "POST":
             payload = self._json(body)
