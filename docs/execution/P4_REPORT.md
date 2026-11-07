@@ -17,8 +17,8 @@ P4 的目标是「深度科研」：一条可复现的阶段流水线（LangGrap
 | P4-01 | LangGraph / OpenHands 边界 ADR | PASS | `docs/adr/0007-workflow-executor-boundary.md` |
 | P4-02 | 本科 / 硕士阶段工作流 | PASS | `runtime/research/workflow.py`；门禁阶段记录 6/7 阶段 |
 | P4-03 | 文献与绘图工具选型、许可锁定 | PASS | `docs/execution/P4-03-tooling-and-licence.md`（版本与许可取自 `importlib.metadata`） |
-| P4-04 | AutoResearchClaw 上游审计 | **BLOCKED** | `evidence/p4_arc_audit.json`（sha16 `a6d3aa59ba22f16a`）：`autoresearchclaw`/`auto-research-claw`/`cr-cli` PyPI 404；`researchclaw 0.1.4` 依赖未发布的 `cr-cli>=0.2.0`；GitHub 上游 404 |
-| P4-05 | 子进程适配 + stdout 事件（通用，非 ARC 专用） | PASS（替代实现） | `ResearchRunner.run_command` + `/v1/research/commands`；`stdoutTail` 落库；ARC 专用适配因上游缺失不做 |
+| P4-04 | AutoResearchClaw 上游审计 | PASS（审计完成；**结论：上游不可用，集成 BLOCKED**） | `evidence/p4_arc_audit.json`（sha16 `a6d3aa59ba22f16a`）：`autoresearchclaw`/`auto-research-claw`/`cr-cli` PyPI 404；`researchclaw 0.1.4` 依赖未发布的 `cr-cli>=0.2.0`；GitHub 上游 404 |
+| P4-05 | 子进程适配 + stdout 事件（**通用监督适配；ARC 专用 CLI 适配未实现，因上游不存在**） | PASS（范围替代，已在证据中标注） | `ResearchRunner.run_command` + `/v1/research/commands`；`stdoutTail` 落库；ARC 专用适配因上游缺失不做 |
 | P4-06 | 长任务 PID / timeout / 取消 | PASS | e2e 第 3 项：`python slow.py` 子进程 `sleep(600)` → cancel → `survivors == []` |
 | P4-07 | checkpoint 恢复与并发隔离 | PASS | 每次运行独立 `checkpoints.db`（`_saver_factory`），`interrupt()` 暂停 + `Command(resume=...)` 恢复 |
 | P4-08 | ExperimentManifest | PASS | `runtime/research/manifest.py` + 4 项单测（字节/哈希/篡改/往返） |
@@ -88,7 +88,7 @@ P4 的目标是「深度科研」：一条可复现的阶段流水线（LangGrap
 
 ## 7. What is *not* proven
 
-1. **AutoResearchClaw 集成不存在**：P4-04 为 BLOCKED，P4-05 的适配器是通用子进程监督，不是 ARC 协议适配。任何声称"已接入 ARC"的说法都不可信。
+1. **AutoResearchClaw 集成不存在**：P4-04 的审计结论是「上游不可用」，因此 **ARC 集成本身是 BLOCKED**，P4-05 的适配器是通用子进程监督（`ResearchRunner.run_command`），不是 ARC 协议适配。任何声称"已接入 ARC"的说法都不可信；重新评估需先拿到真实上游 commit。
 2. **GPU 路径未验证**：本机 `torch` 未安装、无 CUDA 设备，P4-10 只证明"检测不可用 → 给出原因 → 拒绝在 GPU 上跑"，没有验证 CUDA 内核正确性。
 3. **文献检索未在门禁启用**：门禁设置 `RF_RESEARCH_LITERATURE=off`，`retrieve` 阶段如实记录"未配置文献源"，没有编造引文；真实 Crossref 链路只在 P3 门禁与单测中验证过。
 4. **统计结论的适用范围**：`welch_test()` 用正态近似且样本量小，notes 里已标注；它不是论文级统计推断。
@@ -118,7 +118,7 @@ P5：Web 端与云服务能力（账号、设备、会话同步的边界设计�
 
 **P4 Gate = PASS**：11 项检查全 true（面板打开、审核点阻断、审核问题存在、审核展示真实指标、批准后完成、≥5 阶段、产物落盘、报告有内容、PNG 真实、summary 决策 approved、监督命令 exit 0），`pytest` 298 passed / 5 skipped，`tsc` exit 0，`cargo build --release` exit 0。
 
-例外与降级：P4-04 = BLOCKED（外部依赖不存在），P4-05 以通用监督适配实现。这两点不阻塞 P4 其他任务，但必须原样保留在任务板上。
+例外与降级：P4-04 的**审计**完成（PASS），但其结论是上游不可用，故 **ARC 集成 = BLOCKED**；P4-05 因此以通用监督适配实现，范围替代已在任务板证据字符串与本报告第 7 节标明。这两点不阻塞 P4 其他任务，但必须原样保留。
 
 ## 12. External actions requiring authorisation
 

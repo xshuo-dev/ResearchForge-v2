@@ -1,6 +1,6 @@
 # Project status — ResearchForge v6
 
-Updated: 2026-11-06 (after P1)
+Updated: 2026-11-07 (after P4)
 
 ## Where we are
 
@@ -77,3 +77,12 @@ that run and were fixed (stderr backpressure, parent-first orphan). Evidence:
 `evidence/p1_deadline_probe.json`, `docs/execution/P1-13-real-model-deadline.md`.
 P1 board: **19 / 19 PASS**.
 | P3 thesis studio | PASS (2026-11-07) — 21/21, gate `e6221854c5c2b664`, docx 37 300 B |
+| P2 extensions / skills / MCP / market | **PASS** 21/21 | `docs/execution/P2_REPORT.md`, `evidence/p2_gate.json` |
+| P4 deep research / LangGraph / verification | **PASS** 15/15 (ARC integration BLOCKED: no installable upstream) | `docs/execution/P4_REPORT.md`, `evidence/p4_gate.json`, `evidence/p4_arc_audit.json` |
+
+## P4 gate (2026-11-07)
+
+- 15/15 P4 tasks PASS; ARC integration BLOCKED by a real audit (PyPI 404 / unpublished dependency).
+- `evidence/p4_gate.json`: 11/11 checks true, real run `rr_1c7cfbce73dd4dc1`, verified 6 / mismatch 0.
+- `pytest -q`: 298 passed / 5 skipped; `tsc --noEmit` clean; `cargo build --release` finished.
+- Next: P5 (web + cloud boundary design; no production deploy, no cloud purchase).
