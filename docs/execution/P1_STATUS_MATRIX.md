@@ -23,14 +23,14 @@ channel · `n/a` = gated by an upstream task.
 | P1-06 queue/pause/cancel/timeout/retry semantics | done | `test_local_run.py` (cancel kills the tree, timeout -> `task.failed{classification:timeout}`), `test_sidecar_harness.py::test_cancel_through_http` | blocked: P1-01 |
 | P1-07 approval before execution, deny leaves no side effects | done | `test_local_run.py::test_denied_run_has_no_side_effects`, `evidence/p1_live_gate.json` approval step | blocked: P1-06 |
 | P1-08 stdout/stderr/exit code/timing surface | done | `test_local_run.py` asserts real stdout in `tool.finished`, LivePanel renders exit code | blocked: P1-05 |
-| P1-09 Monaco read-only/edit and diff | not started | — | blocked: P1-03 |
-| P1-10 file write/rename/create/delete approval | partial (sidecar POST/DELETE with audit exist) | `tests/security/test_project_isolation.py` write/delete rows | blocked: P1-03, P1-07 |
+| P1-09 | Monaco 只读/可控编辑与 Diff | PASS | `evidence/p1_files_gate.json` (sha16 b0d0adf1) + `p1-files-01/02` 截图 | 真实文件 sha16 8a6116de→06301e42 |
+| P1-10 | 本地文件写/重命名/新建/删除审批 | PASS | `evidence/p1_files_gate.json` + `p1-files-04/05` + `tests/security/test_file_approval.py` (6 passed) | 审批前磁盘零副作用，批准后 sha16 改变 |
 | P1-11 artifact sha256/size/mime/source-event | done | `runtime/harness/artifacts.py::verify_artifacts`, `test_recovery_and_stream.py::test_tampered_artifact_is_detected` | blocked: P1-05 |
-| P1-12 chart/table/markdown/PDF preview hardening | partial (csv/png/md/py/log previews exist, no PDF) | `tests/security/test_project_isolation.py::test_preview_*`, P0-C gate previews 5/5 | blocked: P1-11 |
+| P1-12 | 图表/表格/Markdown/PDF 预览与渲染安全 | PASS | `evidence/p1_files_gate.json` (pdf text `ResearchForge PDF preview`, 1 页) + `p1-files-03` | 只读文本层，不执行脚本 |
 | P1-13 OpenHands tools confined to workspace with timeout | partial (harness policy confines local runs; the OpenHands path is model-blocked) | `tests/unit/test_policy.py` (8 rows: shell always refused, traversal refused) | blocked: P1-07 |
 | P1-14 host diagnostics CPU/GPU/memory/Python | done | `tests/integration/test_sidecar_harness.py::test_host_diagnostics_are_real`, `evidence/p1_live_gate.json` host facts | blocked: P1-01 |
 | P1-15 context and token usage from real receipts | partial (usage accounting + "unknown price is never 0" verified; the live-model receipt needs P1-02) | `tests/runtime-integration/test_usage_accounting.py`, `tests/runtime-integration/test_pricing.py` | blocked: P1-02 |
-| P1-16 agent profile (prompt/model/approval mode) | not started | — | blocked: P1-07 |
+| P1-16 | Agent Prompt/模型/审批模式 Profile | PASS | SQLite `settings` 真实行 (`files.approvalMode=always`, `maxIterations=12`) + `tests/integration/test_agent_profile.py` | 非法值夹紧 |
 | P1-17 low-resource and crash recovery | done | `test_recovery_and_stream.py::test_interrupted_run_is_recovered`, `apps/desktop/scripts/p1_crash_gate.py` (host killed -> sidecar gone, no orphan pids) | blocked: P1-04, P1-06 |
 | P1-18 end-to-end regression with five artifact types | partial (five types proven through the local harness; the OpenHands agent run still needs the model) | `tests/integration/test_local_run.py::test_run_produces_artifacts_and_events` | blocked: P1-02 |
 | P1-19 P1 gate report and runnable dev build | partial (build + gates exist, formal gate still blocked) | `docs/execution/STAGE_REPORT_P1.md`, `evidence/p1_live_gate.json`, `evidence/p1_crash_gate.json` | blocked: P1-01, P1-18 |

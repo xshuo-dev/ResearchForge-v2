@@ -1,18 +1,37 @@
-import { useEffect } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import type { Preview } from "../lib/types";
 import { formatBytes } from "../lib/format";
-import Markdown, { highlightPython } from "./Markdown";
+import Markdown from "./Markdown";
 import { iconFor } from "./Conversation";
+import { CodeEditor, type EditorMode } from "./CodeEditor";
 
 interface Props {
   preview: Preview | null;
   path: string;
   loading: boolean;
   onClose: () => void;
+  /** Present only when the host can save this file back (live projects). */
+  onSave?: (text: string) => Promise<string>;
+  onDelete?: () => Promise<string>;
 }
 
-export default function PreviewOverlay({ preview, path, loading, onClose }: Props) {
+function modeLabel(mode: EditorMode): string {
+  if (mode === "edit") return "编辑";
+  if (mode === "diff") return "差异";
+  return "只读";
+}
+
+export default function PreviewOverlay({ preview, path, loading, onClose, onSave, onDelete }: Props) {
+  const [mode, setMode] = useState<EditorMode>("readonly");
+  const [draft, setDraft] = useState<string>("");
+  const [saving, setSaving] = useState(false);
+  const [notice, setNotice] = useState<string>("");
+
+  const text = preview && "text" in preview ? preview.text : "";
+  const original = useMemo(() => text, [text]);
+  const dirty = mode === "edit" && draft !== original;
+
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();
@@ -20,6 +39,40 @@ export default function PreviewOverlay({ preview, path, loading, onClose }: Prop
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
+
+  useEffect(() => {
+    setMode("readonly");
+    setDraft(text);
+    setNotice("");
+  }, [text, path]);
+
+  const editable = Boolean(onSave);
+
+  async function save() {
+    if (!onSave) return;
+    setSaving(true);
+    try {
+      const message = await onSave(draft);
+      setNotice(message);
+      setMode("readonly");
+    } catch (error) {
+      setNotice(`保存失败：${String((error as Error)?.message ?? error)}`);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function remove() {
+    if (!onDelete) return;
+    setSaving(true);
+    try {
+      setNotice(await onDelete());
+    } catch (error) {
+      setNotice(`删除失败：${String((error as Error)?.message ?? error)}`);
+    } finally {
+      setSaving(false);
+    }
+  }
 
   return (
     <div className="overlay" onClick={onClose} role="presentation">
@@ -30,12 +83,40 @@ export default function PreviewOverlay({ preview, path, loading, onClose }: Prop
             <strong>{path}</strong>
             <span className="preview-sub">
               {preview ? `${preview.kind} · ${formatBytes(preview.bytes)}` : loading ? "读取中…" : "—"}
+              {preview?.kind === "pdf" ? ` · ${preview.pages} 页` : ""}
+              {preview?.kind === "code" || preview?.kind === "text" ? ` · ${modeLabel(mode)}` : ""}
             </span>
           </div>
+          {(preview?.kind === "code" || preview?.kind === "text") && (
+            <div className="editor-actions">
+              <button className={mode === "readonly" ? "chip active" : "chip"} onClick={() => setMode("readonly")}>
+                只读
+              </button>
+              {editable && (
+                <button className={mode === "edit" ? "chip active" : "chip"} onClick={() => setMode("edit")}>
+                  编辑
+                </button>
+              )}
+              <button className={mode === "diff" ? "chip active" : "chip"} onClick={() => setMode("diff")}>
+                差异
+              </button>
+              {mode === "edit" && (
+                <button className="chip primary" onClick={save} disabled={saving || !dirty}>
+                  {saving ? "保存中…" : "保存"}
+                </button>
+              )}
+              {onDelete && (
+                <button className="chip danger" onClick={remove} disabled={saving}>
+                  删除
+                </button>
+              )}
+            </div>
+          )}
           <button className="close" onClick={onClose} aria-label="关闭预览">
             ✕
           </button>
         </header>
+        {notice && <p className="preview-notice">{notice}</p>}
         <div className="preview-body">
           {loading && <p className="empty">正在从工作区读取文件…</p>}
           {!loading && !preview && <p className="empty">无法预览该文件。</p>}
@@ -74,18 +155,32 @@ export default function PreviewOverlay({ preview, path, loading, onClose }: Prop
             </div>
           )}
           {preview?.kind === "markdown" && <Markdown text={preview.text} />}
-          {preview?.kind === "code" && (
-            <div className="code-view">
-              {preview.text.split(/\r?\n/).map((line, index) => (
-                <div key={`l-${index}`} className="code-line">
-                  <span className="code-lineno">{String(index + 1).padStart(3, " ")}</span>
-                  <code className="code-text">{highlightPython(line) as React.ReactNode}</code>
-                </div>
-              ))}
+          {preview?.kind === "pdf" && (
+            <div className="pdf-view">
+              <p className="preview-note">
+                只读取文本层（{preview.pages} 页），不执行 PDF 内嵌脚本，也不渲染页面位图。
+                {preview.note ? ` ${preview.note}` : ""}
+              </p>
+              <pre className="text-view">{preview.text || "（该 PDF 没有可提取的文本层）"}</pre>
             </div>
           )}
+          {preview?.kind === "code" && (
+            <CodeEditor
+              value={mode === "edit" ? draft : preview.text}
+              language={preview.language ?? "python"}
+              mode={mode}
+              original={original}
+              onChange={setDraft}
+            />
+          )}
           {(preview?.kind === "text" || preview?.kind === "json") && (
-            <pre className="text-view">{preview.text}</pre>
+            <CodeEditor
+              value={mode === "edit" ? draft : preview.text}
+              language={preview.kind === "json" ? "json" : preview.language ?? "text"}
+              mode={mode === "edit" ? "edit" : mode === "diff" ? "diff" : "readonly"}
+              original={original}
+              onChange={setDraft}
+            />
           )}
         </div>
       </div>

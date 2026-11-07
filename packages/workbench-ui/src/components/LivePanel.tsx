@@ -1,6 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import type { HostInfo, LiveClient, LiveTaskInfo, ProjectInfo, RfEvent } from "../../../contracts/ts/index";
+import type {
+  AgentProfile,
+  Approval,
+  HostInfo,
+  LiveClient,
+  LiveTaskInfo,
+  ProjectFile,
+  ProjectInfo,
+  RfEvent,
+} from "../../../contracts/ts/index";
 import { formatBytes, formatClock, stateLabel, stateTone } from "../lib/format";
 
 /**
@@ -13,6 +22,8 @@ import { formatBytes, formatClock, stateLabel, stateTone } from "../lib/format";
 export interface LivePanelProps {
   live: LiveClient;
   onClose: () => void;
+  /** Open a file that lives inside the selected project directory. */
+  onOpenFile?: (projectId: string, rel: string) => void;
 }
 
 const TERMINAL = new Set(["task.completed", "task.failed", "task.cancelled", "task.cancellation_failed"]);
@@ -30,6 +41,16 @@ function payloadSummary(event: RfEvent): string {
     if (typeof value === "string" && value.trim()) return value.trim().split("\n")[0].slice(0, 220);
   }
   return "";
+}
+
+/** Approvals carry a free-form JSON detail; render a short human summary. */
+function detailText(item: Approval): string {
+  const detail = (item.detail ?? {}) as Record<string, unknown>;
+  for (const key of ["path", "rel", "to", "message", "action"]) {
+    const value = detail[key];
+    if (typeof value === "string" && value.trim()) return value;
+  }
+  return item.kind;
 }
 
 /** Split a command line into argv, honouring single and double quotes.
@@ -68,7 +89,7 @@ export function splitCommand(command: string): string[] {
   return argv;
 }
 
-export default function LivePanel({ live, onClose }: LivePanelProps) {
+export default function LivePanel({ live, onClose, onOpenFile }: LivePanelProps) {
   const [host, setHost] = useState<HostInfo | null>(null);
   const [projects, setProjects] = useState<ProjectInfo[]>([]);
   const [tasks, setTasks] = useState<LiveTaskInfo[]>([]);
@@ -86,6 +107,10 @@ export default function LivePanel({ live, onClose }: LivePanelProps) {
   const [state, setState] = useState<string>("idle");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [approvals, setApprovals] = useState<Approval[]>([]);
+  const [files, setFiles] = useState<ProjectFile[]>([]);
+  const [profile, setProfile] = useState<AgentProfile | null>(null);
+  const [profileNote, setProfileNote] = useState("");
   const streamRef = useRef<HTMLDivElement | null>(null);
   const unsubscribe = useRef<(() => void) | null>(null);
 
@@ -100,6 +125,9 @@ export default function LivePanel({ live, onClose }: LivePanelProps) {
       setProjects(projectList);
       setTasks(taskList);
       setProjectId((current) => current || projectList[0]?.id || "");
+      setApprovals(await live.listApprovals("pending"));
+      const loaded = await live.loadAgentProfile();
+      setProfile({ ...loaded, writeApproval: loaded.writeApproval ?? loaded.writeApprovalMode ?? "auto" });
     } catch (err) {
       setError(live.errorMessage(err));
     }
@@ -116,6 +144,51 @@ export default function LivePanel({ live, onClose }: LivePanelProps) {
     const node = streamRef.current;
     if (node) node.scrollTop = node.scrollHeight;
   }, [events]);
+
+  const refreshFiles = useCallback(async () => {
+    if (!projectId) {
+      setFiles([]);
+      return;
+    }
+    try {
+      setFiles(await live.listProjectFiles(projectId));
+      setApprovals(await live.listApprovals("pending"));
+    } catch (err) {
+      setError(live.errorMessage(err));
+    }
+  }, [live, projectId]);
+
+  useEffect(() => {
+    void refreshFiles();
+    // file mutations can be queued from the editor overlay, so keep the list warm
+    const timer = window.setInterval(() => void refreshFiles(), 2500);
+    return () => window.clearInterval(timer);
+  }, [refreshFiles]);
+
+  const decide = async (approvalId: string, decision: "approve" | "deny") => {
+    setBusy(true);
+    try {
+      await live.decideApproval(approvalId, decision, `operator ${decision} from the workbench`);
+      await refreshFiles();
+    } catch (err) {
+      setError(live.errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const saveProfile = async () => {
+    if (!profile) return;
+    setBusy(true);
+    try {
+      setProfile(await live.saveAgentProfile(profile));
+      setProfileNote("已保存（重启后仍生效；非法值会被夹紧到安全范围）");
+    } catch (err) {
+      setProfileNote(live.errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const createProject = async () => {
     setBusy(true);
@@ -219,6 +292,19 @@ export default function LivePanel({ live, onClose }: LivePanelProps) {
         if (!cancelled) setTasks(rows);
       })
       .catch(() => undefined);
+    // a finished run usually wrote files, so the tree must catch up too
+    void live
+      .listProjectFiles(projectId)
+      .then((rows) => {
+        if (!cancelled) setFiles(rows);
+      })
+      .catch(() => undefined);
+    void live
+      .listApprovals("pending")
+      .then((rows) => {
+        if (!cancelled) setApprovals(rows);
+      })
+      .catch(() => undefined);
     return () => {
       cancelled = true;
     };
@@ -303,6 +389,22 @@ export default function LivePanel({ live, onClose }: LivePanelProps) {
               停止
             </button>
           </div>
+          {approvals.length > 0 ? (
+            <div className="live-approvals">
+              <h3>待审批文件操作（{approvals.length}）</h3>
+              {approvals.slice(0, 4).map((item) => (
+                <div key={item.approvalId} className="live-approval-row">
+                  <span className="live-task-title">{detailText(item)}</span>
+                  <button type="button" className="chip primary" onClick={() => void decide(item.approvalId, "approve")} disabled={busy}>
+                    批准
+                  </button>
+                  <button type="button" className="chip" onClick={() => void decide(item.approvalId, "deny")} disabled={busy}>
+                    拒绝
+                  </button>
+                </div>
+              ))}
+            </div>
+          ) : null}
           {waitingApproval ? (
             <div className="live-approval">
               <span>运行时正在等待审批</span>
@@ -327,6 +429,74 @@ export default function LivePanel({ live, onClose }: LivePanelProps) {
             <dt>GPU</dt>
             <dd>{host ? (host.gpu.length ? host.gpu.map((item) => item.name ?? "GPU").join(" / ") : host.gpuNote ?? "未检测到") : "读取中"}</dd>
           </dl>
+
+          <div className="live-tasks">
+            <h3>项目文件（{files.length}）</h3>
+            {files.slice(0, 8).map((file) => (
+              <button
+                key={file.path}
+                type="button"
+                className="live-file-row"
+                onClick={() => onOpenFile?.(projectId, file.path)}
+                disabled={!onOpenFile}
+                title={onOpenFile ? "在工作台中打开" : "该宿主不能打开文件"}
+              >
+                <span className="live-task-title">{file.path}</span>
+                <span className="live-task-state">{formatBytes(file.bytes)}</span>
+              </button>
+            ))}
+            {files.length === 0 ? <p className="live-empty">该项目目录还没有文件。</p> : null}
+          </div>
+
+          {profile ? (
+            <div className="live-profile">
+              <h3>Agent Profile</h3>
+              <label>
+                模型
+                <input
+                  value={String(profile.model)}
+                  onChange={(event) => setProfile({ ...profile, model: event.target.value })}
+                  spellCheck={false}
+                />
+              </label>
+              <label>
+                审批模式
+                <select
+                  value={profile.approvalMode}
+                  onChange={(event) => setProfile({ ...profile, approvalMode: event.target.value as "auto" | "always" })}
+                >
+                  <option value="auto">自动执行</option>
+                  <option value="always">执行前审批</option>
+                </select>
+              </label>
+              <label>
+                文件写入审批
+                <select
+                  value={profile.writeApproval ?? profile.writeApprovalMode ?? "auto"}
+                  onChange={(event) => setProfile({ ...profile, writeApproval: event.target.value as "auto" | "always" })}
+                >
+                  <option value="auto">直接写入</option>
+                  <option value="always">写入前审批</option>
+                </select>
+              </label>
+              <label>
+                最大迭代
+                <input
+                  type="number"
+                  min={1}
+                  max={40}
+                  value={profile.maxIterations}
+                  onChange={(event) => setProfile({ ...profile, maxIterations: Number(event.target.value) })}
+                />
+              </label>
+              <div className="live-row">
+                <button type="button" className="chip primary" onClick={() => void saveProfile()} disabled={busy}>
+                  保存 Profile
+                </button>
+                <span className="live-profile-note">{profileNote}</span>
+              </div>
+            </div>
+          ) : null}
 
           <div className="live-tasks">
             <h3>本机任务（{tasks.length}）</h3>

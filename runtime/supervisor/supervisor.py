@@ -327,7 +327,12 @@ def _surviving_pids(pids: list[int]) -> list[int]:
             proc = psutil.Process(pid)
         except psutil.Error:
             continue
-        for child in proc.children(recursive=True):
+        try:
+            children = proc.children(recursive=True)
+        except psutil.Error:
+            # the process exited between the liveness check and this walk
+            continue
+        for child in children:
             if pid_alive(child.pid):
                 alive.add(child.pid)
     return sorted(alive)

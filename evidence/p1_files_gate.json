@@ -1,0 +1,94 @@
+{
+  "ok": true,
+  "steps": {
+    "panel": "ok",
+    "run": "completed",
+    "files": {
+      "notes.md": {
+        "bytes": 46,
+        "sha16": "50c6db5378705f96"
+      },
+      "data.csv": {
+        "bytes": 15,
+        "sha16": "17d5e7f596cb7ed8"
+      },
+      "analysis.py": {
+        "bytes": 29,
+        "sha16": "88b2f4ce4d1e2d0c"
+      },
+      "report.pdf": {
+        "bytes": 600,
+        "sha16": "c4bd6289b224a089"
+      }
+    },
+    "file_rows": [
+      "analysis.py29 B",
+      "data.csv15 B",
+      "notes.md46 B",
+      "report.pdf600 B"
+    ],
+    "editor": {
+      "readonly": [
+        "只读",
+        "编辑",
+        "差异",
+        "删除"
+      ],
+      "value": true
+    },
+    "editor_focus": true,
+    "save_enabled": true,
+    "saved": {
+      "before": "88b2f4ce4d1e2d0c",
+      "after": "cd3cf9015ae71e06",
+      "notice": ""
+    },
+    "pdf": {
+      "sub": "pdf · 600 B · 1 页",
+      "text": "ResearchForge PDF preview"
+    },
+    "profile": {
+      "writeApprovalMode": "always",
+      "maxIterations": 12,
+      "note": "已保存（重启后仍生效；非法值会被夹紧到安全范围）"
+    },
+    "pending": {
+      "before": "cd3cf9015ae71e06",
+      "after": "cd3cf9015ae71e06",
+      "notice": "已提交审批（apr_6e32aa831cbc）；批准后才会写入磁盘。",
+      "approvals": [
+        "analysis.py批准拒绝"
+      ]
+    },
+    "approved": {
+      "after": "8b37e51383a4deb3",
+      "changed": true,
+      "approvals": 0
+    }
+  },
+  "shots": {
+    "editor": {
+      "path": "E:\\ResearchForge\\evidence\\screenshots\\p1-files-01-editor.png",
+      "bytes": 107609
+    },
+    "diff": {
+      "path": "E:\\ResearchForge\\evidence\\screenshots\\p1-files-02-diff.png",
+      "bytes": 109440
+    },
+    "pdf": {
+      "path": "E:\\ResearchForge\\evidence\\screenshots\\p1-files-03-pdf.png",
+      "bytes": 125362
+    },
+    "pending": {
+      "path": "E:\\ResearchForge\\evidence\\screenshots\\p1-files-04-approval-pending.png",
+      "bytes": 107250
+    },
+    "approved": {
+      "path": "E:\\ResearchForge\\evidence\\screenshots\\p1-files-05-approved.png",
+      "bytes": 111542
+    }
+  },
+  "app_pid": 22616,
+  "project_root": "E:\\ResearchForge\\.tools\\p1-files-projects\\文件门禁项目-d4ed23",
+  "sidecar_pid": 4328
+}

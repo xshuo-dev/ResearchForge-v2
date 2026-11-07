@@ -72,10 +72,129 @@ class Sidecar:
             header = rows[0].split(",") if rows else []
             return {"kind": "table", "rel": rel, "bytes": path.stat().st_size, "columns": header,
                     "rows": [r.split(",") for r in rows[1:]], "truncated": len(rows) > 200}
+        if suffix == ".pdf":
+            # Text-layer preview only: no page rasterisation, so nothing is
+            # rendered by a PDF engine and no embedded JavaScript can run.
+            pages: list[str] = []
+            page_count = 0
+            note = ""
+            try:
+                from pypdf import PdfReader
+
+                reader = PdfReader(str(path))
+                page_count = len(reader.pages)
+                for page in reader.pages[:20]:
+                    pages.append(page.extract_text() or "")
+                if page_count > 20:
+                    note = f"only the first 20 of {page_count} pages were extracted"
+            except Exception as error:  # noqa: BLE001 - a broken PDF must not crash the sidecar
+                note = f"could not read the PDF: {type(error).__name__}: {error}"
+            text = "\n\n".join(pages)[:262144]
+            return {"kind": "pdf", "rel": rel, "bytes": path.stat().st_size, "pages": page_count,
+                    "text": text, "note": note, "truncated": len("\n\n".join(pages)) > len(text)}
         text = path.read_text(encoding="utf-8", errors="replace")[:262144]
         language = {"py": "python", "md": "markdown", "log": "log", "json": "json"}.get(suffix.lstrip("."), "text")
         return {"kind": "markdown" if language == "markdown" else "text", "rel": rel,
                 "bytes": path.stat().st_size, "text": text, "language": language, "truncated": path.stat().st_size > len(text)}
+
+    # -- approvals -------------------------------------------------------
+    WRITE_APPROVAL_KEY = "files.approvalMode"
+
+    def _write_mode(self) -> str:
+        return str(self.store.get_setting(self.WRITE_APPROVAL_KEY) or "auto")
+
+    def _queue_write(
+        self, project_id: str, op: str, rel: str, text: str | None, to: str | None = None
+    ) -> dict[str, Any]:
+        """Park a file mutation behind an approval; nothing is written yet."""
+        detail: dict[str, Any] = {"projectId": project_id, "op": op, "rel": rel, "text": text}
+        if to is not None:
+            detail["to"] = to
+        approval = self.store.request_approval("", "", f"file_{op}", detail)
+        self.store.audit("file_approval_requested", {"rel": rel, "op": op, "approvalId": approval["approval_id"]})
+        return approval
+
+    def apply_approval(self, approval_id: str, decision: str, note: str) -> tuple[int, dict[str, Any]]:
+        try:
+            current = self.store.get_approval(approval_id)
+        except Exception:
+            return HTTPStatus.NOT_FOUND, {"error": f"unknown approval {approval_id}"}
+        if current["decision"] != "pending":
+            return HTTPStatus.OK, {"approval": current, "applied": False, "reason": "already decided"}
+        detail = current.get("detail") or {}
+        decided = self.store.decide_approval(approval_id, decision, note)
+        if decision != "approved":
+            self.store.audit("file_approval_denied", {"approvalId": approval_id, "rel": detail.get("rel")})
+            return HTTPStatus.OK, {"approval": decided, "applied": False, "reason": "denied"}
+        project_id = str(detail.get("projectId", ""))
+        rel = str(detail.get("rel", ""))
+        op = str(detail.get("op", "write"))
+        try:
+            if op == "write":
+                target = projectfs.resolve_project_path(self.store, project_id, rel)
+                text = str(detail.get("text") or "")
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text(text, encoding="utf-8")
+                self.store.audit("project_write", {"projectId": project_id, "rel": rel, "bytes": len(text), "approved": True})
+                return HTTPStatus.OK, {"approval": decided, "applied": True, "written": rel, "bytes": len(text)}
+            if op == "delete" or op == "rename":
+                source = projectfs.resolve_project_path(self.store, project_id, rel, must_exist=True)
+                if op == "delete":
+                    source.unlink()
+                    self.store.audit("project_delete", {"projectId": project_id, "rel": rel, "approved": True})
+                    return HTTPStatus.OK, {"approval": decided, "applied": True, "deleted": rel}
+                destination_rel = str(detail.get("to", ""))
+                destination = projectfs.resolve_project_path(self.store, project_id, destination_rel)
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                source.replace(destination)
+                self.store.audit("project_rename", {"projectId": project_id, "from": rel, "to": destination_rel, "approved": True})
+                return HTTPStatus.OK, {"approval": decided, "applied": True, "renamed": destination_rel}
+        except projectfs.ProjectPathError as error:
+            return HTTPStatus.BAD_REQUEST, {"error": str(error), "approval": decided}
+        except OSError as error:
+            return HTTPStatus.BAD_REQUEST, {"error": str(error), "approval": decided}
+        return HTTPStatus.BAD_REQUEST, {"error": f"unknown operation {op}"}
+
+    # -- agent profile ---------------------------------------------------
+    PROFILE_KEY = "agent.profile"
+    PROFILE_DEFAULTS = {
+        "prompt": "",
+        "model": "",
+        "approvalMode": "auto",
+        "maxIterations": 8,
+        "writeApproval": "auto",
+    }
+
+    def agent_profile(self) -> dict[str, Any]:
+        raw = self.store.get_setting(self.PROFILE_KEY)
+        profile = dict(self.PROFILE_DEFAULTS)
+        if raw:
+            try:
+                stored = json.loads(raw)
+                if isinstance(stored, dict):
+                    profile.update({k: stored[k] for k in self.PROFILE_DEFAULTS if k in stored})
+            except json.JSONDecodeError:
+                profile["parseError"] = True
+        profile["writeApprovalMode"] = self._write_mode()
+        return {"profile": profile}
+
+    def save_agent_profile(self, payload: dict[str, Any]) -> dict[str, Any]:
+        profile = dict(self.PROFILE_DEFAULTS)
+        for key in self.PROFILE_DEFAULTS:
+            if key in payload and payload[key] is not None:
+                profile[key] = payload[key]
+        profile["maxIterations"] = max(1, min(int(profile["maxIterations"]), 40))
+        if profile["approvalMode"] not in ("auto", "always"):
+            profile["approvalMode"] = "auto"
+        mode = str(payload.get("writeApproval") or profile.pop("writeApproval", "auto"))
+        if mode not in ("auto", "always"):
+            mode = "auto"
+        self.store.set_setting(self.WRITE_APPROVAL_KEY, mode)
+        self.store.set_setting(self.PROFILE_KEY, json.dumps(profile, ensure_ascii=False))
+        self.store.audit("agent_profile_saved", {"model": profile["model"], "approvalMode": profile["approvalMode"], "writeApproval": mode})
+        saved = self.agent_profile()
+        saved["profile"]["writeApproval"] = mode
+        return saved
 
     # -- routes ----------------------------------------------------------
     def handle(self, method: str, raw_path: str, body: bytes) -> tuple[int, dict[str, Any]]:
@@ -128,13 +247,38 @@ class Sidecar:
                     payload = self._json(body)
                     rel = str(payload.get("rel", ""))
                     text = str(payload.get("text", ""))
+                    if self._write_mode() == "always":
+                        approval = self._queue_write(project_id, "write", rel, text)
+                        return HTTPStatus.ACCEPTED, {
+                            "approvalId": approval["approval_id"],
+                            "status": "pending",
+                            "rel": rel,
+                            "message": "this workspace requires approval before a file is written",
+                        }
                     target = projectfs.resolve_project_path(self.store, project_id, rel)
                     target.parent.mkdir(parents=True, exist_ok=True)
                     target.write_text(text, encoding="utf-8")
                     self.store.audit("project_write", {"projectId": project_id, "rel": rel, "bytes": len(text)})
                     return HTTPStatus.OK, {"written": rel, "bytes": len(text)}
+                if method == "PUT":
+                    payload = self._json(body)
+                    rel = str(payload.get("rel", ""))
+                    to = str(payload.get("to", ""))
+                    if self._write_mode() == "always":
+                        approval = self._queue_write(project_id, "rename", rel, None, to)
+                        return HTTPStatus.ACCEPTED, {"approvalId": approval["approval_id"], "status": "pending", "rel": rel}
+                    source = projectfs.resolve_project_path(self.store, project_id, rel, must_exist=True)
+                    destination = projectfs.resolve_project_path(self.store, project_id, to)
+                    destination.parent.mkdir(parents=True, exist_ok=True)
+                    source.replace(destination)
+                    self.store.audit("project_rename", {"projectId": project_id, "from": rel, "to": to})
+                    return HTTPStatus.OK, {"renamed": to}
                 if method == "DELETE":
                     rel = query.get("rel", [""])[0]
+                    if self._write_mode() == "always":
+                        projectfs.resolve_project_path(self.store, project_id, rel, must_exist=True)
+                        approval = self._queue_write(project_id, "delete", rel, None)
+                        return HTTPStatus.ACCEPTED, {"approvalId": approval["approval_id"], "status": "pending", "rel": rel}
                     target = projectfs.resolve_project_path(self.store, project_id, rel, must_exist=True)
                     target.unlink()
                     self.store.audit("project_delete", {"projectId": project_id, "rel": rel})
@@ -256,6 +400,47 @@ class Sidecar:
             except AgentError as error:
                 return HTTPStatus.BAD_REQUEST, {"error": str(error)}
             return HTTPStatus.NOT_FOUND, {"error": f"unknown agent run action {action}"}
+
+        if parts[1:] == ["approvals"] and method == "GET":
+            status = query.get("status", ["pending"])[0]
+            if status == "all":
+                rows = self.store.conn.execute(
+                    "SELECT * FROM approvals ORDER BY requested_at DESC LIMIT 50"
+                ).fetchall()
+                items = []
+                for row in rows:
+                    item = dict(row)
+                    try:
+                        item["detail"] = json.loads(item["detail"])
+                    except json.JSONDecodeError:
+                        pass
+                    items.append(item)
+                return HTTPStatus.OK, {"approvals": items}
+            return HTTPStatus.OK, {"approvals": self.store.pending_approvals()}
+
+        if len(parts) == 3 and parts[1] == "approvals" and method == "POST":
+            payload = self._json(body)
+            decision = str(payload.get("decision", "")).strip().lower()
+            decision = {"approve": "approved", "deny": "denied"}.get(decision, decision)
+            if decision not in ("approved", "denied"):
+                return HTTPStatus.BAD_REQUEST, {"error": "decision must be approve or deny"}
+            code, result = self.apply_approval(parts[2], decision, str(payload.get("note", "")))
+            return code, result
+
+        if parts[1:] == ["agent", "profile"] and method == "GET":
+            return HTTPStatus.OK, self.agent_profile()
+
+        if parts[1:] == ["agent", "profile"] and method in ("PUT", "POST"):
+            return HTTPStatus.OK, self.save_agent_profile(self._json(body))
+
+        if parts[1:] == ["settings"] and method == "PUT":
+            payload = self._json(body)
+            key = str(payload.get("key", "")).strip()
+            if not key:
+                return HTTPStatus.BAD_REQUEST, {"error": "setting needs a key"}
+            self.store.set_setting(key, str(payload.get("value", "")))
+            self.store.audit("setting_changed", {"key": key, "value": str(payload.get("value", ""))[:120]})
+            return HTTPStatus.OK, {"key": key, "value": self.store.get_setting(key)}
 
         if parts[1:] == ["health"] and method == "GET":
             return HTTPStatus.OK, {
@@ -421,6 +606,9 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_DELETE(self) -> None:  # noqa: N802 - stdlib signature
         self._dispatch("DELETE")
+
+    def do_PUT(self) -> None:  # noqa: N802 - stdlib signature
+        self._dispatch("PUT")
 
 
 def _silence_stdout() -> None:

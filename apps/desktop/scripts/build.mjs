@@ -82,13 +82,28 @@ function minifyCss(css) {
     .trim();
 }
 
+
+/** Monaco's ES modules import `.css`. Collect those files instead of parsing them. */
+function collectCss(bucket) {
+  return {
+    name: "collect-css",
+    async load(id) {
+      if (!id.endsWith(".css")) return null;
+      bucket.push(await readFile(id, "utf8"));
+      return "export default {};";
+    },
+  };
+}
+
 async function build() {
   await rm(dist, { recursive: true, force: true });
   await mkdir(dist, { recursive: true });
 
+  const vendorCss = [];
   const bundle = await rollup({
     input: path.join(root, "src", "main.tsx"),
     plugins: [
+      collectCss(vendorCss),
       workspaceAlias(),
       replace({
         preventAssignment: true,
@@ -130,8 +145,9 @@ async function build() {
   await bundle.close();
 
   const tokens = await readFile(path.join(ui, "tokens.css"), "utf8");
+  const vendor = vendorCss.join("\n");
   const styles = await readFile(path.join(ui, "styles.css"), "utf8");
-  await writeFile(path.join(dist, "app.css"), minifyCss(`${tokens}\n${styles}`), "utf8");
+  await writeFile(path.join(dist, "app.css"), minifyCss(`${tokens}\n${vendor}\n${styles}`), "utf8");
   await writeFile(
     path.join(dist, "index.html"),
     html("app.js", "app.css", "ResearchForge · 科研工作台"),

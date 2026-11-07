@@ -96,12 +96,118 @@ fn shutdown_sidecar(state: &AppState) -> Vec<u32> {
 
 
 // ---------------------------------------------------------------- P1 harness
+fn urlencode(value: &str) -> String {
+    let mut out = String::with_capacity(value.len());
+    for byte in value.as_bytes() {
+        match byte {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => out.push(*byte as char),
+            _ => out.push_str(&format!("%{byte:02X}")),
+        }
+    }
+    out
+}
+
 fn sidecar_parts(state: &tauri::State<'_, AppState>) -> R<(u16, String)> {
     let guard = state.sidecar.lock().map_err(|_| "sidecar lock poisoned".to_string())?;
     match guard.as_ref() {
         Some(worker) => Ok((worker.port, worker.token())),
         None => Err("local sidecar is not running".to_string()),
     }
+}
+
+#[tauri::command]
+fn list_approvals(state: tauri::State<'_, AppState>, status: Option<String>) -> R<Value> {
+    let path = match status {
+        Some(value) => format!("/v1/approvals?status={value}"),
+        None => "/v1/approvals".to_string(),
+    };
+    via_sidecar(&state, "GET", &path, None).unwrap_or_else(|| Err("local sidecar is not running".into()))
+}
+
+#[tauri::command]
+fn decide_approval(
+    state: tauri::State<'_, AppState>,
+    approval_id: String,
+    decision: String,
+    note: Option<String>,
+) -> R<Value> {
+    let result = via_sidecar(
+        &state,
+        "POST",
+        &format!("/v1/approvals/{approval_id}"),
+        Some(json!({ "decision": decision, "note": note.unwrap_or_default() })),
+    )
+    .unwrap_or_else(|| Err("local sidecar is not running".into()));
+    state
+        .store
+        .audit("approval_decided", &json!({ "approvalId": approval_id, "decision": decision }));
+    result
+}
+
+#[tauri::command]
+fn load_agent_profile(state: tauri::State<'_, AppState>) -> R<Value> {
+    via_sidecar(&state, "GET", "/v1/agent/profile", None)
+        .unwrap_or_else(|| Err("local sidecar is not running".into()))
+}
+
+#[tauri::command]
+fn save_agent_profile(state: tauri::State<'_, AppState>, profile: Value) -> R<Value> {
+    let result = via_sidecar(&state, "PUT", "/v1/agent/profile", Some(profile.clone()))
+        .unwrap_or_else(|| Err("local sidecar is not running".into()));
+    state.store.audit("agent_profile_saved", &profile);
+    result
+}
+
+#[tauri::command]
+fn list_project_files(state: tauri::State<'_, AppState>, project_id: String) -> R<Value> {
+    via_sidecar(&state, "GET", &format!("/v1/projects/{project_id}/files"), None)
+        .unwrap_or_else(|| Err("local sidecar is not running".into()))
+}
+
+#[tauri::command]
+fn read_project_file(state: tauri::State<'_, AppState>, project_id: String, rel: String) -> R<Value> {
+    let encoded = urlencode(&rel);
+    via_sidecar(
+        &state,
+        "GET",
+        &format!("/v1/projects/{project_id}/file?rel={encoded}"),
+        None,
+    )
+    .unwrap_or_else(|| Err("local sidecar is not running".into()))
+}
+
+#[tauri::command]
+fn write_project_file(state: tauri::State<'_, AppState>, project_id: String, rel: String, text: String) -> R<Value> {
+    via_sidecar(
+        &state,
+        "POST",
+        &format!("/v1/projects/{project_id}/file"),
+        Some(json!({ "rel": rel, "text": text })),
+    )
+    .unwrap_or_else(|| Err("local sidecar is not running".into()))
+}
+
+#[tauri::command]
+fn rename_project_file(state: tauri::State<'_, AppState>, project_id: String, rel: String, to: String) -> R<Value> {
+    via_sidecar(
+        &state,
+        "PUT",
+        &format!("/v1/projects/{project_id}/file"),
+        Some(json!({ "rel": rel, "to": to })),
+    )
+    .unwrap_or_else(|| Err("local sidecar is not running".into()))
+}
+
+#[tauri::command]
+fn delete_project_file(state: tauri::State<'_, AppState>, project_id: String, rel: String) -> R<Value> {
+    let encoded = urlencode(&rel);
+    via_sidecar(
+        &state,
+        "DELETE",
+        &format!("/v1/projects/{project_id}/file?rel={encoded}"),
+        None,
+    )
+    .unwrap_or_else(|| Err("local sidecar is not running".into()))
 }
 
 #[tauri::command]
@@ -659,6 +765,15 @@ pub fn run() {
             approve_run,
             deny_run,
             cancel_run,
+            list_approvals,
+            decide_approval,
+            load_agent_profile,
+            save_agent_profile,
+            list_project_files,
+            read_project_file,
+            write_project_file,
+            rename_project_file,
+            delete_project_file,
             start_agent_run,
             agent_run_action,
             stream_task_events

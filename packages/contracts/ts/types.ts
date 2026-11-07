@@ -72,7 +72,7 @@ export interface PreviewText {
   text: string;
 }
 
-export type Preview = PreviewTable | PreviewImage | PreviewText;
+export type Preview = PreviewTable | PreviewImage | PreviewText | PdfPreview;
 
 export interface HistoryEntry {
   runId: string;
@@ -177,3 +177,43 @@ export interface StartRunResult {
   approvalRequired?: boolean;
 }
 
+
+export interface PdfPreview {
+  kind: "pdf";
+  rel: string;
+  bytes: number;
+  pages: number;
+  text: string;
+  note: string;
+  truncated: boolean;
+}
+
+export interface ProjectFile {
+  path: string;
+  bytes: number;
+  modifiedMs?: number;
+}
+
+export interface Approval {
+  approvalId: string;
+  kind: string;
+  decision: "pending" | "approved" | "denied";
+  detail: Record<string, unknown>;
+  requestedAt: string;
+  note?: string | null;
+}
+
+export interface ApprovalResult {
+  approval: Approval;
+  applied: boolean;
+  reason?: string;
+}
+
+export interface AgentProfile {
+  prompt: string;
+  model: string;
+  approvalMode: "auto" | "always";
+  maxIterations: number;
+  writeApproval?: "auto" | "always";
+  writeApprovalMode?: "auto" | "always";
+}

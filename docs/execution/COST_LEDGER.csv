@@ -2,7 +2,7 @@ stage,task_id,module,kind,model,requests,input_tokens,cached_tokens,output_token
 P0-A/B,P0-A..P0-B,harness,,n/a,333,34340000,34130000,227600,T0,2026-11-06T19:10:00+08:00,acp_cache,v5 stage; recorded in docs/P0_ACCEPTANCE.md
 P0-C-v5,P0C-*,harness,,n/a,242,36000000,35600000,138100,P0-A/B,2026-11-06T20:05:00+08:00,acp_cache,desktop v0.1 + window diagnosis
 P0-C-v6,P0C-01..15,harness,,n/a,142,24550000,24330000,91000,P0-C-v5,2026-11-06T20:45:00+08:00,acp_cache,monorepo + sidecar IPC + gate; 2x over 8-12M budget
-P0-B,S1,openhands-runtime,model,openai/deepseek-v4-flash-0731,6,32813,27392,2557,P0-B,2026-11-06T18:42:00+08:00,evidence/p0b_run.json,"research task run; cost_unknown (litellm has no price mapping)"
+P0-B,S1,openhands-runtime,model,openai/deepseek-v4-flash-0731,6,32813,27392,2557,P0-B,2026-11-06T18:42:00+08:00,evidence/p0b_run.json,research task run; cost_unknown (litellm has no price mapping)
 P0-B,S2-approve,openhands-runtime,model,openai/deepseek-v4-flash-0731,2,6745,4864,404,P0-B,2026-11-06T18:47:00+08:00,evidence/p0b_run.json,approval branch
 P0-B,S2-reject,openhands-runtime,model,openai/deepseek-v4-flash-0731,1,3243,1792,222,P0-B,2026-11-06T18:47:00+08:00,evidence/p0b_run.json,rejection branch
 P0-B,S3,openhands-runtime,model,openai/deepseek-v4-flash-0731,0,0,0,0,P0-B,2026-11-06T18:53:00+08:00,evidence/p0b_run.json,blocked: provider returned 403 AccessDenied.Unpurchased
@@ -10,3 +10,4 @@ P0-D,P0D-01..08,harness,,n/a,68,13360000,13220000,48100,P0-C-v6,2026-11-06T21:03
 P1,P1-01..19,harness,,n/a,191,39630000,39300000,125800,P0-D,2026-11-06T21:50:00+08:00,acp_cache,local harness + live gate + orphan watchdog; model tokens 0 (403); inside 45-70M budget
 P1-03/P1-04/P1-17,P1-03..P1-17,harness,,n/a,64,14690000,14600000,47800,P1,2026-11-06T22:05:00+08:00,acp_cache,project isolation + crash recovery + crash gate; no model calls
 P1-02/P1-15/P1-18/P1-19,P1-01..P1-19,openhands-runtime,model,openai/deepseek-flash,206,48280000,48000000,91500,P1,2026-11-06T23:05:00+08:00,acp_cache,"real model channel: 4 agent turns (21K provider tokens: 7038+3470 in the desktop gate; test_agent_run 2 turns), the rest is harness/build/debug; P1 cumulative 102.6M input (over the 45-70M band, reported)"
+P1-09/P1-10/P1-12/P1-16,P1-09..P1-16,workbench-ui+sidecar,harness,n/a,194,49160000,49000000,90900,P1,2026-11-07T12:10:00+08:00,acp_cache,"Monaco editor/diff, write-approval queue, PDF text preview, agent profile; UI gate only, zero model calls"

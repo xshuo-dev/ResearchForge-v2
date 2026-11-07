@@ -98,6 +98,8 @@ class _LiveAgent:
         "stop_requested",
         "baseline",
         "cancel_worker",
+        "timed_out",
+        "finished",
     )
 
     def __init__(self, task_id: str, run_id: str, adapter: OpenHandsRuntimeAdapter, recorder: StoreRecorder) -> None:
@@ -109,6 +111,8 @@ class _LiveAgent:
         self.stop_requested = False
         self.baseline: set[int] = set()
         self.cancel_worker: threading.Thread | None = None
+        self.timed_out = False
+        self.finished = False
 
 
 def _survivors(pids: Iterable[int]) -> list[int]:
@@ -160,6 +164,19 @@ class AgentRunner:
         self._live: dict[str, _LiveAgent] = {}
         self._lock = threading.Lock()
 
+    def profile(self) -> dict[str, Any]:
+        """The saved agent profile, used whenever a caller omits a value."""
+        raw = self.store.get_setting("agent.profile")
+        profile: dict[str, Any] = {"prompt": "", "model": "", "approvalMode": "auto", "maxIterations": 8}
+        if raw:
+            try:
+                stored = json.loads(raw)
+                if isinstance(stored, dict):
+                    profile.update({key: stored[key] for key in profile if key in stored})
+            except json.JSONDecodeError:
+                profile["parseError"] = True
+        return profile
+
     def start(
         self,
         project_id: str,
@@ -170,6 +187,14 @@ class AgentRunner:
         max_iterations: int = 8,
         timeout_seconds: int = 900,
     ) -> dict[str, Any]:
+        saved = self.profile()
+        if not str(prompt or "").strip():
+            prompt = str(saved.get("prompt") or "")
+        if not str(prompt or "").strip():
+            raise AgentError("prompt must not be empty and the saved profile has no default prompt")
+        model_override = str(saved.get("model") or "")
+        if approval_mode not in ("auto", "always"):
+            approval_mode = str(saved.get("approvalMode") or "auto")
         project = self.store.get_project(project_id)
         root = Path(project["root"])
         root.mkdir(parents=True, exist_ok=True)
@@ -191,7 +216,11 @@ class AgentRunner:
 
         config = AdapterConfig(
             workspace=root,
-            model=provider.model if "/" in provider.model else f"openai/{provider.model}",
+            model=(
+                model_override
+                if model_override and "/" in model_override
+                else f"openai/{model_override or provider.model}"
+            ),
             base_url=provider.base_url,
             api_key=api_key,
             max_iterations_per_run=max(int(max_iterations), 1),
@@ -216,7 +245,61 @@ class AgentRunner:
         )
         live.thread = thread
         thread.start()
+        if timeout_seconds and float(timeout_seconds) > 0:
+            watchdog = threading.Thread(
+                target=self._watchdog,
+                args=(live, float(timeout_seconds)),
+                name=f"agent-watchdog-{run_id}",
+                daemon=True,
+            )
+            watchdog.start()
         return {"taskId": task_id, "runId": run_id, "state": "running", "approvalMode": approval_mode}
+
+    def _watchdog(self, live: _LiveAgent, timeout_seconds: float) -> None:
+        """Hard wall-clock limit for one agent turn (P1-13).
+
+        The supervisor cannot rely on the model finishing on its own: a blocked
+        terminal command can outlive every polite signal, so the watchdog kills
+        the process tree and lets the normal failure path record a timeout.
+        """
+        deadline = time.time() + timeout_seconds
+        while time.time() < deadline:
+            time.sleep(0.25)
+            with self._lock:
+                if self._live.get(live.run_id) is None:
+                    return
+        with self._lock:
+            if self._live.get(live.run_id) is None:
+                return
+        live.timed_out = True
+        live.recorder.record(
+            "runtime.log",
+            {
+                "level": "warn",
+                "message": f"agent turn exceeded {timeout_seconds:.0f}s; terminating the process tree",
+            },
+        )
+        pids = sorted(python_children() - live.baseline)
+        for pid in pids:
+            kill_tree(pid)
+        hard_stop = getattr(live.adapter, "hard_stop", None)
+        if callable(hard_stop):
+            helper = threading.Thread(target=_quietly(hard_stop), name=f"hard-stop-{live.run_id}", daemon=True)
+            helper.start()
+            helper.join(timeout=10.0)
+        # The blocked call usually returns once its process tree dies. If it does
+        # not, the supervisor still has to close the run itself - a hung thread
+        # must never leave a task looking alive forever.
+        deadline = time.time() + 15.0
+        while time.time() < deadline:
+            with self._lock:
+                if self._live.get(live.run_id) is None:
+                    return
+            time.sleep(0.25)
+        with self._lock:
+            still_live = self._live.pop(live.run_id, None) is not None
+        if still_live:
+            self._finish(live, "the agent turn exceeded its time limit", 0.0)
 
     def _run(self, live: _LiveAgent, prompt: str, timeout_seconds: int) -> None:
         error: str | None = None
@@ -244,13 +327,20 @@ class AgentRunner:
             self._finish(live, error, round(time.time() - started, 2))
 
     def _finish(self, live: _LiveAgent, error: str | None, elapsed: float) -> None:
+        if live.finished:
+            return  # a terminal event was already written for this run
+        live.finished = True
         if live.stop_requested:
             return  # the cancel path already wrote the terminal events
-        if error:
-            live.recorder.record(
-                "task.failed",
-                {"error": error, "elapsedS": elapsed, "traceback": getattr(self, "_traceback", "")},
-            )
+        if error or live.timed_out:
+            payload: dict[str, Any] = {
+                "error": error or "the agent turn exceeded its time limit",
+                "elapsedS": elapsed,
+                "traceback": getattr(self, "_traceback", ""),
+            }
+            if live.timed_out:
+                payload["classification"] = "timeout"
+            live.recorder.record("task.failed", payload)
             self.store.set_task_state(live.task_id, "failed")
             self.store.update_run(live.run_id, state="failed")
         else:
@@ -307,7 +397,12 @@ class AgentRunner:
         # call returns (the SDK holds an internal lock for the whole ``run()``), so
         # calling it inline made the stop take minutes. We signal it on a helper
         # thread and stop waiting after a short slice.
-        helper = threading.Thread(target=_quietly(live.adapter.interrupt), name=f"interrupt-{run_id}", daemon=True)
+        interrupt = getattr(live.adapter, "interrupt", None)
+        helper = threading.Thread(
+            target=_quietly(interrupt if callable(interrupt) else (lambda: None)),
+            name=f"interrupt-{run_id}",
+            daemon=True,
+        )
         helper.start()
         helper.join(timeout=4.0)
 

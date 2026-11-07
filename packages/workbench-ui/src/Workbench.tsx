@@ -46,6 +46,7 @@ export default function Workbench({ client: api, live }: WorkbenchProps) {
   const [preview, setPreview] = useState<Preview | null>(null);
   const [previewPath, setPreviewPath] = useState("");
   const [previewLoading, setPreviewLoading] = useState(false);
+  const [liveFile, setLiveFile] = useState<{ projectId: string; rel: string } | null>(null);
   const [loading, setLoading] = useState(false);
   const [stopping, setStopping] = useState(false);
   const [fatal, setFatal] = useState<string | null>(null);
@@ -107,6 +108,50 @@ export default function Workbench({ client: api, live }: WorkbenchProps) {
       cancelled = true;
     };
   }, [openRun]);
+
+  const openProjectFile = useCallback(
+    async (projectId: string, rel: string) => {
+      if (!live) return;
+      setLiveFile({ projectId, rel });
+      setPreviewPath(rel);
+      setPreview(null);
+      setPreviewLoading(true);
+      try {
+        setPreview(await live.readProjectFile(projectId, rel));
+      } catch (error) {
+        setPreview(null);
+        setToast({ tone: "bad", title: "无法读取文件", body: live.errorMessage(error) });
+      } finally {
+        setPreviewLoading(false);
+      }
+    },
+    [live],
+  );
+
+  const saveProjectFile = useCallback(
+    async (text: string) => {
+      if (!live || !liveFile) throw new Error("no live project file is open");
+      const result = await live.writeProjectFile(liveFile.projectId, liveFile.rel, text);
+      if (result.status === "pending") {
+        return `已提交审批（${result.approvalId ?? "pending"}）；批准后才会写入磁盘。`;
+      }
+      setPreview((current) => (current && "text" in current ? { ...current, text } : current));
+      return "已保存到工作区。";
+    },
+    [live, liveFile],
+  );
+
+  const deleteProjectFile = useCallback(async () => {
+    if (!live || !liveFile) throw new Error("no live project file is open");
+    const result = await live.deleteProjectFile(liveFile.projectId, liveFile.rel);
+    if (result.status === "pending") {
+      return `已提交删除审批（${result.approvalId ?? "pending"}）；批准后才会删除。`;
+    }
+    setPreview(null);
+    setPreviewPath("");
+    setLiveFile(null);
+    return "文件已删除。";
+  }, [live, liveFile]);
 
   const openFile = useCallback(
     async (path: string) => {
@@ -236,13 +281,21 @@ export default function Workbench({ client: api, live }: WorkbenchProps) {
         </footer>
       </main>
 
-      {liveOpen && live && <LivePanel live={live} onClose={() => setLiveOpen(false)} />}
+      {liveOpen && live && (
+        <LivePanel
+          live={live}
+          onClose={() => setLiveOpen(false)}
+          onOpenFile={(projectId, rel) => void openProjectFile(projectId, rel)}
+        />
+      )}
 
       {(preview || previewLoading) && (
         <PreviewOverlay
           preview={preview}
           path={previewPath}
           loading={previewLoading}
+          onSave={liveFile ? saveProjectFile : undefined}
+          onDelete={liveFile ? deleteProjectFile : undefined}
           onClose={() => {
             setPreview(null);
             setPreviewPath("");

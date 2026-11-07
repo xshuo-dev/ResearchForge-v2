@@ -7,6 +7,9 @@
  * stays honest about where its data came from.
  */
 import type {
+  AgentProfile,
+  Approval,
+  ApprovalResult,
   Bootstrap,
   EventLog,
   FileNode,
@@ -14,6 +17,7 @@ import type {
   HostInfo,
   LiveTaskInfo,
   Preview,
+  ProjectFile,
   ProjectInfo,
   RfEvent,
   RunInfo,
@@ -56,5 +60,24 @@ export interface LiveClient {
   cancelRun(runId: string, reason?: string): Promise<{ ok: boolean; state: string; survivors?: number[] }>;
   /** Subscribe to the task's event stream; resolves with an unsubscribe hook. */
   subscribeEvents(taskId: string, onEvent: (event: RfEvent) => void): Promise<() => void>;
+  /** Pending (or all) approvals: file mutations and tool calls waiting on a human. */
+  listApprovals(status?: "pending" | "all"): Promise<Approval[]>;
+  decideApproval(approvalId: string, decision: "approve" | "deny", note?: string): Promise<ApprovalResult>;
+  loadAgentProfile(): Promise<AgentProfile>;
+  saveAgentProfile(profile: AgentProfile): Promise<AgentProfile>;
+  /** Read-only listing of one project's files (workspace-confined). */
+  listProjectFiles(projectId: string): Promise<ProjectFile[]>;
+  readProjectFile(projectId: string, rel: string): Promise<Preview>;
+  /** Mutations may come back as a pending approval instead of an applied write. */
+  writeProjectFile(projectId: string, rel: string, text: string): Promise<FileMutation>;
+  renameProjectFile(projectId: string, rel: string, to: string): Promise<FileMutation>;
+  deleteProjectFile(projectId: string, rel: string): Promise<FileMutation>;
   errorMessage(error: unknown): string;
+}
+
+export interface FileMutation {
+  status: "applied" | "pending";
+  rel: string;
+  approvalId?: string;
+  message?: string;
 }

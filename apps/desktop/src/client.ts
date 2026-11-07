@@ -2,6 +2,11 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 
 import type {
+  AgentProfile,
+  Approval,
+  ApprovalResult,
+  FileMutation,
+  ProjectFile,
   Bootstrap,
   EventLog,
   FileNode,
@@ -217,6 +222,98 @@ export async function subscribeEvents(taskId: string, onEvent: (event: RfEvent) 
   return unlisten;
 }
 
+export async function listApprovals(status: "pending" | "all" = "pending"): Promise<Approval[]> {
+  const raw = (await invoke<Raw>("list_approvals", { status })) as Raw;
+  return asArray<Raw>(raw.approvals ?? raw, "approvals").map((item) => normalizeApproval(item));
+}
+
+export async function decideApproval(
+  approvalId: string,
+  decision: "approve" | "deny",
+  note?: string,
+): Promise<ApprovalResult> {
+  const raw = (await invoke<Raw>("decide_approval", { approvalId, decision, note: note ?? null })) as Raw;
+  return {
+    approval: normalizeApproval((raw.approval ?? {}) as Raw),
+    applied: Boolean(raw.applied),
+    reason: raw.reason === undefined ? undefined : String(raw.reason),
+  };
+}
+
+export async function loadAgentProfile(): Promise<AgentProfile> {
+  const raw = (await invoke<Raw>("load_agent_profile")) as Raw;
+  return normalizeProfile((raw.profile ?? {}) as Raw);
+}
+
+export async function saveAgentProfile(profile: AgentProfile): Promise<AgentProfile> {
+  const raw = (await invoke<Raw>("save_agent_profile", { profile })) as Raw;
+  return normalizeProfile((raw.profile ?? {}) as Raw);
+}
+
+export async function listProjectFiles(projectId: string): Promise<ProjectFile[]> {
+  const raw = (await invoke<Raw>("list_project_files", { projectId })) as Raw;
+  return asArray<Raw>(raw.files ?? raw, "files").map((item) => {
+    const file = item as Raw;
+    return {
+      path: str(file.path ?? file.rel ?? file.name),
+      bytes: num(file.bytes ?? file.size),
+      modifiedMs: num(file.modifiedMs ?? file.modified_ms ?? file.modified),
+    };
+  });
+}
+
+export async function readProjectFile(projectId: string, rel: string): Promise<Preview> {
+  const raw = (await invoke<Raw>("read_project_file", { projectId, rel })) as Raw;
+  return { ...(raw as unknown as Preview), path: str(raw.path ?? raw.rel, rel) } as Preview;
+}
+
+export async function writeProjectFile(projectId: string, rel: string, text: string): Promise<FileMutation> {
+  const raw = (await invoke<Raw>("write_project_file", { projectId, rel, text })) as Raw;
+  return normalizeMutation(raw, rel);
+}
+
+export async function renameProjectFile(projectId: string, rel: string, to: string): Promise<FileMutation> {
+  const raw = (await invoke<Raw>("rename_project_file", { projectId, rel, to })) as Raw;
+  return normalizeMutation(raw, rel);
+}
+
+export async function deleteProjectFile(projectId: string, rel: string): Promise<FileMutation> {
+  const raw = (await invoke<Raw>("delete_project_file", { projectId, rel })) as Raw;
+  return normalizeMutation(raw, rel);
+}
+
+function normalizeMutation(raw: Raw, rel: string): FileMutation {
+  const pending = raw.status === "pending" || Boolean(raw.approvalId ?? raw.approval_id);
+  return {
+    status: pending ? "pending" : "applied",
+    rel: str(raw.rel ?? raw.written ?? raw.deleted ?? raw.renamed, rel),
+    approvalId: raw.approvalId === undefined && raw.approval_id === undefined ? undefined : str(raw.approvalId ?? raw.approval_id),
+    message: raw.message === undefined ? undefined : String(raw.message),
+  };
+}
+
+function normalizeApproval(raw: Raw): Approval {
+  return {
+    approvalId: str(raw.approvalId ?? raw.approval_id),
+    kind: str(raw.kind),
+    decision: (str(raw.decision, "pending") as Approval["decision"]) ?? "pending",
+    detail: (raw.detail && typeof raw.detail === "object" ? (raw.detail as Record<string, unknown>) : {}),
+    requestedAt: str(raw.requestedAt ?? raw.requested_at),
+    note: raw.note === undefined || raw.note === null ? null : String(raw.note),
+  };
+}
+
+function normalizeProfile(raw: Raw): AgentProfile {
+  return {
+    prompt: str(raw.prompt),
+    model: str(raw.model),
+    approvalMode: str(raw.approvalMode ?? raw.approval_mode, "auto") === "always" ? "always" : "auto",
+    maxIterations: num(raw.maxIterations ?? raw.max_iterations) ?? 8,
+    writeApprovalMode:
+      str(raw.writeApprovalMode ?? raw.write_approval_mode, "auto") === "always" ? "always" : "auto",
+  };
+}
+
 export const liveClient: LiveClient = {
   hostInfo,
   listProjects,
@@ -230,5 +327,14 @@ export const liveClient: LiveClient = {
   denyRun,
   cancelRun,
   subscribeEvents,
+  listApprovals,
+  decideApproval,
+  loadAgentProfile,
+  saveAgentProfile,
+  listProjectFiles,
+  readProjectFile,
+  writeProjectFile,
+  renameProjectFile,
+  deleteProjectFile,
   errorMessage,
 };
