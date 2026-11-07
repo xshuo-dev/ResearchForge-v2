@@ -695,6 +695,15 @@ class Store:
         return out
 
     # -------------------------------------------------------------- settings
+    def list_settings(self, prefix: str = "") -> list[dict[str, str]]:
+        if prefix:
+            rows = self.conn.execute(
+                "SELECT key, value FROM settings WHERE key LIKE ? ORDER BY key", (prefix + "%",)
+            ).fetchall()
+        else:
+            rows = self.conn.execute("SELECT key, value FROM settings ORDER BY key").fetchall()
+        return [{"key": row["key"], "value": row["value"]} for row in rows]
+
     def get_setting(self, key: str, default: str | None = None) -> str | None:
         row = self.conn.execute("SELECT value FROM settings WHERE key = ?", (key,)).fetchone()
         return row["value"] if row else default

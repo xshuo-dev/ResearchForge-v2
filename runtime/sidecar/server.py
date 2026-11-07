@@ -38,15 +38,22 @@ if __package__ in (None, ""):  # allow `python runtime/sidecar/server.py`
     from runtime.harness.runner import HarnessRunner, RunError  # type: ignore
     from runtime.harness import artifacts, hostinfo, projectfs  # type: ignore
     from runtime.harness.agent_runner import AgentError, AgentRunner  # type: ignore
+    from runtime.extensions.installer import InstallError as ExtensionInstallError, SkillInstaller  # type: ignore
+    from runtime.extensions.registry import ExtensionRegistry, RegistryError  # type: ignore
+    from runtime.mcp.manager import McpConfigError, McpManager, ServerSpec  # type: ignore
+    from runtime.mcp.protocol import McpError  # type: ignore
+    from runtime.security.secrets import SecretStore  # type: ignore
 else:
     from .store import Store
     from . import workspaces
     from ..harness.runner import HarnessRunner, RunError
     from ..harness import artifacts, hostinfo, projectfs
+    from ..harness.agent_runner import AgentError, AgentRunner
     from ..extensions.installer import InstallError as ExtensionInstallError, SkillInstaller
     from ..extensions.registry import ExtensionRegistry, RegistryError
-
-    from ..harness.agent_runner import AgentError, AgentRunner
+    from ..mcp.manager import McpConfigError, McpManager, ServerSpec
+    from ..mcp.protocol import McpError
+    from ..security.secrets import SecretStore
 
 VERSION = "0.1.0"
 MAX_BODY = 256 * 1024
@@ -64,6 +71,8 @@ class Sidecar:
             store=store,
             installer=SkillInstaller(Path(store.dir) / "skills", Path(store.dir) / "staging"),
         )
+        self.secrets = SecretStore(store)
+        self.mcp = McpManager(store=store, state_dir=Path(store.dir), secrets=self.secrets)
 
     def _preview(self, project_id: str, path, rel: str) -> dict[str, Any]:
         import base64
@@ -275,6 +284,58 @@ class Sidecar:
                 return HTTPStatus.OK, self.registry.run_script(parts[2], rel, approval_id, cwd=root)
             except RegistryError as error:
                 return HTTPStatus.BAD_REQUEST, {"error": str(error)}
+
+        if parts[1:] == ["mcp"] and method == "GET":
+            return HTTPStatus.OK, self.mcp.status()
+
+        if parts[1:] == ["mcp", "servers"] and method == "POST":
+            payload = self._json(body)
+            try:
+                spec = ServerSpec.from_config(payload, Path(self.store.dir))
+            except McpConfigError as error:
+                return HTTPStatus.BAD_REQUEST, {"error": str(error)}
+            return HTTPStatus.OK, {"server": self.mcp.save_spec(spec)}
+
+        if len(parts) == 4 and parts[1] == "mcp" and parts[3] == "start" and method == "POST":
+            try:
+                return HTTPStatus.OK, self.mcp.start(parts[2])
+            except (McpConfigError, McpError) as error:
+                return HTTPStatus.BAD_REQUEST, {"error": str(error)}
+
+        if len(parts) == 4 and parts[1] == "mcp" and parts[3] == "stop" and method == "POST":
+            return HTTPStatus.OK, self.mcp.stop(parts[2])
+
+        if len(parts) == 4 and parts[1] == "mcp" and parts[3] == "status" and method == "GET":
+            try:
+                return HTTPStatus.OK, self.mcp.describe(parts[2])
+            except McpConfigError as error:
+                return HTTPStatus.NOT_FOUND, {"error": str(error)}
+
+        if len(parts) == 4 and parts[1] == "mcp" and parts[3] == "drift" and method == "GET":
+            try:
+                return HTTPStatus.OK, self.mcp.drift(parts[2])
+            except McpConfigError as error:
+                return HTTPStatus.NOT_FOUND, {"error": str(error)}
+
+        if len(parts) == 4 and parts[1] == "mcp" and parts[3] == "approve" and method == "POST":
+            payload = self._json(body)
+            tools = payload.get("tools")
+            try:
+                return HTTPStatus.OK, self.mcp.approve_tools(parts[2], [str(item) for item in tools] if tools else None)
+            except McpConfigError as error:
+                return HTTPStatus.BAD_REQUEST, {"error": str(error)}
+
+        if len(parts) == 4 and parts[1] == "mcp" and parts[3] == "call" and method == "POST":
+            payload = self._json(body)
+            tool = str(payload.get("tool") or "")
+            arguments = payload.get("arguments") or {}
+            timeout = float(payload.get("timeout") or 30.0)
+            try:
+                return HTTPStatus.OK, self.mcp.call(parts[2], tool, arguments, timeout=timeout)
+            except McpConfigError as error:
+                return HTTPStatus.FORBIDDEN, {"error": str(error)}
+            except McpError as error:
+                return HTTPStatus.BAD_GATEWAY, {"error": str(error)}
 
         if parts[1:] == ["projects"] and method == "GET":
             return HTTPStatus.OK, {"projects": self.store.list_projects()}
