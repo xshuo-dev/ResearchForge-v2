@@ -1,0 +1,17 @@
+{
+  "generatedBy": "scripts/build_builtin_skills.py",
+  "packages": [
+    {
+      "name": "literature-review",
+      "version": "1.0.0",
+      "sha256": "6278fbff1af686b6fe313f28938b1577e2485a539852bb1bd66b5516a13050e4",
+      "files": [
+        "references/method.md",
+        "scripts/collect_sources.py",
+        "SKILL.md"
+      ],
+      "archive": "runtime/skills/dist/literature-review.zip",
+      "bytes": 2883
+    }
+  ]
+}

@@ -43,6 +43,9 @@ else:
     from . import workspaces
     from ..harness.runner import HarnessRunner, RunError
     from ..harness import artifacts, hostinfo, projectfs
+    from ..extensions.installer import InstallError as ExtensionInstallError, SkillInstaller
+    from ..extensions.registry import ExtensionRegistry, RegistryError
+
     from ..harness.agent_runner import AgentError, AgentRunner
 
 VERSION = "0.1.0"
@@ -57,6 +60,10 @@ class Sidecar:
         self.projects_root = projects_root
         self.runner = HarnessRunner(store)
         self.agent = AgentRunner(store)
+        self.registry = ExtensionRegistry(
+            store=store,
+            installer=SkillInstaller(Path(store.dir) / "skills", Path(store.dir) / "staging"),
+        )
 
     def _preview(self, project_id: str, path, rel: str) -> dict[str, Any]:
         import base64
@@ -206,6 +213,68 @@ class Sidecar:
 
         if parts[1:] == ["host"] and method == "GET":
             return HTTPStatus.OK, hostinfo.describe()
+
+        if parts[1:] == ["extensions"] and method == "GET":
+            return HTTPStatus.OK, {"registry": self.registry.summary(), "builtins": self.registry.builtins()}
+
+        if parts[1:] == ["extensions", "install"] and method == "POST":
+            payload = self._json(body)
+            try:
+                record = self.registry.install_builtin(str(payload.get("name", "")), force=bool(payload.get("force")))
+                return HTTPStatus.OK, {"extension": record}
+            except (RegistryError, ExtensionInstallError) as error:
+                return HTTPStatus.BAD_REQUEST, {"error": str(error)}
+
+        if len(parts) == 4 and parts[1] == "extensions" and parts[3] == "state" and method == "POST":
+            payload = self._json(body)
+            try:
+                return HTTPStatus.OK, {"extension": self.registry.set_state(parts[2], str(payload.get("state", "")))}
+            except RegistryError as error:
+                return HTTPStatus.BAD_REQUEST, {"error": str(error)}
+
+        if len(parts) == 3 and parts[1] == "extensions" and method == "DELETE":
+            try:
+                return HTTPStatus.OK, self.registry.uninstall(parts[2])
+            except RegistryError as error:
+                return HTTPStatus.BAD_REQUEST, {"error": str(error)}
+
+        if parts[1:] == ["skills"] and method == "GET":
+            return HTTPStatus.OK, {"skills": self.registry.skill_summaries()}
+
+        if len(parts) == 4 and parts[1] == "skills" and parts[3] == "instructions" and method == "GET":
+            try:
+                return HTTPStatus.OK, self.registry.instructions(parts[2])
+            except RegistryError as error:
+                return HTTPStatus.CONFLICT, {"error": str(error)}
+
+        if len(parts) == 4 and parts[1] == "skills" and parts[3] == "script" and method == "POST":
+            payload = self._json(body)
+            rel = str(payload.get("rel") or payload.get("script") or "")
+            try:
+                approval = self.registry.request_script(parts[2], rel)
+                return HTTPStatus.ACCEPTED, {"status": "pending", "approval": approval}
+            except RegistryError as error:
+                return HTTPStatus.BAD_REQUEST, {"error": str(error)}
+
+        if (
+            len(parts) == 5
+            and parts[1] == "skills"
+            and parts[3] == "script"
+            and parts[4] == "run"
+            and method == "POST"
+        ):
+            payload = self._json(body)
+            rel = str(payload.get("rel") or payload.get("script") or "")
+            approval_id = str(payload.get("approvalId") or "")
+            project_id = str(payload.get("projectId") or "")
+            try:
+                root = projectfs.project_root(self.store, project_id) if project_id else None
+            except projectfs.ProjectPathError as error:
+                return HTTPStatus.BAD_REQUEST, {"error": str(error)}
+            try:
+                return HTTPStatus.OK, self.registry.run_script(parts[2], rel, approval_id, cwd=root)
+            except RegistryError as error:
+                return HTTPStatus.BAD_REQUEST, {"error": str(error)}
 
         if parts[1:] == ["projects"] and method == "GET":
             return HTTPStatus.OK, {"projects": self.store.list_projects()}
@@ -424,8 +493,16 @@ class Sidecar:
             decision = {"approve": "approved", "deny": "denied"}.get(decision, decision)
             if decision not in ("approved", "denied"):
                 return HTTPStatus.BAD_REQUEST, {"error": "decision must be approve or deny"}
-            code, result = self.apply_approval(parts[2], decision, str(payload.get("note", "")))
-            return code, result
+            record = self.store.get_approval(parts[2])
+            if record is None:
+                return HTTPStatus.NOT_FOUND, {"error": "unknown approval"}
+            if str(record.get("kind", "")).startswith("file_"):
+                code, result = self.apply_approval(parts[2], decision, str(payload.get("note", "")))
+                return code, result
+            # Non-file approvals (skill scripts, agent tools) are decisions only: the
+            # action runs later, against the state recorded when the request was made.
+            updated = self.store.decide_approval(parts[2], decision, str(payload.get("note", "")))
+            return HTTPStatus.OK, {"approval": updated, "applied": False, "reason": "decision recorded"}
 
         if parts[1:] == ["agent", "profile"] and method == "GET":
             return HTTPStatus.OK, self.agent_profile()

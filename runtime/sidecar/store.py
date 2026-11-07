@@ -25,7 +25,7 @@ from typing import Any, Iterable
 
 SCHEMA = "rf.task.event.v1"
 
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 
 
 def _now() -> str:
@@ -154,6 +154,25 @@ MIGRATIONS: dict[int, dict[str, list[str]]] = {
             "ALTER TABLE runs DROP COLUMN duration_ms",
             "ALTER TABLE runs DROP COLUMN timeout_seconds",
         ],
+    },
+    4: {
+        "up": [
+            """CREATE TABLE IF NOT EXISTS extensions (
+                   extension_id TEXT PRIMARY KEY,
+                   kind TEXT NOT NULL,
+                   name TEXT NOT NULL,
+                   version TEXT NOT NULL,
+                   hash TEXT NOT NULL,
+                   state TEXT NOT NULL,
+                   licence TEXT NOT NULL DEFAULT 'unknown',
+                   publisher TEXT NOT NULL DEFAULT 'unknown',
+                   detail TEXT NOT NULL DEFAULT '{}',
+                   installed_at TEXT NOT NULL,
+                   updated_at TEXT NOT NULL
+               )""",
+            "CREATE INDEX IF NOT EXISTS idx_extensions_kind ON extensions(kind)",
+        ],
+        "down": ["DROP TABLE IF EXISTS extensions"],
     },
 }
 
@@ -706,6 +725,88 @@ class Store:
             if self.get_task(row["task_id"])["state"] in ("queued", "running", "waiting_approval"):
                 self.set_task_state(row["task_id"], "interrupted")
         return [row["run_id"] for row in rows]
+
+    # ---------------------------------------------------------- extensions (v4)
+
+    def upsert_extension(
+        self,
+        extension_id: str,
+        kind: str,
+        name: str,
+        version: str,
+        digest: str,
+        state: str,
+        *,
+        licence: str = "unknown",
+        publisher: str = "unknown",
+        detail: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        now = _now()
+        row = self.conn.execute(
+            "SELECT installed_at FROM extensions WHERE extension_id = ?", (extension_id,)
+        ).fetchone()
+        installed_at = row["installed_at"] if row else now
+        self.conn.execute(
+            """INSERT INTO extensions
+                   (extension_id, kind, name, version, hash, state, licence, publisher, detail,
+                    installed_at, updated_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+               ON CONFLICT(extension_id) DO UPDATE SET
+                   kind = excluded.kind, name = excluded.name, version = excluded.version,
+                   hash = excluded.hash, state = excluded.state, licence = excluded.licence,
+                   publisher = excluded.publisher, detail = excluded.detail,
+                   updated_at = excluded.updated_at""",
+            (
+                extension_id,
+                kind,
+                name,
+                version,
+                digest,
+                state,
+                licence,
+                publisher,
+                json.dumps(detail or {}, ensure_ascii=False),
+                installed_at,
+                now,
+            ),
+        )
+        self.conn.commit()
+        return self.get_extension(extension_id) or {}
+
+    def get_extension(self, extension_id: str) -> dict[str, Any] | None:
+        row = self.conn.execute(
+            "SELECT * FROM extensions WHERE extension_id = ?", (extension_id,)
+        ).fetchone()
+        if row is None:
+            return None
+        item = dict(row)
+        try:
+            item["detail"] = json.loads(item.get("detail") or "{}")
+        except json.JSONDecodeError:
+            item["detail"] = {}
+        return item
+
+    def list_extensions(self, kind: str | None = None) -> list[dict[str, Any]]:
+        if kind:
+            rows = self.conn.execute(
+                "SELECT * FROM extensions WHERE kind = ? ORDER BY name", (kind,)
+            ).fetchall()
+        else:
+            rows = self.conn.execute("SELECT * FROM extensions ORDER BY kind, name").fetchall()
+        items: list[dict[str, Any]] = []
+        for row in rows:
+            item = dict(row)
+            try:
+                item["detail"] = json.loads(item.get("detail") or "{}")
+            except json.JSONDecodeError:
+                item["detail"] = {}
+            items.append(item)
+        return items
+
+    def delete_extension(self, extension_id: str) -> bool:
+        cursor = self.conn.execute("DELETE FROM extensions WHERE extension_id = ?", (extension_id,))
+        self.conn.commit()
+        return cursor.rowcount > 0
 
     def describe(self) -> dict[str, Any]:
         return {

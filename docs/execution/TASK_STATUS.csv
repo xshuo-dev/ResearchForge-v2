@@ -41,7 +41,7 @@ P1-16,P1,Local Harness Core,Must,可配置 Agent Prompt、模型和审批模式�
 P1-17,P1,Local Harness Core,Must,系统内存与低配测试、异常退出恢复,"P1-04,P1-06",稳定性测试,异常后任务 INTERRUPTED 且不重复工具,PASS,P1,evidence/p1_crash_gate.json,8a34f67,
 P1-18,P1,Local Harness Core,Must,完整端到端回归：输入任务到真实验五类产物,"P1-02,P1-07,P1-11",tests/e2e/agent-local,真 API/文件/进程/窗口验收,PASS,P1,evidence/p1_agent_gate.json,8a34f67,
 P1-19,P1,Local Harness Core,Must,P1 Gate 报告及可运行开发版构建,"P1-01,P1-18",STAGE_REPORT_P1.md,安装说明和实际 Windows 截图、失败保留,PASS,P1,docs/execution/STAGE_REPORT_P1.md,8a34f67,
-P2-01,P2,Skills MCP Extensions,Must,设计 Skill/MCP/Plugin 三类独立扩展模型,P1-19,扩展数据模型与 ADR,安装、授权、启用、执行权限互不混用,TODO,P2,,,
+P2-01,P2,Skills MCP Extensions,Must,设计 Skill/MCP/Plugin 三类独立扩展模型,P1-19,扩展数据模型与 ADR,安装、授权、启用、执行权限互不混用,PASS,P2,docs/adr/0004-extension-model.md,6222fa6,
 P2-02,P2,Skills MCP Extensions,Must,解析 SKILL.md 元数据、目录结构与版本,P2-01,Skills parser,合法解析、恶意 yaml 拒绝,TODO,P2,,,
 P2-03,P2,Skills MCP Extensions,Must,技能介绍懒加载/完整指令按需读取,P2-02,skill loader,未激活时不加载技能全文,TODO,P2,,,
 P2-04,P2,Skills MCP Extensions,Must,下载 staging、hash 验证、版本 pin 与原子安装,P2-02,skills installer,错误包不落盘并可回滚,TODO,P2,,,
