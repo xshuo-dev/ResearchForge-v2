@@ -39,3 +39,4 @@ apps/desktop/src-tauri/gen/
 apps/desktop/dist/
 apps/web/dist/
 apps/web/src/sample.json
+tmp*/
