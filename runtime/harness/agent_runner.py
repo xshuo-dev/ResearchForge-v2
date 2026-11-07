@@ -214,8 +214,21 @@ class AgentRunner:
 
     def profile(self) -> dict[str, Any]:
         """The saved agent profile, used whenever a caller omits a value."""
-        raw = self.store.get_setting("agent.profile")
+        from .agent_config import load_profile
+
+        saved = load_profile(self.store)
         profile: dict[str, Any] = {"prompt": "", "model": "", "approvalMode": "auto", "maxIterations": 8}
+        profile.update({key: saved[key] for key in ("prompt", "model", "approvalMode", "maxIterations") if key in saved})
+        return profile
+
+    def resolved(self, **overrides: Any) -> Any:
+        """Resolve the saved profile plus request overrides; raises AgentError on a bad request."""
+        from .agent_config import ConfigError, resolve_agent_config
+
+        try:
+            return resolve_agent_config(self.store, **overrides)
+        except ConfigError as error:
+            raise AgentError(str(error)) from error
         if raw:
             try:
                 stored = json.loads(raw)

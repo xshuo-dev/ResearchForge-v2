@@ -48,6 +48,7 @@ else:
     from . import workspaces
     from ..harness.runner import HarnessRunner, RunError
     from ..harness import artifacts, hostinfo, projectfs
+    from ..harness import agent_config as config  # type: ignore
     from ..harness.agent_runner import AgentError, AgentRunner
     from ..extensions.installer import InstallError as ExtensionInstallError, SkillInstaller
     from ..extensions.registry import ExtensionRegistry, RegistryError
@@ -182,37 +183,20 @@ class Sidecar:
     }
 
     def agent_profile(self) -> dict[str, Any]:
-        raw = self.store.get_setting(self.PROFILE_KEY)
-        profile = dict(self.PROFILE_DEFAULTS)
-        if raw:
-            try:
-                stored = json.loads(raw)
-                if isinstance(stored, dict):
-                    profile.update({k: stored[k] for k in self.PROFILE_DEFAULTS if k in stored})
-            except json.JSONDecodeError:
-                profile["parseError"] = True
-        profile["writeApprovalMode"] = self._write_mode()
-        return {"profile": profile}
+        """The saved profile plus what it resolves to right now."""
+        saved = config.load_profile(self.store)
+        try:
+            resolved = config.resolve_agent_config(
+                self.store, registry=self.registry, manager=self.mcp
+            )
+            return {"profile": saved, "resolved": resolved.describe(), "errors": []}
+        except config.ConfigError as error:
+            return {"profile": saved, "resolved": None, "errors": [str(error)]}
 
     def save_agent_profile(self, payload: dict[str, Any]) -> dict[str, Any]:
-        profile = dict(self.PROFILE_DEFAULTS)
-        for key in self.PROFILE_DEFAULTS:
-            if key in payload and payload[key] is not None:
-                profile[key] = payload[key]
-        profile["maxIterations"] = max(1, min(int(profile["maxIterations"]), 40))
-        if profile["approvalMode"] not in ("auto", "always"):
-            profile["approvalMode"] = "auto"
-        mode = str(payload.get("writeApproval") or profile.pop("writeApproval", "auto"))
-        if mode not in ("auto", "always"):
-            mode = "auto"
-        self.store.set_setting(self.WRITE_APPROVAL_KEY, mode)
-        self.store.set_setting(self.PROFILE_KEY, json.dumps(profile, ensure_ascii=False))
-        self.store.audit("agent_profile_saved", {"model": profile["model"], "approvalMode": profile["approvalMode"], "writeApproval": mode})
-        saved = self.agent_profile()
-        saved["profile"]["writeApproval"] = mode
-        return saved
+        saved = config.save_profile(self.store, payload)
+        return {"profile": saved}
 
-    # -- routes ----------------------------------------------------------
     def handle(self, method: str, raw_path: str, body: bytes) -> tuple[int, dict[str, Any]]:
         url = urlparse(raw_path)
         parts = [segment for segment in url.path.split("/") if segment]
