@@ -34,7 +34,7 @@ P1-09,P1,Local Harness Core,Must,连接 Monaco 只读/可控编辑代码与 Diff
 P1-10,P1,Local Harness Core,Must,连接本地文件写/重命名/新建/删除审批,"P1-03,P1-07",FileActions,删除必须二次确认且可审计,PASS,P1,evidence/p1_files_gate.json,2106c11,
 P1-11,P1,Local Harness Core,Must,工件元数据 sha256、大小、mime、源事件记录,P1-05,ArtifactIndex,文件改变 hash 更新且可追溯,PASS,P1,evidence/p1_live_gate.json,8a34f67,
 P1-12,P1,Local Harness Core,Must,图表/表格/Markdown/PDF 基础预览及渲染安全,P1-11,Inspector,恶意 Markdown HTML 无脚本执行,PASS,P1,evidence/p1_files_gate.json,2106c11,
-P1-13,P1,Local Harness Core,Must,OpenHands 工具执行在独立受控工作区并限时,P1-07,PolicyEngine,非授权路径/命令拒绝,IN_PROGRESS,P1,tests/unit/test_policy.py,2106c11,
+P1-13,P1,Local Harness Core,Must,OpenHands 工具执行在独立受控工作区并限时,P1-07,PolicyEngine,非授权路径/命令拒绝,PASS,P1,evidence/p1_deadline_probe.json,915729d,
 P1-14,P1,Local Harness Core,Must,本地环境检测 CPU、GPU、内存、Python,P1-01,HostDiagnostics,与 OS 实测值一致，不臆造 GPU,PASS,P1,evidence/p1_live_gate.json,8a34f67,
 P1-15,P1,Local Harness Core,Must,上下文窗口和模型 Token 用量按真实 API 回执展示,P1-02,UsagePanel,未知价格显示未知，不显示 0,PASS,P1,evidence/p1_agent_gate.json,8a34f67,
 P1-16,P1,Local Harness Core,Must,可配置 Agent Prompt、模型和审批模式基础 Profile,P1-07,AgentProfile 基础版,配置重启保留且不能降低硬安全门槛,PASS,P1,evidence/p1_files_gate.json,2106c11,
