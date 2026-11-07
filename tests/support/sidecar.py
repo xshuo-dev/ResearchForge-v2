@@ -32,6 +32,10 @@ class Sidecar:
         self.start()
 
     def start(self) -> None:
+        # the product wants a real workspaces root; the helper owns creating it
+        self.state_dir.mkdir(parents=True, exist_ok=True)
+        (self.state_dir / "workspaces").mkdir(parents=True, exist_ok=True)
+        self.projects_root.mkdir(parents=True, exist_ok=True)
         env = dict(self.env)
         env["PYTHONPATH"] = str(REPO)
         env["PYTHONIOENCODING"] = "utf-8"
@@ -61,7 +65,12 @@ class Sidecar:
         line = self.proc.stdout.readline() if self.proc.stdout else ""
         if not line.strip().startswith("{"):
             self.proc.kill()
-            raise RuntimeError(f"sidecar did not start: {line!r}")
+            stderr = ""
+            try:
+                stderr = (self.proc.stderr.read() or "")[-2000:] if self.proc.stderr else ""
+            except Exception:  # noqa: BLE001
+                pass
+            raise RuntimeError(f"sidecar did not start: {line!r} stderr={stderr!r}")
 
     def call(self, method: str, path: str, body: dict | None = None) -> tuple[int, dict]:
         data = json.dumps(body).encode("utf-8") if body is not None else None
@@ -76,6 +85,12 @@ class Sidecar:
                 return response.status, json.loads(response.read() or b"{}")
         except urllib.error.HTTPError as error:
             return error.code, json.loads(error.read() or b"{}")
+
+    def __enter__(self) -> "Sidecar":
+        return self
+
+    def __exit__(self, *_exc) -> None:
+        self.stop()
 
     def restart(self) -> None:
         self.stop()

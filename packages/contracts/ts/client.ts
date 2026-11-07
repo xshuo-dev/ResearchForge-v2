@@ -39,6 +39,8 @@ import type {
   ThesisTemplate,
   ThesisWork,
   ThesisWorkspace,
+  ResearchRun,
+  ResearchCommand,
 } from "./types";
 
 export interface WorkbenchClient {
@@ -109,6 +111,14 @@ export interface LiveClient {
   thesisResolveComment(projectId: string, commentId: string, state: "addressed" | "dismissed"): Promise<ThesisComment>;
   thesisDiff(projectId: string, chapterId: string, body: string): Promise<{ hunks: ThesisDiffHunk[] }>;
   projectPdf(projectId: string, rel: string): Promise<PdfPageView>;
+  listResearchRuns(): Promise<ResearchRun[]>;
+  startResearchRun(request: { projectId: string; title: string; degree: string; dataset: string }): Promise<ResearchRun>;
+  loadResearchRun(runId: string): Promise<ResearchRun>;
+  resumeResearchRun(runId: string, decision: "approve" | "reject"): Promise<ResearchRun>;
+  cancelResearchRun(runId: string): Promise<ResearchRun>;
+  listResearchCommands(): Promise<ResearchCommand[]>;
+  runResearchCommand(request: { projectId: string; argv: string[]; timeoutSeconds?: number }): Promise<ResearchCommand>;
+  cancelResearchCommand(runId: string): Promise<ResearchCommand>;
   errorMessage(error: unknown): string;
 }
 

@@ -14,6 +14,7 @@ import { stateLabel } from "./lib/format";
 import LivePanel from "./components/LivePanel";
 import MarketPanel from "./components/MarketPanel";
 import { ThesisPanel } from "./components/ThesisPanel";
+import { ResearchPanel } from "./components/ResearchPanel";
 import PreviewOverlay from "./components/PreviewOverlay";
 import RunView, { type TabKey } from "./components/RunView";
 import Sidebar from "./components/Sidebar";
@@ -57,6 +58,7 @@ export default function Workbench({ client: api, live }: WorkbenchProps) {
   const [liveOpen, setLiveOpen] = useState(false);
   const [marketOpen, setMarketOpen] = useState(false);
   const [thesisOpen, setThesisOpen] = useState(false);
+  const [researchOpen, setResearchOpen] = useState(false);
   const [selectedProjectId, setSelectedProjectId] = useState<string>("");
 
   const run = useMemo(() => runs.find((item) => item.id === selected) ?? null, [runs, selected]);
@@ -260,6 +262,15 @@ export default function Workbench({ client: api, live }: WorkbenchProps) {
           <button
             type="button"
             className="ghost-button"
+            onClick={() => setResearchOpen(true)}
+            disabled={!live}
+            title="深度科研：阶段图 + 人工审核点"
+          >
+            深度科研
+          </button>
+          <button
+            type="button"
+            className="ghost-button"
             onClick={() => setThesisOpen(true)}
             disabled={!live || !selectedProjectId}
             title={
@@ -311,6 +322,9 @@ export default function Workbench({ client: api, live }: WorkbenchProps) {
       </main>
 
       {marketOpen && live && <MarketPanel live={live} onClose={() => setMarketOpen(false)} />}
+        {researchOpen && live && (
+          <ResearchPanel live={live} projectId={selectedProjectId} onClose={() => setResearchOpen(false)} />
+        )}
       {thesisOpen && live && selectedProjectId && (
         <ThesisPanel live={live} projectId={selectedProjectId} onClose={() => setThesisOpen(false)} />
       )}

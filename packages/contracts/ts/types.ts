@@ -393,3 +393,58 @@ export interface PdfPageView {
   paragraphs: { page: number; offset: number; text: string }[];
   notes: string[];
 }
+
+/** P4: one staged research run (LangGraph owns the stages). */
+export interface ResearchStage {
+  stage: string;
+  status?: string;
+  at?: string;
+  seconds?: number;
+  note?: string;
+  detail?: Record<string, unknown>;
+}
+
+export interface ResearchReviewRequest {
+  question: string;
+  metrics?: Record<string, number>;
+  verification?: { ok?: boolean; counts?: Record<string, number> };
+}
+
+export interface ResearchRun {
+  runId: string;
+  projectId: string;
+  degree: string;
+  createdAt?: string;
+  seconds?: number;
+  waiting: boolean;
+  next: string[];
+  request: ResearchReviewRequest | null;
+  decision?: string | null;
+  steps: ResearchStage[];
+  metrics: Record<string, number>;
+  verification: { ok?: boolean; counts?: Record<string, number>; claims?: ResearchClaim[] };
+  artifacts: string[];
+  reportPath: string;
+  sources?: number;
+}
+
+export interface ResearchClaim {
+  label: string;
+  claimed: number;
+  actual?: number | null;
+  status: string;
+  note?: string;
+}
+
+export interface ResearchCommand {
+  runId: string;
+  projectId: string;
+  argv: string[];
+  running: boolean;
+  exitCode?: number | null;
+  timedOut?: boolean;
+  cancelled?: boolean;
+  seconds?: number;
+  survivors?: number[];
+  stdoutTail?: string;
+}

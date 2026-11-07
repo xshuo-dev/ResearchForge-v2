@@ -1,0 +1,79 @@
+{
+  "depends_on_unpublished_package": {},
+  "installable_under_expected_name": [],
+  "packages": [
+    {
+      "found": false,
+      "name": "autoresearchclaw",
+      "status": 404,
+      "url": "https://pypi.org/pypi/autoresearchclaw/json"
+    },
+    {
+      "found": false,
+      "name": "auto-research-claw",
+      "status": 404,
+      "url": "https://pypi.org/pypi/auto-research-claw/json"
+    },
+    {
+      "files": [
+        "arc_cli-8.7.1-py3-none-any.whl",
+        "arc_cli-8.7.1.tar.gz"
+      ],
+      "found": true,
+      "home": "https://github.com/seanrcollings/arc",
+      "licence": "MIT",
+      "name": "arc-cli",
+      "requires": [],
+      "requires_python": "<4.0,>=3.10",
+      "status": 200,
+      "summary": "Package for creating CLI's with ease.",
+      "url": "https://pypi.org/pypi/arc-cli/json",
+      "version": "8.7.1"
+    },
+    {
+      "files": [
+        "researchclaw-0.1.4.tar.gz"
+      ],
+      "found": true,
+      "home": "https://github.com/jellyheadandrew/continuous-research",
+      "licence": "MIT",
+      "name": "researchclaw",
+      "requires": [
+        "cr-cli>=0.2.0"
+      ],
+      "requires_python": ">=3.10",
+      "status": 200,
+      "summary": "Deprecated: researchclaw has moved to cr-cli. Install with: pipx install cr-cli",
+      "url": "https://pypi.org/pypi/researchclaw/json",
+      "version": "0.1.4"
+    },
+    {
+      "found": false,
+      "name": "cr-cli",
+      "status": 404,
+      "url": "https://pypi.org/pypi/cr-cli/json"
+    }
+  ],
+  "purpose": "decide whether AutoResearchClaw has a real, installable upstream before wiring a runner",
+  "repositories": [
+    {
+      "archived": false,
+      "description": "arc is a tool for building declaritive, and highly extendable CLI tools for Python 3.10+",
+      "found": true,
+      "licence": "MIT",
+      "pushed_at": "2026-10-23T22:34:26Z",
+      "slug": "seanrcollings/arc",
+      "stars": 4,
+      "status": 200,
+      "url": "https://api.github.com/repos/seanrcollings/arc"
+    },
+    {
+      "found": false,
+      "slug": "jellyheadandrew/continuous-research",
+      "status": 404,
+      "url": "https://api.github.com/repos/jellyheadandrew/continuous-research"
+    }
+  ],
+  "stage": "P4-04",
+  "verdict": "No package named AutoResearchClaw (or auto-research-claw) exists on PyPI, and no research-related package under a similar name is installable (arc-cli is an unrelated CLI builder). The only closely named project, researchclaw 0.1.4, is a deprecation shim that requires cr-cli>=0.2.0, and cr-cli is not published on PyPI, so it cannot be installed. Conclusion: there is no verifiable upstream to bind to; ARC-specific integration stays BLOCKED and the runtime must refuse any stub in a production path."
+}

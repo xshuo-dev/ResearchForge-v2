@@ -351,6 +351,70 @@ fn thesis_call(
     result
 }
 
+
+/// One audited research call: the front end never talks to the sidecar by itself.
+fn research_call(state: &tauri::State<'_, AppState>, method: &str, path: &str, body: Option<Value>, audit: &str, detail: Value) -> R<Value> {
+    let result = match via_sidecar(state, method, path, body) {
+        Some(value) => value,
+        None => return Err(missing_sidecar(state)),
+    };
+    store_audit(state, audit, detail);
+    result
+}
+
+
+#[tauri::command]
+fn list_research_runs(state: tauri::State<'_, AppState>) -> R<Value> {
+    let value = research_call(&state, "GET", "/v1/research/runs", None, "research_list", json!({}))?;
+    Ok(json!({ "runs": value.get("runs").cloned().unwrap_or_else(|| json!([])) }))
+}
+
+#[tauri::command]
+fn start_research_run(state: tauri::State<'_, AppState>, request: Value) -> R<Value> {
+    let value = research_call(&state, "POST", "/v1/research/runs", Some(request.clone()), "research_start", request)?;
+    Ok(value.get("run").cloned().unwrap_or(Value::Null))
+}
+
+#[tauri::command]
+fn load_research_run(state: tauri::State<'_, AppState>, run_id: String) -> R<Value> {
+    let path = format!("/v1/research/runs/{run_id}");
+    let value = research_call(&state, "GET", &path, None, "research_load", json!({ "runId": run_id }))?;
+    Ok(value.get("run").cloned().unwrap_or(Value::Null))
+}
+
+#[tauri::command]
+fn resume_research_run(state: tauri::State<'_, AppState>, run_id: String, decision: String) -> R<Value> {
+    let path = format!("/v1/research/runs/{run_id}/resume");
+    let value = research_call(&state, "POST", &path, Some(json!({ "decision": decision })), "research_resume", json!({ "runId": run_id, "decision": decision }))?;
+    Ok(value.get("run").cloned().unwrap_or(Value::Null))
+}
+
+#[tauri::command]
+fn cancel_research_run(state: tauri::State<'_, AppState>, run_id: String) -> R<Value> {
+    let path = format!("/v1/research/runs/{run_id}/cancel");
+    let value = research_call(&state, "POST", &path, Some(json!({})), "research_cancel", json!({ "runId": run_id }))?;
+    Ok(value.get("run").cloned().unwrap_or(Value::Null))
+}
+
+#[tauri::command]
+fn list_research_commands(state: tauri::State<'_, AppState>) -> R<Value> {
+    let value = research_call(&state, "GET", "/v1/research/commands", None, "research_commands", json!({}))?;
+    Ok(json!({ "commands": value.get("commands").cloned().unwrap_or_else(|| json!([])) }))
+}
+
+#[tauri::command]
+fn run_research_command(state: tauri::State<'_, AppState>, request: Value) -> R<Value> {
+    let value = research_call(&state, "POST", "/v1/research/commands", Some(request.clone()), "research_command", request)?;
+    Ok(value.get("command").cloned().unwrap_or(Value::Null))
+}
+
+#[tauri::command]
+fn cancel_research_command(state: tauri::State<'_, AppState>, run_id: String) -> R<Value> {
+    let path = format!("/v1/research/commands/{run_id}/cancel");
+    let value = research_call(&state, "POST", &path, Some(json!({})), "research_command_cancel", json!({ "runId": run_id }))?;
+    Ok(value.get("command").cloned().unwrap_or(Value::Null))
+}
+
 #[tauri::command]
 fn thesis_create(
     state: tauri::State<'_, AppState>,
@@ -1119,6 +1183,14 @@ pub fn run() {
             thesis_comments,
             thesis_add_comment,
             thesis_resolve_comment,
+            list_research_runs,
+            start_research_run,
+            load_research_run,
+            resume_research_run,
+            cancel_research_run,
+            list_research_commands,
+            run_research_command,
+            cancel_research_command,
             thesis_diff,
             project_pdf,
             list_approvals,

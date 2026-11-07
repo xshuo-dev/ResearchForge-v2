@@ -43,7 +43,8 @@ if __package__ in (None, ""):  # allow `python runtime/sidecar/server.py`
     from runtime.extensions.plugins import PluginPolicy, PluginPolicyError  # type: ignore
     from runtime.extensions.registry import ExtensionRegistry, RegistryError  # type: ignore
     from runtime.thesis.pdf import PdfError, parse_pdf  # type: ignore
-    from runtime.thesis.service import ThesisService, ThesisServiceError  # type: ignore
+    from runtime.thesis.service import ThesisService, ThesisServiceError
+    from runtime.research.runner import ResearchError, ResearchRunner  # type: ignore
     from runtime.mcp.manager import McpConfigError, McpManager, ServerSpec  # type: ignore
     from runtime.mcp.protocol import McpError  # type: ignore
     from runtime.security.secrets import SecretStore  # type: ignore
@@ -59,6 +60,7 @@ else:
     from ..extensions.registry import ExtensionRegistry, RegistryError
     from ..thesis.pdf import PdfError, parse_pdf
     from ..thesis.service import ThesisService, ThesisServiceError
+    from ..research.runner import ResearchError, ResearchRunner
     from ..mcp.manager import McpConfigError, McpManager, ServerSpec
     from ..mcp.protocol import McpError
     from ..security.secrets import SecretStore
@@ -81,6 +83,11 @@ class Sidecar:
         )
         self.secrets = SecretStore(store)
         self.thesis = ThesisService(store)
+        self.research = ResearchRunner(
+            project_root=lambda project_id: projectfs.project_root(store, project_id),
+            state_root=Path(store.dir),
+            literature=None if os.environ.get("RF_RESEARCH_LITERATURE", "on").lower() in {"off", "0", "none"} else _research_literature(),
+        )
         self.mcp = McpManager(store=store, state_dir=Path(store.dir), secrets=self.secrets)
 
     def _market_key(self) -> str:
@@ -364,6 +371,12 @@ class Sidecar:
         # ------------------------------------------------------------ thesis studio (P3)
         if parts[1:2] == ["thesis"]:
             return self._thesis(method, parts, query, body)
+
+        # ------------------------------------------------------------ research (P4)
+        if parts[1:2] == ["research"]:
+            from .research_routes import handle_research
+
+            return handle_research(self, method, parts, query, body)
 
         if parts[1:] == ["host"] and method == "GET":
             return HTTPStatus.OK, hostinfo.describe()
@@ -998,6 +1011,33 @@ class Handler(BaseHTTPRequestHandler):
     def do_PUT(self) -> None:  # noqa: N802 - stdlib signature
         self._dispatch("PUT")
 
+
+
+def _research_literature():
+    """The real Crossref client, adapted to the workflow's ``search`` contract."""
+    try:
+        from ..thesis.literature import Crossref
+    except ImportError:  # pragma: no cover - direct module import path
+        from runtime.thesis.literature import Crossref
+
+    class _Adapter:
+        def __init__(self) -> None:
+            self.client = Crossref()
+
+        def search(self, query: str, *, limit: int = 5):
+            works = self.client.search(query, rows=max(1, min(int(limit), 10)))
+            return [
+                {
+                    "title": getattr(work, "title", "") or "",
+                    "doi": getattr(work, "doi", None),
+                    "year": getattr(work, "year", None),
+                    "venue": getattr(work, "venue", None),
+                    "source": getattr(work, "source", "crossref"),
+                }
+                for work in works
+            ]
+
+    return _Adapter()
 
 def _detach_console(state_dir: Path) -> Path | None:
     """Detach stdout/stderr from the host pipes once the ready ticket is out.

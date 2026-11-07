@@ -2,6 +2,8 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 
 import type {
+  ResearchCommand,
+  ResearchRun,
   MarketEntry,
   SkillSummary,
   AgentProfile,
@@ -602,6 +604,50 @@ export async function projectPdf(projectId: string, rel: string): Promise<PdfPag
   };
 }
 
+function normalizeResearchRun(raw: unknown): ResearchRun {
+  const value = (raw ?? {}) as Record<string, unknown>;
+  return {
+    runId: str(value.runId ?? value.run_id, ""),
+    projectId: str(value.projectId ?? value.project_id, ""),
+    degree: str(value.degree, "undergraduate"),
+    createdAt: str(value.createdAt ?? value.created_at, ""),
+    seconds: num(value.seconds, 0),
+    waiting: Boolean(value.waiting),
+    next: asArray<string>(value.next, "next").map((item) => str(item, "")),
+    request: (value.request ?? null) as ResearchRun["request"],
+    decision: (value.decision ?? null) as string | null,
+    steps: asArray<Record<string, unknown>>(value.steps, "steps").map((item) => ({
+      stage: str(item.stage, ""),
+      status: str(item.status, "done"),
+      at: str(item.at, ""),
+      seconds: num(item.seconds, 0),
+      note: str(item.note, ""),
+      detail: (item.detail ?? {}) as Record<string, unknown>,
+    })),
+    metrics: (value.metrics ?? {}) as Record<string, number>,
+    verification: (value.verification ?? {}) as ResearchRun["verification"],
+    artifacts: asArray<string>(value.artifacts, "artifacts").map((item) => str(item, "")),
+    reportPath: str(value.reportPath ?? value.report_path, ""),
+    sources: num(value.sources, 0),
+  };
+}
+
+function normalizeResearchCommand(raw: unknown): ResearchCommand {
+  const value = (raw ?? {}) as Record<string, unknown>;
+  return {
+    runId: str(value.runId ?? value.run_id, ""),
+    projectId: str(value.projectId ?? value.project_id, ""),
+    argv: asArray<string>(value.argv, "argv").map((item) => str(item, "")),
+    running: Boolean(value.running),
+    exitCode: value.exitCode === undefined || value.exitCode === null ? null : num(value.exitCode, 0),
+    timedOut: Boolean(value.timedOut ?? value.timed_out),
+    cancelled: Boolean(value.cancelled),
+    seconds: num(value.seconds, 0),
+    survivors: asArray<number>(value.survivors, "survivors").map((item) => num(item, 0)),
+    stdoutTail: str(value.stdoutTail ?? value.stdout_tail, ""),
+  };
+}
+
 export const liveClient: LiveClient = {
   hostInfo,
   listMarket: async () => {
@@ -641,6 +687,20 @@ export const liveClient: LiveClient = {
   thesisAddComment,
   thesisResolveComment,
   thesisDiff,
+  listResearchRuns: async () => {
+    const raw = await invoke<unknown>("list_research_runs");
+    return asArray<unknown>(raw, "runs").map(normalizeResearchRun);
+  },
+  startResearchRun: async (request) => normalizeResearchRun(await invoke<unknown>("start_research_run", { request })),
+  loadResearchRun: async (runId) => normalizeResearchRun(await invoke<unknown>("load_research_run", { runId })),
+  resumeResearchRun: async (runId, decision) => normalizeResearchRun(await invoke<unknown>("resume_research_run", { runId, decision })),
+  cancelResearchRun: async (runId) => normalizeResearchRun(await invoke<unknown>("cancel_research_run", { runId })),
+  listResearchCommands: async () => {
+    const raw = await invoke<unknown>("list_research_commands");
+    return asArray<unknown>(raw, "commands").map(normalizeResearchCommand);
+  },
+  runResearchCommand: async (request) => normalizeResearchCommand(await invoke<unknown>("run_research_command", { request })),
+  cancelResearchCommand: async (runId) => normalizeResearchCommand(await invoke<unknown>("cancel_research_command", { runId })),
   projectPdf,
   listProjects,
   createProject,
