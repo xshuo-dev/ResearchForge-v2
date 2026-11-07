@@ -55,7 +55,7 @@ P2-11,P2,Skills MCP Extensions,Must,MCP tool schema/description 漂移检测再�
 P2-12,P2,Skills MCP Extensions,Must,Streamable HTTP MCP 和 OAuth（仅必要 scope）,P2-08,HTTP transport,安全授权、HTTPS 和过期重授权,TODO,P2,,,
 P2-13,P2,Skills MCP Extensions,Must,防 SSRF/localhost/cloud metadata/恶意重定向,P2-12,remote MCP security,私网目标被阻断或用户明确的安全例外,TODO,P2,,,
 P2-14,P2,Skills MCP Extensions,Must,MCP 密钥凭据安全存储和日志脱敏,P2-09,CredentialStore,敏感 token 不出现在 UI/git/log,PASS,P2,docs/execution/P2_MCP.md,7aed7a8,
-P2-15,P2,Skills MCP Extensions,Must,智能体配置：Prompt、模型、Skills、工具权限,"P2-06,P2-10",Agent Profile 完整版,多个 Profile 切换不串权限,TODO,P2,,,
+P2-15,P2,Skills MCP Extensions,Must,智能体配置：Prompt、模型、Skills、工具权限,"P2-06,P2-10",Agent Profile 完整版,多个 Profile 切换不串权限,PASS,P2,tests/integration/test_agent_config.py,404a153,
 P2-16,P2,Skills MCP Extensions,Must,精选市场 Registry 包元数据/作者/许可/签名,P2-04,extension catalog schema,无签名/许可信息不标可安装,TODO,P2,,,
 P2-17,P2,Skills MCP Extensions,Must,市场搜索、分类、Skill 详情、权限审查页面,P2-16,market UI,实际 registry 驱动，非硬编码安装状态,TODO,P2,,,
 P2-18,P2,Skills MCP Extensions,Must,审核版本安装、启用、更新、卸载、撤销全流程,"P2-16,P2-17",installer state machine,撤销后立即禁止新的调用,TODO,P2,,,

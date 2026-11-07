@@ -39,6 +39,7 @@ if __package__ in (None, ""):  # allow `python runtime/sidecar/server.py`
     from runtime.harness import artifacts, hostinfo, projectfs  # type: ignore
     from runtime.harness.agent_runner import AgentError, AgentRunner  # type: ignore
     from runtime.extensions.installer import InstallError as ExtensionInstallError, SkillInstaller  # type: ignore
+    from runtime.extensions.plugins import PluginPolicy, PluginPolicyError  # type: ignore
     from runtime.extensions.registry import ExtensionRegistry, RegistryError  # type: ignore
     from runtime.mcp.manager import McpConfigError, McpManager, ServerSpec  # type: ignore
     from runtime.mcp.protocol import McpError  # type: ignore
@@ -51,6 +52,7 @@ else:
     from ..harness import agent_config as config  # type: ignore
     from ..harness.agent_runner import AgentError, AgentRunner
     from ..extensions.installer import InstallError as ExtensionInstallError, SkillInstaller
+    from ..extensions.plugins import PluginPolicy, PluginPolicyError
     from ..extensions.registry import ExtensionRegistry, RegistryError
     from ..mcp.manager import McpConfigError, McpManager, ServerSpec
     from ..mcp.protocol import McpError
@@ -220,8 +222,17 @@ class Sidecar:
 
         if len(parts) == 4 and parts[1] == "extensions" and parts[3] == "state" and method == "POST":
             payload = self._json(body)
+            state = str(payload.get("state", ""))
+            record = self.store.get_extension(parts[2])
+            if record is None:
+                return HTTPStatus.NOT_FOUND, {"error": f"unknown extension: {parts[2]}"}
+            if record["kind"] == "plugin" and state == "enabled":
+                try:
+                    PluginPolicy.load(self.store).check_record(record)
+                except PluginPolicyError as error:
+                    return HTTPStatus.FORBIDDEN, {"error": str(error)}
             try:
-                return HTTPStatus.OK, {"extension": self.registry.set_state(parts[2], str(payload.get("state", "")))}
+                return HTTPStatus.OK, {"extension": self.registry.set_state(parts[2], state)}
             except RegistryError as error:
                 return HTTPStatus.BAD_REQUEST, {"error": str(error)}
 
@@ -320,6 +331,26 @@ class Sidecar:
                 return HTTPStatus.FORBIDDEN, {"error": str(error)}
             except McpError as error:
                 return HTTPStatus.BAD_GATEWAY, {"error": str(error)}
+
+        if parts[1:] == ["plugins", "policy"] and method == "GET":
+            return HTTPStatus.OK, PluginPolicy.load(self.store).describe()
+
+        if parts[1:] == ["plugins", "policy"] and method == "POST":
+            payload = self._json(body)
+            policy = PluginPolicy.load(self.store)
+            try:
+                policy.allow(str(payload.get("digest") or ""), str(payload.get("note") or ""))
+            except PluginPolicyError as error:
+                return HTTPStatus.BAD_REQUEST, {"error": str(error)}
+            return HTTPStatus.OK, policy.save(self.store)
+
+        if len(parts) == 4 and parts[1] == "plugins" and parts[2] == "policy" and method == "DELETE":
+            policy = PluginPolicy.load(self.store)
+            try:
+                removed = policy.revoke(parts[3])
+            except PluginPolicyError as error:
+                return HTTPStatus.BAD_REQUEST, {"error": str(error)}
+            return HTTPStatus.OK, {"revoked": removed, **policy.save(self.store)}
 
         if parts[1:] == ["projects"] and method == "GET":
             return HTTPStatus.OK, {"projects": self.store.list_projects()}
