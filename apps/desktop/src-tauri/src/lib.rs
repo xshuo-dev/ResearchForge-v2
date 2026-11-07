@@ -270,6 +270,69 @@ fn run_action(state: &tauri::State<'_, AppState>, run_id: &str, action: &str, bo
     via_sidecar(state, "POST", &path, body).unwrap_or_else(|| Err("local sidecar is not running".into()))
 }
 
+fn store_audit(state: &tauri::State<'_, AppState>, action: &str, detail: Value) {
+    let _ = state.store.audit(action, &detail);
+}
+
+fn missing_sidecar(state: &tauri::State<'_, AppState>) -> String {
+    state
+        .sidecar_error
+        .lock()
+        .ok()
+        .and_then(|guard| guard.clone())
+        .unwrap_or_else(|| "local sidecar is not running".to_string())
+}
+
+#[tauri::command]
+fn list_market(state: tauri::State<'_, AppState>) -> R<Value> {
+    match via_sidecar(&state, "GET", "/v1/market", None) {
+        Some(result) => result,
+        None => Err(missing_sidecar(&state)),
+    }
+}
+
+#[tauri::command]
+fn install_market(state: tauri::State<'_, AppState>, id: String, force: Option<bool>) -> R<Value> {
+    let body = json!({ "id": id, "force": force.unwrap_or(false) });
+    let result = match via_sidecar(&state, "POST", "/v1/market/install", Some(body)) {
+        Some(inner) => inner,
+        None => Err(missing_sidecar(&state)),
+    };
+    store_audit(&state, "market_install", json!({ "id": id }));
+    result
+}
+
+#[tauri::command]
+fn remove_market(state: tauri::State<'_, AppState>, id: String) -> R<Value> {
+    let path = format!("/v1/market/{}", urlencode(&id));
+    let result = match via_sidecar(&state, "DELETE", &path, None) {
+        Some(inner) => inner,
+        None => Err(missing_sidecar(&state)),
+    };
+    store_audit(&state, "market_remove", json!({ "id": id }));
+    result
+}
+
+#[tauri::command]
+fn set_extension_state(state: tauri::State<'_, AppState>, id: String, state_name: String) -> R<Value> {
+    let path = format!("/v1/extensions/{}/state", urlencode(&id));
+    let body = json!({ "state": state_name });
+    let result = match via_sidecar(&state, "POST", &path, Some(body)) {
+        Some(inner) => inner,
+        None => Err(missing_sidecar(&state)),
+    };
+    store_audit(&state, "extension_state", json!({ "id": id, "state": state_name }));
+    result
+}
+
+#[tauri::command]
+fn list_skills(state: tauri::State<'_, AppState>) -> R<Value> {
+    match via_sidecar(&state, "GET", "/v1/skills", None) {
+        Some(result) => result,
+        None => Err(missing_sidecar(&state)),
+    }
+}
+
 #[tauri::command]
 fn start_agent_run(
     state: tauri::State<'_, AppState>,
@@ -765,6 +828,11 @@ pub fn run() {
             approve_run,
             deny_run,
             cancel_run,
+            list_market,
+            install_market,
+            remove_market,
+            set_extension_state,
+            list_skills,
             list_approvals,
             decide_approval,
             load_agent_profile,

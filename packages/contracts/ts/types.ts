@@ -217,3 +217,40 @@ export interface AgentProfile {
   writeApproval?: "auto" | "always";
   writeApprovalMode?: "auto" | "always";
 }
+
+
+export interface MarketEntry {
+  id: string;
+  name: string;
+  version: string;
+  publisher: string;
+  licence: string;
+  digest: string;
+  archive: string;
+  description: string;
+  category: string;
+  permissions: string[];
+  available: boolean;
+  unavailableReason: string;
+  bytes: number;
+  installed: boolean;
+  installedState: string | null;
+  installedVersion: string | null;
+}
+
+export interface MarketCatalog {
+  verified: boolean;
+  signed: boolean;
+  error: string;
+  entries: MarketEntry[];
+}
+
+export interface SkillSummary {
+  id: string;
+  name: string;
+  version: string;
+  state: string;
+  licence: string;
+  publisher: string;
+  enabled: boolean;
+}

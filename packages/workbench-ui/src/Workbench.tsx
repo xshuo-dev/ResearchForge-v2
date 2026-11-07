@@ -12,6 +12,7 @@ import type {
 import type { LiveClient, WorkbenchClient } from "../../contracts/ts/index";
 import { stateLabel } from "./lib/format";
 import LivePanel from "./components/LivePanel";
+import MarketPanel from "./components/MarketPanel";
 import PreviewOverlay from "./components/PreviewOverlay";
 import RunView, { type TabKey } from "./components/RunView";
 import Sidebar from "./components/Sidebar";
@@ -53,6 +54,7 @@ export default function Workbench({ client: api, live }: WorkbenchProps) {
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<Toast | null>(null);
   const [liveOpen, setLiveOpen] = useState(false);
+  const [marketOpen, setMarketOpen] = useState(false);
 
   const run = useMemo(() => runs.find((item) => item.id === selected) ?? null, [runs, selected]);
 
@@ -252,6 +254,15 @@ export default function Workbench({ client: api, live }: WorkbenchProps) {
           >
             本地执行
           </button>
+          <button
+            type="button"
+            className="ghost-button"
+            onClick={() => setMarketOpen(true)}
+            disabled={!live}
+            title={live ? "查看已签名的扩展目录并安装技能" : "该宿主没有本地运行时"}
+          >
+            扩展中心
+          </button>
         </div>
 
         <RunView
@@ -281,7 +292,8 @@ export default function Workbench({ client: api, live }: WorkbenchProps) {
         </footer>
       </main>
 
-      {liveOpen && live && (
+      {marketOpen && live && <MarketPanel live={live} onClose={() => setMarketOpen(false)} />}
+        {liveOpen && live && (
         <LivePanel
           live={live}
           onClose={() => setLiveOpen(false)}

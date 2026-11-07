@@ -7,6 +7,9 @@
  * stays honest about where its data came from.
  */
 import type {
+  MarketCatalog,
+  MarketEntry,
+  SkillSummary,
   AgentProfile,
   Approval,
   ApprovalResult,
@@ -46,6 +49,12 @@ export interface WorkbenchClient {
  * implements it; a host without one must say so instead of faking a run.
  */
 export interface LiveClient {
+  listMarket(): Promise<MarketCatalog>;
+  installMarket(id: string, force?: boolean): Promise<{ entry: MarketEntry; receipt: Record<string, unknown> }>;
+  removeMarket(id: string): Promise<{ removed: boolean }>;
+  setExtensionState(id: string, state: "enabled" | "disabled"): Promise<{ extension: Record<string, unknown> }>;
+  listSkills(): Promise<{ skills: SkillSummary[] }>;
+
   hostInfo(): Promise<HostInfo>;
   listProjects(): Promise<ProjectInfo[]>;
   createProject(name: string): Promise<ProjectInfo>;

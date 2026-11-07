@@ -1821,3 +1821,18 @@ code,
   font-size: 11px;
   color: var(--muted);
 }
+
+
+.market-panel { max-width: 920px; width: min(920px, 92vw); }
+.market-list { display: grid; gap: 12px; padding: 4px 2px 12px; overflow: auto; max-height: 62vh; }
+.market-entry { border: 1px solid var(--line); border-radius: 10px; background: var(--panel); padding: 12px 14px; display: grid; gap: 8px; }
+.market-entry-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.market-entry-name { font-size: 14px; font-weight: 600; color: var(--text); }
+.market-entry-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+.market-entry-badges { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.market-entry-body { margin: 0; font-size: 12.5px; color: var(--muted); line-height: 1.6; }
+.market-entry-foot { display: flex; gap: 14px; align-items: center; font-size: 11px; color: var(--muted); flex-wrap: wrap; }
+.market-digest { font-family: var(--font-mono, ui-monospace, monospace); font-size: 11px; color: var(--accent); }
+.market-entry-actions { display: flex; gap: 8px; }
+.market-perms { opacity: 0.85; }
+.overlay-foot { padding: 10px 14px; border-top: 1px solid var(--line); font-size: 11px; color: var(--muted); }

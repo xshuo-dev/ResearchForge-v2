@@ -2,6 +2,8 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 
 import type {
+  MarketEntry,
+  SkillSummary,
   AgentProfile,
   Approval,
   ApprovalResult,
@@ -89,6 +91,7 @@ const asArray = <T,>(value: unknown, key: string): T[] => {
 
 const str = (value: unknown, fallback = ""): string => (typeof value === "string" ? value : fallback);
 const num = (value: unknown, fallback = 0): number => (typeof value === "number" ? value : fallback);
+const bool = (value: unknown, fallback = false): boolean => (typeof value === "boolean" ? value : fallback);
 
 export function normalizeProject(row: unknown): ProjectInfo {
   const r = (row ?? {}) as Raw;
@@ -316,6 +319,28 @@ function normalizeProfile(raw: Raw): AgentProfile {
 
 export const liveClient: LiveClient = {
   hostInfo,
+  listMarket: async () => {
+    const raw = await invoke<Raw>("list_market");
+    return {
+      verified: bool(raw.verified),
+      signed: bool(raw.signed),
+      error: str(raw.error, ""),
+      entries: asArray<Raw>(raw.entries, "entries").map(normalizeMarket),
+    };
+  },
+  installMarket: async (id: string, force?: boolean) => {
+    const raw = await invoke<Raw>("install_market", { id, force: force ?? false });
+    return { entry: normalizeMarket(raw.entry as Raw), receipt: (raw.receipt as Record<string, unknown>) ?? {} };
+  },
+  removeMarket: async (id: string) => ({ removed: bool((await invoke<Raw>("remove_market", { id })).removed) }),
+  setExtensionState: async (id: string, state: "enabled" | "disabled") => {
+    const raw = await invoke<Raw>("set_extension_state", { id, stateName: state });
+    return { extension: (raw.extension as Record<string, unknown>) ?? {} };
+  },
+  listSkills: async () => {
+    const raw = await invoke<Raw>("list_skills");
+    return { skills: asArray<Raw>(raw.skills, "skills").map(normalizeSkill) };
+  },
   listProjects,
   createProject,
   listTasks: listLiveTasks,
@@ -338,3 +363,37 @@ export const liveClient: LiveClient = {
   deleteProjectFile,
   errorMessage,
 };
+
+function normalizeMarket(raw: Record<string, unknown>): MarketEntry {
+  return {
+    id: str(raw.id),
+    name: str(raw.name),
+    version: str(raw.version),
+    publisher: str(raw.publisher),
+    licence: str(raw.licence),
+    digest: str(raw.digest),
+    archive: str(raw.archive),
+    description: str(raw.description, ""),
+    category: str(raw.category, "research"),
+    permissions: asArray<unknown>(raw.permissions, "permissions").map((item) => str(item)),
+    available: bool(raw.available),
+    unavailableReason: str(raw.unavailableReason, ""),
+    bytes: num(raw.bytes),
+    installed: bool(raw.installed),
+    installedState: raw.installedState == null ? null : str(raw.installedState),
+    installedVersion: raw.installedVersion == null ? null : str(raw.installedVersion),
+  };
+}
+
+function normalizeSkill(raw: unknown): SkillSummary {
+  const item = (raw ?? {}) as Record<string, unknown>;
+  return {
+    id: str(item.id ?? item.extension_id),
+    name: str(item.name),
+    version: str(item.version),
+    state: str(item.state),
+    licence: str(item.licence, "unknown"),
+    publisher: str(item.publisher, "unknown"),
+    enabled: bool(item.enabled ?? item.state === "enabled"),
+  };
+}

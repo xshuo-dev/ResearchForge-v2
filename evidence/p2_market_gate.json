@@ -1,0 +1,53 @@
+{
+  "ok": true,
+  "steps": {
+    "catalog": [
+      {
+        "name": "Literature Review",
+        "sub": "skill.literature-review · v1.0.0 · ResearchForge · Apache-2.0",
+        "digest": "6278fbff1af686b6…",
+        "buttons": [
+          "安装"
+        ],
+        "badges": [
+          "未安装",
+          "2.8 KB"
+        ]
+      }
+    ],
+    "install_notice": "已安装 Literature Review 1.0.0",
+    "state_after_enable": [
+      [
+        "enabled",
+        "2.8 KB"
+      ]
+    ],
+    "panel_rows_after": 1,
+    "db_extensions": [
+      {
+        "id": "skill.literature-review",
+        "state": "enabled",
+        "version": "1.0.0",
+        "publisher": "ResearchForge",
+        "licence": "Apache-2.0"
+      }
+    ]
+  },
+  "shots": {
+    "catalog": {
+      "path": "E:\\ResearchForge\\evidence\\screenshots\\p2-market-01-catalog.png",
+      "bytes": 94317,
+      "sha16": "11f5168067c4a796"
+    },
+    "installed": {
+      "path": "E:\\ResearchForge\\evidence\\screenshots\\p2-market-02-installed.png",
+      "bytes": 97900,
+      "sha16": "40c24b79486b82a6"
+    },
+    "enabled": {
+      "path": "E:\\ResearchForge\\evidence\\screenshots\\p2-market-03-enabled.png",
+      "bytes": 96362,
+      "sha16": "4dc5e619d4af811b"
+    }
+  }
+}
