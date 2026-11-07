@@ -76,3 +76,4 @@ process, no file written after the terminal event. Two product defects surfaced 
 that run and were fixed (stderr backpressure, parent-first orphan). Evidence:
 `evidence/p1_deadline_probe.json`, `docs/execution/P1-13-real-model-deadline.md`.
 P1 board: **19 / 19 PASS**.
+| P3 thesis studio | PASS (2026-11-07) — 21/21, gate `e6221854c5c2b664`, docx 37 300 B |

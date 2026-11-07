@@ -40,3 +40,6 @@ apps/desktop/dist/
 apps/web/dist/
 apps/web/src/sample.json
 tmp*/
+
+# stray thesis probe output
+x.bib

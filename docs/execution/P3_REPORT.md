@@ -9,7 +9,7 @@ Stage: **P3 (论文工作室 / 文献 / 学校模板)** · Date: 2026-11-07 · R
 | Start of stage | `ae2f78f` (P2 gate closed) |
 | Thesis core (model, pdf, literature, bibliography, evidence) | `a41c9be` |
 | Docx / numbering / review + service + sidecar routes | `6e0d27f` |
-| Desktop wiring (contracts, IPC, thesis studio, pdf viewer) | *(this commit)* |
+| Desktop wiring (contracts, IPC, thesis studio, pdf viewer) | `2da7827` |
 
 ## 2. Completed tasks
 
