@@ -25,7 +25,11 @@
     "typescript": "^5.6.3"
   },
   "dependencies": {
+    "@tiptap/pm": "^2.11.5",
+    "@tiptap/react": "^2.11.5",
+    "@tiptap/starter-kit": "^2.11.5",
     "diff": "^5.2.0",
-    "monaco-editor": "^0.52.2"
+    "monaco-editor": "^0.52.2",
+    "pdfjs-dist": "^4.10.38"
   }
 }

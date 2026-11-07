@@ -1,0 +1,49 @@
+{
+  "ok": true,
+  "steps": {
+    "opened": true,
+    "chapters": 10,
+    "saved": "已保存 摘要（版本 1）",
+    "works": [
+      {
+        "title": "Is Attention All You Need?",
+        "pill": "unverified",
+        "prov": "crossref · 1390ms"
+      },
+      {
+        "title": "Attention Is All You Need: An Analysis Of The Valuation Of Artificial Intelligence Tokens",
+        "pill": "unverified",
+        "prov": "crossref · 1390ms"
+      },
+      {
+        "title": "Attention is All You Need... Unless You Are a CISO: The Inherent Incompatibility Between Transformer Architectures and Zero-Trust Environments",
+        "pill": "unverified",
+        "prov": "crossref · 1390ms"
+      }
+    ],
+    "claim": "unsupported",
+    "problems": [
+      "figure9：no figure carries this number跳到 ch_abstract",
+      "未发现需要标记的问题"
+    ],
+    "export": {
+      "head": "docx · 36.4 KB · 原生 docx",
+      "path": "E:\\ResearchForge\\.tools\\p3-gate-projects\\论文门禁项目-9120fb\\thesis\\thesis.docx",
+      "sha": "sha256 2efc179f12fbd37a10765903ec884b97be3bc420a1f01fd9736057966ae312db"
+    }
+  },
+  "shots": {},
+  "app_pid": 4980,
+  "db": {
+    "thesis_projects": 1,
+    "thesis_chapters": 10,
+    "thesis_documents": 6,
+    "projects": 1,
+    "chapter_title": [
+      "摘要"
+    ]
+  },
+  "export_on_disk": true,
+  "export_sha16": "2efc179f12fbd37a",
+  "export_bytes": 37300
+}

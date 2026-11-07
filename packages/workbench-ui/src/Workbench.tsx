@@ -13,6 +13,7 @@ import type { LiveClient, WorkbenchClient } from "../../contracts/ts/index";
 import { stateLabel } from "./lib/format";
 import LivePanel from "./components/LivePanel";
 import MarketPanel from "./components/MarketPanel";
+import { ThesisPanel } from "./components/ThesisPanel";
 import PreviewOverlay from "./components/PreviewOverlay";
 import RunView, { type TabKey } from "./components/RunView";
 import Sidebar from "./components/Sidebar";
@@ -55,6 +56,8 @@ export default function Workbench({ client: api, live }: WorkbenchProps) {
   const [toast, setToast] = useState<Toast | null>(null);
   const [liveOpen, setLiveOpen] = useState(false);
   const [marketOpen, setMarketOpen] = useState(false);
+  const [thesisOpen, setThesisOpen] = useState(false);
+  const [selectedProjectId, setSelectedProjectId] = useState<string>("");
 
   const run = useMemo(() => runs.find((item) => item.id === selected) ?? null, [runs, selected]);
 
@@ -257,6 +260,21 @@ export default function Workbench({ client: api, live }: WorkbenchProps) {
           <button
             type="button"
             className="ghost-button"
+            onClick={() => setThesisOpen(true)}
+            disabled={!live || !selectedProjectId}
+            title={
+              !live
+                ? "该宿主没有本地运行时"
+                : selectedProjectId
+                  ? "打开论文工作室（章节、文献、证据、Word 导出）"
+                  : "请先在本地执行面板里选择一个项目"
+            }
+          >
+            论文工作室
+          </button>
+          <button
+            type="button"
+            className="ghost-button"
             onClick={() => setMarketOpen(true)}
             disabled={!live}
             title={live ? "查看已签名的扩展目录并安装技能" : "该宿主没有本地运行时"}
@@ -293,11 +311,15 @@ export default function Workbench({ client: api, live }: WorkbenchProps) {
       </main>
 
       {marketOpen && live && <MarketPanel live={live} onClose={() => setMarketOpen(false)} />}
+      {thesisOpen && live && selectedProjectId && (
+        <ThesisPanel live={live} projectId={selectedProjectId} onClose={() => setThesisOpen(false)} />
+      )}
         {liveOpen && live && (
         <LivePanel
           live={live}
           onClose={() => setLiveOpen(false)}
           onOpenFile={(projectId, rel) => void openProjectFile(projectId, rel)}
+          onProjectChange={setSelectedProjectId}
         />
       )}
 

@@ -333,6 +333,278 @@ fn list_skills(state: tauri::State<'_, AppState>) -> R<Value> {
     }
 }
 
+// --- thesis studio (P3) -------------------------------------------------------------------
+
+fn thesis_call(
+    state: &tauri::State<'_, AppState>,
+    method: &str,
+    path: &str,
+    body: Option<Value>,
+    audit: &str,
+    detail: Value,
+) -> R<Value> {
+    let result = match via_sidecar(state, method, path, body) {
+        Some(inner) => inner,
+        None => Err(missing_sidecar(state)),
+    };
+    store_audit(state, audit, detail);
+    result
+}
+
+#[tauri::command]
+fn thesis_create(
+    state: tauri::State<'_, AppState>,
+    project_id: String,
+    title: String,
+    degree: String,
+    discipline: String,
+) -> R<Value> {
+    let body = json!({
+        "projectId": project_id,
+        "title": title,
+        "degree": degree,
+        "discipline": discipline,
+    });
+    thesis_call(&state, "POST", "/v1/thesis", Some(body), "thesis_create", json!({"projectId": project_id}))
+}
+
+#[tauri::command]
+fn thesis_load(state: tauri::State<'_, AppState>, project_id: String) -> R<Value> {
+    let path = format!("/v1/thesis/{}", urlencode(&project_id));
+    thesis_call(&state, "GET", &path, None, "thesis_load", json!({"projectId": project_id}))
+}
+
+#[tauri::command]
+fn thesis_save_chapter(
+    state: tauri::State<'_, AppState>,
+    project_id: String,
+    chapter_id: String,
+    body: String,
+) -> R<Value> {
+    let path = format!("/v1/thesis/{}/chapter", urlencode(&project_id));
+    let payload = json!({ "chapterId": chapter_id, "body": body });
+    thesis_call(
+        &state,
+        "PUT",
+        &path,
+        Some(payload),
+        "thesis_save_chapter",
+        json!({"projectId": project_id, "chapterId": chapter_id}),
+    )
+}
+
+#[tauri::command]
+fn thesis_set_template(state: tauri::State<'_, AppState>, project_id: String, path: String) -> R<Value> {
+    let route = format!("/v1/thesis/{}/template", urlencode(&project_id));
+    let payload = json!({ "path": path });
+    thesis_call(
+        &state,
+        "POST",
+        &route,
+        Some(payload),
+        "thesis_set_template",
+        json!({"projectId": project_id}),
+    )
+}
+
+#[tauri::command]
+fn thesis_export(state: tauri::State<'_, AppState>, project_id: String, stem: String) -> R<Value> {
+    let route = format!("/v1/thesis/{}/export", urlencode(&project_id));
+    let payload = json!({ "stem": stem });
+    thesis_call(
+        &state,
+        "POST",
+        &route,
+        Some(payload),
+        "thesis_export",
+        json!({"projectId": project_id, "stem": stem}),
+    )
+}
+
+#[tauri::command]
+fn thesis_search(
+    state: tauri::State<'_, AppState>,
+    project_id: String,
+    query: String,
+    provider: String,
+) -> R<Value> {
+    let route = format!("/v1/thesis/{}/search", urlencode(&project_id));
+    let payload = json!({ "query": query, "provider": provider });
+    thesis_call(
+        &state,
+        "POST",
+        &route,
+        Some(payload),
+        "thesis_search",
+        json!({"projectId": project_id, "provider": provider}),
+    )
+}
+
+#[tauri::command]
+fn thesis_verify(
+    state: tauri::State<'_, AppState>,
+    project_id: String,
+    works: Value,
+    provider: String,
+) -> R<Value> {
+    let route = format!("/v1/thesis/{}/verify", urlencode(&project_id));
+    let payload = json!({ "works": works, "provider": provider });
+    thesis_call(
+        &state,
+        "POST",
+        &route,
+        Some(payload),
+        "thesis_verify",
+        json!({"projectId": project_id}),
+    )
+}
+
+#[tauri::command]
+fn thesis_import_records(
+    state: tauri::State<'_, AppState>,
+    project_id: String,
+    text: String,
+    format: String,
+) -> R<Value> {
+    let route = format!("/v1/thesis/{}/records", urlencode(&project_id));
+    let payload = json!({ "text": text, "format": format });
+    thesis_call(
+        &state,
+        "POST",
+        &route,
+        Some(payload),
+        "thesis_import_records",
+        json!({"projectId": project_id, "format": format}),
+    )
+}
+
+#[tauri::command]
+fn thesis_export_records(state: tauri::State<'_, AppState>, project_id: String, format: String) -> R<Value> {
+    let route = format!("/v1/thesis/{}/records?format={}", urlencode(&project_id), urlencode(&format));
+    thesis_call(
+        &state,
+        "GET",
+        &route,
+        None,
+        "thesis_export_records",
+        json!({"projectId": project_id, "format": format}),
+    )
+}
+
+#[tauri::command]
+fn thesis_claims(state: tauri::State<'_, AppState>, project_id: String) -> R<Value> {
+    let route = format!("/v1/thesis/{}/claims", urlencode(&project_id));
+    thesis_call(&state, "GET", &route, None, "thesis_claims", json!({"projectId": project_id}))
+}
+
+#[tauri::command]
+fn thesis_add_claim(
+    state: tauri::State<'_, AppState>,
+    project_id: String,
+    text: String,
+    sources: Value,
+    simulated: bool,
+    experiment: String,
+    notes: String,
+) -> R<Value> {
+    let route = format!("/v1/thesis/{}/claims", urlencode(&project_id));
+    let payload = json!({
+        "text": text,
+        "sources": sources,
+        "simulated": simulated,
+        "experiment": experiment,
+        "notes": notes,
+    });
+    thesis_call(
+        &state,
+        "POST",
+        &route,
+        Some(payload),
+        "thesis_add_claim",
+        json!({"projectId": project_id}),
+    )
+}
+
+#[tauri::command]
+fn thesis_comments(state: tauri::State<'_, AppState>, project_id: String) -> R<Value> {
+    let route = format!("/v1/thesis/{}/comments", urlencode(&project_id));
+    thesis_call(&state, "GET", &route, None, "thesis_comments", json!({"projectId": project_id}))
+}
+
+#[tauri::command]
+fn thesis_add_comment(
+    state: tauri::State<'_, AppState>,
+    project_id: String,
+    chapter: String,
+    anchor: String,
+    body: String,
+    author: String,
+) -> R<Value> {
+    let route = format!("/v1/thesis/{}/comments", urlencode(&project_id));
+    let payload = json!({
+        "chapter": chapter,
+        "anchor": anchor,
+        "body": body,
+        "author": author,
+    });
+    thesis_call(
+        &state,
+        "POST",
+        &route,
+        Some(payload),
+        "thesis_add_comment",
+        json!({"projectId": project_id, "chapter": chapter}),
+    )
+}
+
+#[tauri::command]
+fn thesis_resolve_comment(
+    state: tauri::State<'_, AppState>,
+    project_id: String,
+    comment_id: String,
+    state_name: String,
+) -> R<Value> {
+    let route = format!(
+        "/v1/thesis/{}/comments/{}/resolve",
+        urlencode(&project_id),
+        urlencode(&comment_id)
+    );
+    let payload = json!({ "state": state_name });
+    thesis_call(
+        &state,
+        "POST",
+        &route,
+        Some(payload),
+        "thesis_resolve_comment",
+        json!({"projectId": project_id, "commentId": comment_id}),
+    )
+}
+
+#[tauri::command]
+fn thesis_diff(
+    state: tauri::State<'_, AppState>,
+    project_id: String,
+    chapter_id: String,
+    body: String,
+) -> R<Value> {
+    let route = format!("/v1/thesis/{}/diff", urlencode(&project_id));
+    let payload = json!({ "chapterId": chapter_id, "body": body });
+    thesis_call(
+        &state,
+        "POST",
+        &route,
+        Some(payload),
+        "thesis_diff",
+        json!({"projectId": project_id, "chapterId": chapter_id}),
+    )
+}
+
+#[tauri::command]
+fn project_pdf(state: tauri::State<'_, AppState>, project_id: String, rel: String) -> R<Value> {
+    let route = format!("/v1/projects/{}/pdf?rel={}", urlencode(&project_id), urlencode(&rel));
+    thesis_call(&state, "GET", &route, None, "project_pdf", json!({"projectId": project_id, "rel": rel}))
+}
+
 #[tauri::command]
 fn start_agent_run(
     state: tauri::State<'_, AppState>,
@@ -833,6 +1105,22 @@ pub fn run() {
             remove_market,
             set_extension_state,
             list_skills,
+            thesis_create,
+            thesis_load,
+            thesis_save_chapter,
+            thesis_set_template,
+            thesis_export,
+            thesis_search,
+            thesis_verify,
+            thesis_import_records,
+            thesis_export_records,
+            thesis_claims,
+            thesis_add_claim,
+            thesis_comments,
+            thesis_add_comment,
+            thesis_resolve_comment,
+            thesis_diff,
+            project_pdf,
             list_approvals,
             decide_approval,
             load_agent_profile,

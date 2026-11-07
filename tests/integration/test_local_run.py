@@ -215,4 +215,7 @@ def test_timeout_stops_the_process(harness):
     assert state == "failed"
     events = store.events_page(task_id, limit=200)
     assert any(e["type"] == "task.failed" and e["payload"].get("classification") == "timeout" for e in events)
-    assert runner.is_live(started["runId"]) is False
+    # the task row turns terminal inside the worker thread; the live registry is cleaned right
+    # after, so poll instead of asserting on the same instant (this is a scheduling race, not a leak)
+    gone = _wait_for(lambda: not runner.is_live(started["runId"]), timeout=10)
+    assert gone is True

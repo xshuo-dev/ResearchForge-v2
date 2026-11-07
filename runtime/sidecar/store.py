@@ -25,7 +25,7 @@ from typing import Any, Iterable
 
 SCHEMA = "rf.task.event.v1"
 
-SCHEMA_VERSION = 4
+SCHEMA_VERSION = 5
 
 
 def _now() -> str:
@@ -153,6 +153,46 @@ MIGRATIONS: dict[int, dict[str, list[str]]] = {
             "ALTER TABLE runs DROP COLUMN stdout",
             "ALTER TABLE runs DROP COLUMN duration_ms",
             "ALTER TABLE runs DROP COLUMN timeout_seconds",
+        ],
+    },
+    5: {
+        "up": [
+            """CREATE TABLE IF NOT EXISTS thesis_projects (
+                   project_id TEXT PRIMARY KEY,
+                   title TEXT NOT NULL,
+                   degree TEXT NOT NULL,
+                   discipline TEXT NOT NULL DEFAULT '',
+                   school TEXT NOT NULL DEFAULT '',
+                   language TEXT NOT NULL DEFAULT 'zh',
+                   template TEXT NOT NULL DEFAULT '{}',
+                   created_at TEXT NOT NULL,
+                   updated_at TEXT NOT NULL
+               )""",
+            """CREATE TABLE IF NOT EXISTS thesis_chapters (
+                   project_id TEXT NOT NULL,
+                   chapter_id TEXT NOT NULL,
+                   title TEXT NOT NULL,
+                   body TEXT NOT NULL DEFAULT '',
+                   order_index INTEGER NOT NULL DEFAULT 0,
+                   version INTEGER NOT NULL DEFAULT 0,
+                   updated_at TEXT NOT NULL,
+                   PRIMARY KEY (project_id, chapter_id)
+               )""",
+            """CREATE TABLE IF NOT EXISTS thesis_documents (
+                   project_id TEXT NOT NULL,
+                   kind TEXT NOT NULL,
+                   doc_id TEXT NOT NULL,
+                   body TEXT NOT NULL DEFAULT '{}',
+                   created_at TEXT NOT NULL,
+                   updated_at TEXT NOT NULL,
+                   PRIMARY KEY (project_id, kind, doc_id)
+               )""",
+            "CREATE INDEX IF NOT EXISTS idx_thesis_documents_kind ON thesis_documents(project_id, kind)",
+        ],
+        "down": [
+            "DROP TABLE IF EXISTS thesis_documents",
+            "DROP TABLE IF EXISTS thesis_chapters",
+            "DROP TABLE IF EXISTS thesis_projects",
         ],
     },
     4: {
@@ -814,6 +854,151 @@ class Store:
 
     def delete_extension(self, extension_id: str) -> bool:
         cursor = self.conn.execute("DELETE FROM extensions WHERE extension_id = ?", (extension_id,))
+        self.conn.commit()
+        return cursor.rowcount > 0
+
+
+    # ------------------------------------------------------------ thesis workspace
+    def save_thesis_project(self, record: dict[str, Any]) -> dict[str, Any]:
+        now = _now()
+        project_id = str(record["project_id"])
+        existing = self.get_thesis_project(project_id)
+        template = json.dumps(record.get("template") or {}, sort_keys=True, ensure_ascii=False)
+        if existing is None:
+            self.conn.execute(
+                "INSERT INTO thesis_projects (project_id, title, degree, discipline, school, language,"
+                " template, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?)",
+                (
+                    project_id,
+                    str(record.get("title") or ""),
+                    str(record.get("degree") or "undergraduate"),
+                    str(record.get("discipline") or ""),
+                    str(record.get("school") or ""),
+                    str(record.get("language") or "zh"),
+                    template,
+                    now,
+                    now,
+                ),
+            )
+        else:
+            self.conn.execute(
+                "UPDATE thesis_projects SET title=?, degree=?, discipline=?, school=?, language=?,"
+                " template=?, updated_at=? WHERE project_id=?",
+                (
+                    str(record.get("title") or ""),
+                    str(record.get("degree") or "undergraduate"),
+                    str(record.get("discipline") or ""),
+                    str(record.get("school") or ""),
+                    str(record.get("language") or "zh"),
+                    template,
+                    now,
+                    project_id,
+                ),
+            )
+        self.conn.commit()
+        saved = self.get_thesis_project(project_id)
+        assert saved is not None
+        return saved
+
+    def get_thesis_project(self, project_id: str) -> dict[str, Any] | None:
+        row = self.conn.execute(
+            "SELECT project_id, title, degree, discipline, school, language, template, created_at, updated_at"
+            " FROM thesis_projects WHERE project_id=?",
+            (project_id,),
+        ).fetchone()
+        if row is None:
+            return None
+        item = dict(row)
+        try:
+            item["template"] = json.loads(item.get("template") or "{}")
+        except json.JSONDecodeError:
+            item["template"] = {}
+        return item
+
+    def list_thesis_projects(self) -> list[dict[str, Any]]:
+        rows = self.conn.execute(
+            "SELECT project_id, title, degree, school, updated_at FROM thesis_projects ORDER BY updated_at DESC"
+        ).fetchall()
+        return [dict(row) for row in rows]
+
+    def save_thesis_chapter(
+        self, project_id: str, chapter: dict[str, Any]
+    ) -> dict[str, Any]:
+        now = _now()
+        self.conn.execute(
+            "INSERT INTO thesis_chapters (project_id, chapter_id, title, body, order_index, version, updated_at)"
+            " VALUES (?,?,?,?,?,?,?) ON CONFLICT(project_id, chapter_id) DO UPDATE SET"
+            " title=excluded.title, body=excluded.body, order_index=excluded.order_index,"
+            " version=excluded.version, updated_at=excluded.updated_at",
+            (
+                project_id,
+                str(chapter["chapter_id"]),
+                str(chapter.get("title") or ""),
+                str(chapter.get("body") or ""),
+                int(chapter.get("order_index") or 0),
+                int(chapter.get("version") or 0),
+                now,
+            ),
+        )
+        self.conn.commit()
+        return self.get_thesis_chapter(project_id, str(chapter["chapter_id"])) or {}
+
+    def get_thesis_chapter(self, project_id: str, chapter_id: str) -> dict[str, Any] | None:
+        row = self.conn.execute(
+            "SELECT project_id, chapter_id, title, body, order_index, version, updated_at"
+            " FROM thesis_chapters WHERE project_id=? AND chapter_id=?",
+            (project_id, chapter_id),
+        ).fetchone()
+        return dict(row) if row else None
+
+    def list_thesis_chapters(self, project_id: str) -> list[dict[str, Any]]:
+        rows = self.conn.execute(
+            "SELECT project_id, chapter_id, title, body, order_index, version, updated_at"
+            " FROM thesis_chapters WHERE project_id=? ORDER BY order_index, chapter_id",
+            (project_id,),
+        ).fetchall()
+        return [dict(row) for row in rows]
+
+    def save_thesis_document(self, project_id: str, kind: str, doc_id: str, body: Any) -> dict[str, Any]:
+        now = _now()
+        payload = json.dumps(body, sort_keys=True, ensure_ascii=False)
+        self.conn.execute(
+            "INSERT INTO thesis_documents (project_id, kind, doc_id, body, created_at, updated_at)"
+            " VALUES (?,?,?,?,?,?) ON CONFLICT(project_id, kind, doc_id) DO UPDATE SET"
+            " body=excluded.body, updated_at=excluded.updated_at",
+            (project_id, kind, doc_id, payload, now, now),
+        )
+        self.conn.commit()
+        return {"projectId": project_id, "kind": kind, "docId": doc_id, "body": body, "updatedAt": now}
+
+    def list_thesis_documents(self, project_id: str, kind: str | None = None) -> list[dict[str, Any]]:
+        if kind is None:
+            rows = self.conn.execute(
+                "SELECT project_id, kind, doc_id, body, updated_at FROM thesis_documents"
+                " WHERE project_id=? ORDER BY updated_at",
+                (project_id,),
+            ).fetchall()
+        else:
+            rows = self.conn.execute(
+                "SELECT project_id, kind, doc_id, body, updated_at FROM thesis_documents"
+                " WHERE project_id=? AND kind=? ORDER BY updated_at",
+                (project_id, kind),
+            ).fetchall()
+        items = []
+        for row in rows:
+            item = dict(row)
+            try:
+                item["body"] = json.loads(item.get("body") or "{}")
+            except json.JSONDecodeError:
+                item["body"] = {}
+            items.append(item)
+        return items
+
+    def delete_thesis_document(self, project_id: str, kind: str, doc_id: str) -> bool:
+        cursor = self.conn.execute(
+            "DELETE FROM thesis_documents WHERE project_id=? AND kind=? AND doc_id=?",
+            (project_id, kind, doc_id),
+        )
         self.conn.commit()
         return cursor.rowcount > 0
 

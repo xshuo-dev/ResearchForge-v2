@@ -24,6 +24,8 @@ export interface LivePanelProps {
   onClose: () => void;
   /** Open a file that lives inside the selected project directory. */
   onOpenFile?: (projectId: string, rel: string) => void;
+  /** Tells the workbench which project the operator is looking at. */
+  onProjectChange?: (projectId: string) => void;
 }
 
 const TERMINAL = new Set(["task.completed", "task.failed", "task.cancelled", "task.cancellation_failed"]);
@@ -89,7 +91,7 @@ export function splitCommand(command: string): string[] {
   return argv;
 }
 
-export default function LivePanel({ live, onClose, onOpenFile }: LivePanelProps) {
+export default function LivePanel({ live, onClose, onOpenFile, onProjectChange }: LivePanelProps) {
   const [host, setHost] = useState<HostInfo | null>(null);
   const [projects, setProjects] = useState<ProjectInfo[]>([]);
   const [tasks, setTasks] = useState<LiveTaskInfo[]>([]);
@@ -132,6 +134,11 @@ export default function LivePanel({ live, onClose, onOpenFile }: LivePanelProps)
       setError(live.errorMessage(err));
     }
   }, [live]);
+
+  // the workbench needs to know which project the operator is looking at (thesis studio, market)
+  useEffect(() => {
+    onProjectChange?.(projectId);
+  }, [projectId, onProjectChange]);
 
   useEffect(() => {
     void refresh();

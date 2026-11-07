@@ -7,6 +7,7 @@
  * stays honest about where its data came from.
  */
 import type {
+  IntegrityFlag,
   MarketCatalog,
   MarketEntry,
   SkillSummary,
@@ -19,6 +20,8 @@ import type {
   History,
   HostInfo,
   LiveTaskInfo,
+  NumberingReport,
+  PdfPageView,
   Preview,
   ProjectFile,
   ProjectInfo,
@@ -28,6 +31,14 @@ import type {
   StartRunRequest,
   StartRunResult,
   StopResult,
+  ThesisClaim,
+  ThesisClaimSource,
+  ThesisComment,
+  ThesisDiffHunk,
+  ThesisExportResult,
+  ThesisTemplate,
+  ThesisWork,
+  ThesisWorkspace,
 } from "./types";
 
 export interface WorkbenchClient {
@@ -81,6 +92,23 @@ export interface LiveClient {
   writeProjectFile(projectId: string, rel: string, text: string): Promise<FileMutation>;
   renameProjectFile(projectId: string, rel: string, to: string): Promise<FileMutation>;
   deleteProjectFile(projectId: string, rel: string): Promise<FileMutation>;
+  /* --- Thesis studio (P3) ------------------------------------------------------------- */
+  createThesis(request: { projectId: string; title: string; degree: string; discipline?: string }): Promise<ThesisWorkspace>;
+  loadThesis(projectId: string): Promise<ThesisWorkspace>;
+  saveThesisChapter(projectId: string, chapterId: string, body: string): Promise<{ chapterId: string; version: number; numbering: NumberingReport; integrity: { flags: IntegrityFlag[]; stats: Record<string, number> } }>;
+  thesisSetTemplate(projectId: string, path: string): Promise<ThesisTemplate>;
+  thesisExport(projectId: string, request?: { stem?: string }): Promise<ThesisExportResult>;
+  thesisSearch(projectId: string, query: string, provider: string): Promise<{ provider: string; works: ThesisWork[]; dedup: Record<string, number>; provenance: Record<string, unknown> }>;
+  thesisVerify(projectId: string, works: ThesisWork[], provider: string): Promise<{ provider: string; works: ThesisWork[] }>;
+  thesisImportRecords(projectId: string, text: string, format: string): Promise<{ imported: number; records: Record<string, unknown>[] }>;
+  thesisExportRecords(projectId: string, format: string): Promise<{ format: string; text: string; records: number }>;
+  thesisClaims(projectId: string): Promise<ThesisClaim[]>;
+  thesisAddClaim(projectId: string, claim: { text: string; sources?: ThesisClaimSource[]; simulated?: boolean; experiment?: string; notes?: string }): Promise<ThesisClaim>;
+  thesisComments(projectId: string): Promise<ThesisComment[]>;
+  thesisAddComment(projectId: string, comment: { chapter: string; anchor: string; body: string; author?: string }): Promise<ThesisComment>;
+  thesisResolveComment(projectId: string, commentId: string, state: "addressed" | "dismissed"): Promise<ThesisComment>;
+  thesisDiff(projectId: string, chapterId: string, body: string): Promise<{ hunks: ThesisDiffHunk[] }>;
+  projectPdf(projectId: string, rel: string): Promise<PdfPageView>;
   errorMessage(error: unknown): string;
 }
 

@@ -42,6 +42,8 @@ if __package__ in (None, ""):  # allow `python runtime/sidecar/server.py`
     from runtime.extensions.installer import InstallError as ExtensionInstallError, SkillInstaller  # type: ignore
     from runtime.extensions.plugins import PluginPolicy, PluginPolicyError  # type: ignore
     from runtime.extensions.registry import ExtensionRegistry, RegistryError  # type: ignore
+    from runtime.thesis.pdf import PdfError, parse_pdf  # type: ignore
+    from runtime.thesis.service import ThesisService, ThesisServiceError  # type: ignore
     from runtime.mcp.manager import McpConfigError, McpManager, ServerSpec  # type: ignore
     from runtime.mcp.protocol import McpError  # type: ignore
     from runtime.security.secrets import SecretStore  # type: ignore
@@ -55,6 +57,8 @@ else:
     from ..extensions.installer import InstallError as ExtensionInstallError, SkillInstaller
     from ..extensions.plugins import PluginPolicy, PluginPolicyError
     from ..extensions.registry import ExtensionRegistry, RegistryError
+    from ..thesis.pdf import PdfError, parse_pdf
+    from ..thesis.service import ThesisService, ThesisServiceError
     from ..mcp.manager import McpConfigError, McpManager, ServerSpec
     from ..mcp.protocol import McpError
     from ..security.secrets import SecretStore
@@ -76,6 +80,7 @@ class Sidecar:
             installer=SkillInstaller(Path(store.dir) / "skills", Path(store.dir) / "staging"),
         )
         self.secrets = SecretStore(store)
+        self.thesis = ThesisService(store)
         self.mcp = McpManager(store=store, state_dir=Path(store.dir), secrets=self.secrets)
 
     def _market_key(self) -> str:
@@ -255,12 +260,110 @@ class Sidecar:
         saved = config.save_profile(self.store, payload)
         return {"profile": saved}
 
+    def _thesis(
+        self, method: str, parts: list[str], query: dict[str, list[str]], body: bytes
+    ) -> tuple[int, dict[str, Any]]:
+        """Thesis routes; every refusal carries the real reason from the service layer."""
+
+        def fail(error: Exception) -> tuple[int, dict[str, Any]]:
+            text = str(error)
+            status = HTTPStatus.NOT_FOUND if "unknown project" in text or "no thesis workspace" in text else HTTPStatus.BAD_REQUEST
+            return status, {"error": text}
+
+        try:
+            if parts[1:] == ["thesis"] and method == "GET":
+                return HTTPStatus.OK, {"projects": self.store.list_thesis_projects()}
+            if parts[1:] == ["thesis"] and method == "POST":
+                payload = self._json(body)
+                result = self.thesis.create(
+                    str(payload.get("projectId", "")),
+                    str(payload.get("title", "")),
+                    degree=str(payload.get("degree") or "undergraduate"),
+                    discipline=str(payload.get("discipline") or ""),
+                    school=str(payload.get("school") or ""),
+                )
+                return HTTPStatus.OK, result
+            if len(parts) < 3 or parts[1] != "thesis":
+                return HTTPStatus.NOT_FOUND, {"error": "unknown route"}
+            project_id = parts[2]
+            rest = parts[3:]
+            if not rest and method == "GET":
+                return HTTPStatus.OK, self.thesis.load(project_id)
+            if rest == ["chapter"] and method == "PUT":
+                payload = self._json(body)
+                return HTTPStatus.OK, self.thesis.update_chapter(
+                    project_id, str(payload.get("chapterId", "")), str(payload.get("body") or "")
+                )
+            if rest == ["template"] and method == "POST":
+                payload = self._json(body)
+                return HTTPStatus.OK, self.thesis.set_template(project_id, str(payload.get("path", "")))
+            if rest == ["export"] and method == "POST":
+                payload = self._json(body)
+                return HTTPStatus.OK, self.thesis.export(
+                    project_id,
+                    stem=str(payload.get("stem") or "thesis"),
+                    force_fallback=bool(payload.get("forceFallback")),
+                )
+            if rest == ["claims"] and method == "GET":
+                return HTTPStatus.OK, self.thesis.claims(project_id)
+            if rest == ["claims"] and method == "POST":
+                return HTTPStatus.OK, self.thesis.add_claim(project_id, self._json(body))
+            if rest == ["comments"] and method == "GET":
+                return HTTPStatus.OK, {"comments": self.thesis.comments(project_id)}
+            if rest == ["comments"] and method == "POST":
+                return HTTPStatus.OK, {"comment": self.thesis.add_comment(project_id, self._json(body))}
+            if len(rest) == 3 and rest[0] == "comments" and rest[2] == "resolve" and method == "POST":
+                payload = self._json(body)
+                return HTTPStatus.OK, {
+                    "comment": self.thesis.resolve_comment(
+                        project_id, rest[1], str(payload.get("state", "")), str(payload.get("resolution") or "")
+                    )
+                }
+            if rest == ["search"] and method == "POST":
+                payload = self._json(body)
+                return HTTPStatus.OK, self.thesis.search(
+                    project_id,
+                    str(payload.get("query", "")),
+                    provider=str(payload.get("provider") or "crossref"),
+                    limit=int(payload.get("limit") or 5),
+                )
+            if rest == ["verify"] and method == "POST":
+                payload = self._json(body)
+                return HTTPStatus.OK, self.thesis.verify(
+                    project_id,
+                    [str(key) for key in payload.get("keys") or []],
+                    provider=str(payload.get("provider") or "crossref"),
+                )
+            if rest == ["records"] and method == "POST":
+                payload = self._json(body)
+                return HTTPStatus.OK, self.thesis.import_records(
+                    project_id, str(payload.get("text") or ""), str(payload.get("format") or "bibtex")
+                )
+            if rest == ["records"] and method == "GET":
+                fmt = (query.get("format") or ["bibtex"])[0]
+                return HTTPStatus.OK, {"format": fmt, "text": self.thesis.export_records(project_id, fmt)}
+            if rest == ["diff"] and method == "POST":
+                payload = self._json(body)
+                return HTTPStatus.OK, self.thesis.diff(
+                    project_id, str(payload.get("chapterId", "")), str(payload.get("before") or "")
+                )
+        except ThesisServiceError as error:
+            return fail(error)
+        except ValueError as error:
+            return fail(error)
+        return HTTPStatus.NOT_FOUND, {"error": "unknown thesis route"}
+
     def handle(self, method: str, raw_path: str, body: bytes) -> tuple[int, dict[str, Any]]:
         url = urlparse(raw_path)
         parts = [segment for segment in url.path.split("/") if segment]
         query = parse_qs(url.query)
         if not parts or parts[0] != "v1":
             return HTTPStatus.NOT_FOUND, {"error": "unknown route"}
+
+
+        # ------------------------------------------------------------ thesis studio (P3)
+        if parts[1:2] == ["thesis"]:
+            return self._thesis(method, parts, query, body)
 
         if parts[1:] == ["host"] and method == "GET":
             return HTTPStatus.OK, hostinfo.describe()
@@ -479,6 +582,29 @@ class Sidecar:
 
         if len(parts) == 3 and parts[1] == "projects" and parts[2] == "archive" and method == "POST":
             return HTTPStatus.NOT_FOUND, {"error": "unknown route"}
+
+        if len(parts) == 4 and parts[1] == "projects" and parts[3] == "pdf" and method == "GET":
+            project_id = parts[2]
+            try:
+                rel = query.get("rel", [""])[0]
+                target = projectfs.resolve_project_path(self.store, project_id, rel, must_exist=True)
+                document = parse_pdf(target, name=rel)
+                payload = document.describe(paragraph_limit=80)
+                payload["anchors"] = [
+                    {
+                        "page": paragraph.anchor.page,
+                        "offset": paragraph.anchor.offset,
+                        "rect": paragraph.anchor.rect,
+                        "text": paragraph.text[:200],
+                    }
+                    for paragraph in document.paragraphs[:80]
+                ]
+                payload["projectId"] = project_id
+                return HTTPStatus.OK, payload
+            except projectfs.ProjectPathError as error:
+                return HTTPStatus.BAD_REQUEST, {"error": str(error)}
+            except PdfError as error:
+                return HTTPStatus.BAD_REQUEST, {"error": str(error)}
 
         if len(parts) >= 4 and parts[1] == "projects" and parts[3] == "files" and method == "GET":
             project_id = parts[2]
@@ -837,6 +963,7 @@ class Handler(BaseHTTPRequestHandler):
                 time.sleep(0.25)
         except (BrokenPipeError, ConnectionResetError):
             return
+
 
     def _dispatch(self, method: str) -> None:
         if self._reject_origin():

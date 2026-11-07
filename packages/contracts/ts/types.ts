@@ -254,3 +254,142 @@ export interface SkillSummary {
   publisher: string;
   enabled: boolean;
 }
+
+/* --- Thesis studio (P3) -------------------------------------------------------------------- */
+
+export interface ThesisChapter {
+  chapterId: string;
+  title: string;
+  body: string;
+  orderIndex: number;
+  version: number;
+}
+
+export interface ThesisTemplate {
+  path: string;
+  sha256: string;
+  bodyStyle: string;
+  styleKeys: string[];
+  parsedAt: string;
+}
+
+export interface ThesisProject {
+  projectId: string;
+  title: string;
+  degree: string;
+  degreeLabel: string;
+  discipline: string;
+  school: string;
+  language: string;
+  template: ThesisTemplate | null;
+}
+
+export interface NumberingItem {
+  kind: string;
+  number: string;
+  chapter: string;
+  caption: string;
+}
+
+export interface NumberingProblem {
+  kind: string;
+  target: string;
+  chapter: string;
+  reason: string;
+}
+
+export interface NumberingReport {
+  ok: boolean;
+  items: NumberingItem[];
+  problems: NumberingProblem[];
+  toc: { level: number; title: string; chapter: string }[];
+}
+
+export interface IntegrityFlag {
+  kind: string;
+  severity: "high" | "warning";
+  detail: string;
+  claim?: string;
+}
+
+export interface ThesisWorkspace {
+  project: ThesisProject;
+  chapters: ThesisChapter[];
+  numbering: NumberingReport;
+  integrity: { flags: IntegrityFlag[]; stats: Record<string, number> };
+  words: { total: number; chapters: number };
+}
+
+export interface ThesisWork {
+  title: string;
+  authors: string[];
+  year: number | null;
+  doi: string;
+  venue: string;
+  abstract: string;
+  url: string;
+  source: string;
+  verification: string;
+  verificationNote: string;
+  provenance: Record<string, unknown> | null;
+}
+
+export interface ThesisClaimSource {
+  sourceId: string;
+  kind: string;
+  locator: string;
+  page?: number | null;
+  quote?: string;
+}
+
+export interface ThesisClaim {
+  claimId: string;
+  text: string;
+  kind: string;
+  status: string;
+  simulated: boolean;
+  experiment: string;
+  sources: ThesisClaimSource[];
+}
+
+export interface ThesisExportResult {
+  path: string;
+  format: string;
+  bytes: number;
+  sha256: string;
+  sha256OnDisk: string;
+  fallback: boolean;
+  error: string;
+  report?: Record<string, unknown>;
+}
+
+export interface ThesisComment {
+  commentId: string;
+  chapter: string;
+  anchor: string;
+  author: string;
+  body: string;
+  state: string;
+  createdAt: string;
+}
+
+export interface ThesisDiffHunk {
+  kind: string;
+  fromLine: number;
+  toLine: number;
+  text: string;
+}
+
+export interface PdfAnchor {
+  page: number;
+  offset: number;
+  rect: number[];
+  text: string;
+}
+
+export interface PdfPageView {
+  pages: number;
+  anchors: PdfAnchor[];
+  paragraphs: { page: number; offset: number; text: string }[];
+  notes: string[];
+}

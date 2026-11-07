@@ -11,6 +11,9 @@ import type {
   ProjectFile,
   Bootstrap,
   EventLog,
+  IntegrityFlag,
+  NumberingReport,
+  PdfPageView,
   FileNode,
   History,
   HostInfo,
@@ -25,6 +28,14 @@ import type {
   StartRunRequest,
   StartRunResult,
   StopResult,
+  ThesisChapter,
+  ThesisClaim,
+  ThesisClaimSource,
+  ThesisComment,
+  ThesisExportResult,
+  ThesisTemplate,
+  ThesisWork,
+  ThesisWorkspace,
   WorkbenchClient,
 } from "@rf/contracts";
 
@@ -317,6 +328,280 @@ function normalizeProfile(raw: Raw): AgentProfile {
   };
 }
 
+/* --- Thesis studio (P3) ------------------------------------------------------------------ */
+
+function normalizeTemplate(raw: Raw | null | undefined): ThesisTemplate | null {
+  if (!raw) return null;
+  return {
+    path: str(raw.path),
+    sha256: str(raw.sha256),
+    bodyStyle: str(raw.bodyStyle ?? raw.body_style, ""),
+    styleKeys: asArray<string>(raw.styleKeys ?? raw.style_keys, "styleKeys").map((item) => String(item)),
+    parsedAt: str(raw.parsedAt ?? raw.parsed_at, ""),
+  };
+}
+
+function normalizeChapter(raw: Raw): ThesisChapter {
+  return {
+    chapterId: str(raw.chapterId ?? raw.chapter_id),
+    title: str(raw.title),
+    body: str(raw.body),
+    orderIndex: num(raw.orderIndex ?? raw.order_index),
+    version: num(raw.version),
+  };
+}
+
+function normalizeNumbering(raw: Raw | null | undefined): NumberingReport {
+  const value = raw ?? {};
+  return {
+    ok: bool(value.ok),
+    items: asArray<Raw>(value.items, "items").map((item) => ({
+      kind: str(item.kind),
+      number: str(item.number),
+      chapter: str(item.chapter),
+      caption: str(item.caption),
+    })),
+    problems: asArray<Raw>(value.problems, "problems").map((item) => ({
+      kind: str(item.kind),
+      target: str(item.target),
+      chapter: str(item.chapter),
+      reason: str(item.reason),
+    })),
+    toc: asArray<Raw>(value.toc, "toc").map((item) => ({
+      level: num(item.level),
+      title: str(item.title),
+      chapter: str(item.chapter),
+    })),
+  };
+}
+
+function normalizeIntegrity(raw: Raw | null | undefined): { flags: IntegrityFlag[]; stats: Record<string, number> } {
+  const value = raw ?? {};
+  const stats: Record<string, number> = {};
+  const source = (value.stats as Record<string, unknown>) ?? {};
+  Object.keys(source).forEach((key) => {
+    stats[key] = num(source[key]);
+  });
+  return {
+    flags: asArray<Raw>(value.flags, "flags").map((item) => ({
+      kind: str(item.kind),
+      severity: str(item.severity, "warning") === "high" ? "high" : "warning",
+      detail: str(item.detail),
+      claim: item.claim === undefined ? undefined : String(item.claim),
+    })),
+    stats,
+  };
+}
+
+function normalizeWorkspace(raw: Raw): ThesisWorkspace {
+  const project = (raw.project as Raw) ?? {};
+  return {
+    project: {
+      projectId: str(project.projectId ?? project.project_id),
+      title: str(project.title),
+      degree: str(project.degree),
+      degreeLabel: str(project.degreeLabel ?? project.degree_label, ""),
+      discipline: str(project.discipline, ""),
+      school: str(project.school, ""),
+      language: str(project.language, "zh"),
+      template: normalizeTemplate(project.template as Raw),
+    },
+    chapters: asArray<Raw>(raw.chapters, "chapters").map(normalizeChapter),
+    numbering: normalizeNumbering(raw.numbering as Raw),
+    integrity: normalizeIntegrity(raw.integrity as Raw),
+    words: {
+      total: num((raw.words as Raw)?.total),
+      chapters: num((raw.words as Raw)?.chapters),
+    },
+  };
+}
+
+function normalizeWork(raw: Raw): ThesisWork {
+  return {
+    title: str(raw.title),
+    authors: asArray<string>(raw.authors, "authors").map((item) => String(item)),
+    year: raw.year === null || raw.year === undefined ? null : num(raw.year),
+    doi: str(raw.doi, ""),
+    venue: str(raw.venue, ""),
+    abstract: str(raw.abstract, ""),
+    url: str(raw.url, ""),
+    source: str(raw.source, ""),
+    verification: str(raw.verification, "unverified"),
+    verificationNote: str(raw.verificationNote ?? raw.verification_note, ""),
+    provenance: (raw.provenance as Record<string, unknown>) ?? null,
+  };
+}
+
+function normalizeClaim(raw: Raw): ThesisClaim {
+  return {
+    claimId: str(raw.claimId ?? raw.claim_id),
+    text: str(raw.text),
+    kind: str(raw.kind, "claim"),
+    status: str(raw.status, "unsupported"),
+    simulated: bool(raw.simulated),
+    experiment: str(raw.experiment, ""),
+    sources: asArray<Raw>(raw.sources, "sources").map((item) => ({
+      sourceId: str(item.sourceId ?? item.source_id),
+      kind: str(item.kind),
+      locator: str(item.locator),
+      page: item.page === null || item.page === undefined ? null : num(item.page),
+      quote: str(item.quote, ""),
+    })),
+  };
+}
+
+function normalizeComment(raw: Raw): ThesisComment {
+  return {
+    commentId: str(raw.commentId ?? raw.comment_id),
+    chapter: str(raw.chapter, ""),
+    anchor: str(raw.anchor, ""),
+    author: str(raw.author, ""),
+    body: str(raw.body, ""),
+    state: str(raw.state, "open"),
+    createdAt: str(raw.createdAt ?? raw.created_at, ""),
+  };
+}
+
+/** Every thesis call goes through the sidecar; the host adds auth, audit and path confinement. */
+export async function createThesis(request: { projectId: string; title: string; degree: string; discipline?: string }): Promise<ThesisWorkspace> {
+  return normalizeWorkspace((await invoke<Raw>("thesis_create", {
+    projectId: request.projectId,
+    title: request.title,
+    degree: request.degree,
+    discipline: request.discipline ?? "",
+  })) as Raw);
+}
+
+export async function loadThesis(projectId: string): Promise<ThesisWorkspace> {
+  return normalizeWorkspace((await invoke<Raw>("thesis_load", { projectId })) as Raw);
+}
+
+export async function saveThesisChapter(projectId: string, chapterId: string, body: string) {
+  const raw = (await invoke<Raw>("thesis_save_chapter", { projectId, chapterId, body })) as Raw;
+  return {
+    chapterId: str(raw.chapterId ?? raw.chapter_id, chapterId),
+    version: num(raw.version),
+    numbering: normalizeNumbering(raw.numbering as Raw),
+    integrity: normalizeIntegrity(raw.integrity as Raw),
+  };
+}
+
+export async function thesisSetTemplate(projectId: string, path: string): Promise<ThesisTemplate> {
+  const raw = (await invoke<Raw>("thesis_set_template", { projectId, path })) as Raw;
+  return normalizeTemplate((raw.template ?? raw) as Raw) as ThesisTemplate;
+}
+
+export async function thesisExport(projectId: string, request?: { stem?: string }): Promise<ThesisExportResult> {
+  const raw = (await invoke<Raw>("thesis_export", { projectId, stem: request?.stem ?? "thesis" })) as Raw;
+  return {
+    path: str(raw.path),
+    format: str(raw.format, "docx"),
+    bytes: num(raw.bytes),
+    sha256: str(raw.sha256, ""),
+    sha256OnDisk: str(raw.sha256OnDisk ?? raw.sha256_on_disk, ""),
+    fallback: bool(raw.fallback),
+    error: str(raw.error, ""),
+    report: (raw.report as Record<string, unknown>) ?? {},
+  };
+}
+
+export async function thesisSearch(projectId: string, query: string, provider: string) {
+  const raw = (await invoke<Raw>("thesis_search", { projectId, query, provider })) as Raw;
+  return {
+    provider: str(raw.provider, provider),
+    works: asArray<Raw>(raw.works, "works").map(normalizeWork),
+    dedup: (raw.dedup as Record<string, number>) ?? {},
+    provenance: (raw.provenance as Record<string, unknown>) ?? {},
+  };
+}
+
+export async function thesisVerify(projectId: string, works: ThesisWork[], provider: string) {
+  const raw = (await invoke<Raw>("thesis_verify", { projectId, works, provider })) as Raw;
+  return { provider: str(raw.provider, provider), works: asArray<Raw>(raw.works, "works").map(normalizeWork) };
+}
+
+export async function thesisImportRecords(projectId: string, text: string, format: string) {
+  const raw = (await invoke<Raw>("thesis_import_records", { projectId, text, format })) as Raw;
+  return { imported: num(raw.imported), records: asArray<Record<string, unknown>>(raw.records, "records") };
+}
+
+export async function thesisExportRecords(projectId: string, format: string) {
+  const raw = (await invoke<Raw>("thesis_export_records", { projectId, format })) as Raw;
+  return { format: str(raw.format, format), text: str(raw.text), records: num(raw.records) };
+}
+
+export async function thesisClaims(projectId: string): Promise<ThesisClaim[]> {
+  const raw = (await invoke<Raw>("thesis_claims", { projectId })) as Raw;
+  return asArray<Raw>(raw.claims ?? raw, "claims").map(normalizeClaim);
+}
+
+export async function thesisAddClaim(
+  projectId: string,
+  claim: { text: string; sources?: ThesisClaimSource[]; simulated?: boolean; experiment?: string; notes?: string },
+): Promise<ThesisClaim> {
+  const raw = (await invoke<Raw>("thesis_add_claim", {
+    projectId,
+    text: claim.text,
+    sources: claim.sources ?? [],
+    simulated: claim.simulated ?? false,
+    experiment: claim.experiment ?? "",
+    notes: claim.notes ?? "",
+  })) as Raw;
+  return normalizeClaim((raw.claim ?? raw) as Raw);
+}
+
+export async function thesisComments(projectId: string): Promise<ThesisComment[]> {
+  const raw = (await invoke<Raw>("thesis_comments", { projectId })) as Raw;
+  return asArray<Raw>(raw.comments ?? raw, "comments").map(normalizeComment);
+}
+
+export async function thesisAddComment(projectId: string, comment: { chapter: string; anchor: string; body: string; author?: string }) {
+  const raw = (await invoke<Raw>("thesis_add_comment", {
+    projectId,
+    chapter: comment.chapter,
+    anchor: comment.anchor,
+    body: comment.body,
+    author: comment.author ?? "author",
+  })) as Raw;
+  return normalizeComment((raw.comment ?? raw) as Raw);
+}
+
+export async function thesisResolveComment(projectId: string, commentId: string, state: "addressed" | "dismissed") {
+  const raw = (await invoke<Raw>("thesis_resolve_comment", { projectId, commentId, stateName: state })) as Raw;
+  return normalizeComment((raw.comment ?? raw) as Raw);
+}
+
+export async function thesisDiff(projectId: string, chapterId: string, body: string) {
+  const raw = (await invoke<Raw>("thesis_diff", { projectId, chapterId, body })) as Raw;
+  return {
+    hunks: asArray<Raw>(raw.hunks, "hunks").map((item) => ({
+      kind: str(item.kind),
+      fromLine: num(item.fromLine ?? item.from_line),
+      toLine: num(item.toLine ?? item.to_line),
+      text: str(item.text),
+    })),
+  };
+}
+
+export async function projectPdf(projectId: string, rel: string): Promise<PdfPageView> {
+  const raw = (await invoke<Raw>("project_pdf", { projectId, rel })) as Raw;
+  return {
+    pages: num(raw.pages),
+    anchors: asArray<Raw>(raw.anchors, "anchors").map((item) => ({
+      page: num(item.page),
+      offset: num(item.offset),
+      rect: asArray<number>(item.rect, "rect").map((value) => Number(value)),
+      text: str(item.text),
+    })),
+    paragraphs: asArray<Raw>(raw.paragraphs, "paragraphs").map((item) => ({
+      page: num(item.page),
+      offset: num(item.offset),
+      text: str(item.text),
+    })),
+    notes: asArray<string>(raw.notes, "notes").map((item) => String(item)),
+  };
+}
+
 export const liveClient: LiveClient = {
   hostInfo,
   listMarket: async () => {
@@ -341,6 +626,22 @@ export const liveClient: LiveClient = {
     const raw = await invoke<Raw>("list_skills");
     return { skills: asArray<Raw>(raw.skills, "skills").map(normalizeSkill) };
   },
+  createThesis,
+  loadThesis,
+  saveThesisChapter,
+  thesisSetTemplate,
+  thesisExport,
+  thesisSearch,
+  thesisVerify,
+  thesisImportRecords,
+  thesisExportRecords,
+  thesisClaims,
+  thesisAddClaim,
+  thesisComments,
+  thesisAddComment,
+  thesisResolveComment,
+  thesisDiff,
+  projectPdf,
   listProjects,
   createProject,
   listTasks: listLiveTasks,
