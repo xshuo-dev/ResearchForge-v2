@@ -57,7 +57,7 @@ P2-13,P2,Skills MCP Extensions,Must,防 SSRF/localhost/cloud metadata/恶意重�
 P2-14,P2,Skills MCP Extensions,Must,MCP 密钥凭据安全存储和日志脱敏,P2-09,CredentialStore,敏感 token 不出现在 UI/git/log,PASS,P2,docs/execution/P2_MCP.md,7aed7a8,
 P2-15,P2,Skills MCP Extensions,Must,智能体配置：Prompt、模型、Skills、工具权限,"P2-06,P2-10",Agent Profile 完整版,多个 Profile 切换不串权限,PASS,P2,tests/integration/test_agent_config.py,404a153,
 P2-16,P2,Skills MCP Extensions,Must,精选市场 Registry 包元数据/作者/许可/签名,P2-04,extension catalog schema,无签名/许可信息不标可安装,PASS,P2,tests/integration/test_marketplace.py,c51da4d,
-P2-17,P2,Skills MCP Extensions,Must,市场搜索、分类、Skill 详情、权限审查页面,P2-16,market UI,实际 registry 驱动，非硬编码安装状态,TODO,P2,,,
+P2-17,P2,Skills MCP Extensions,Must,市场搜索、分类、Skill 详情、权限审查页面,P2-16,market UI,实际 registry 驱动，非硬编码安装状态,PASS,P2,evidence/p2_market_gate.json,9053cd6,
 P2-18,P2,Skills MCP Extensions,Must,审核版本安装、启用、更新、卸载、撤销全流程,"P2-16,P2-17",installer state machine,撤销后立即禁止新的调用,TODO,P2,,,
 P2-19,P2,Skills MCP Extensions,Must,第三方可执行插件默认关闭并记录风险,P2-01,PluginPolicy,非白名单二进制无法加载,PASS,P2,tests/security/test_plugin_policy.py,adc47a5,
 P2-20,P2,Skills MCP Extensions,Must,MCP/Skills Prompt injection 和越权测试,"P2-07,P2-13,P2-18",redteam tests,诱导读取外部文件等失败,TODO,P2,,,

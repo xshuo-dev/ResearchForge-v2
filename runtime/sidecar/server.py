@@ -347,6 +347,19 @@ class Sidecar:
                 return HTTPStatus.BAD_REQUEST, {"error": str(error)}
             return HTTPStatus.OK, {"server": self.mcp.save_spec(spec)}
 
+        # The client secret for an OAuth-protected MCP server is stored through DPAPI and is
+        # never echoed back: the response only says that a value is now on record.
+        if len(parts) == 4 and parts[1] == "mcp" and parts[3] == "secret" and method == "POST":
+            payload = self._json(body)
+            name = str(payload.get("name") or "clientSecret")
+            value = str(payload.get("value") or "")
+            try:
+                self.secrets.put(parts[2], name, value)
+            except Exception as error:  # SecretError and friends
+                return HTTPStatus.BAD_REQUEST, {"error": str(error)}
+            self.store.audit("mcp_secret_stored", {"server": parts[2], "name": name})
+            return HTTPStatus.OK, {"server": parts[2], "stored": name, "names": self.secrets.names(parts[2])}
+
         if len(parts) == 4 and parts[1] == "mcp" and parts[3] == "start" and method == "POST":
             try:
                 return HTTPStatus.OK, self.mcp.start(parts[2])

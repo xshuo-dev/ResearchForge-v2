@@ -23,7 +23,7 @@ from .protocol import McpError, StdioSession, ToolSpec
 
 SERVER_ID_RE = re.compile(r"^mcp\.[a-z][a-z0-9-]{2,40}$")
 REPO = Path(__file__).resolve().parents[2]
-ALLOWED_TRANSPORTS = {"stdio"}
+ALLOWED_TRANSPORTS = {"stdio", "http"}
 BLOCKED_HOSTNAMES = {"metadata.google.internal", "metadata", "instance-data"}
 BLOCKED_NETWORKS = (
     ipaddress.ip_network("127.0.0.0/8"),
@@ -50,6 +50,11 @@ class ServerSpec:
     env: dict[str, str] = field(default_factory=dict)
     transport: str = "stdio"
     approved: dict[str, str] = field(default_factory=dict)
+    # http transport only: endpoint, optional OAuth block (secret stored by name) and the
+    # explicit loopback opt-in that local development servers need.
+    url: str = ""
+    oauth: dict[str, Any] | None = None
+    allow_loopback: bool = False
 
     @classmethod
     def from_config(cls, payload: dict[str, Any], cwd: Path) -> "ServerSpec":
@@ -60,7 +65,24 @@ class ServerSpec:
         if transport not in ALLOWED_TRANSPORTS:
             raise McpConfigError(f"transport {transport!r} is not enabled in this build")
         command = payload.get("command")
-        if not isinstance(command, list) or not command or not all(isinstance(part, str) for part in command):
+        url = ""
+        oauth: dict[str, Any] | None = None
+        allow_loopback = False
+        if transport == "http":
+            url = str(payload.get("url") or "")
+            if not url:
+                raise McpConfigError("the http transport needs a url")
+            allow_loopback = bool(payload.get("allowLoopback") or False)
+            # reuse the transport module so the SSRF rule lives in exactly one place
+            from runtime.mcp.http_transport import validate_http_url
+
+            validate_http_url(url, allow_loopback=allow_loopback)
+            declared = payload.get("oauth")
+            if declared is not None and not isinstance(declared, dict):
+                raise McpConfigError("oauth must be an object")
+            oauth = declared or None
+            command = [str(part) for part in command] if isinstance(command, list) else []
+        elif not isinstance(command, list) or not command or not all(isinstance(part, str) for part in command):
             raise McpConfigError("command must be a non-empty argv list")
         env = payload.get("env") or {}
         if not isinstance(env, dict) or not all(isinstance(value, str) for value in env.values()):
@@ -76,10 +98,13 @@ class ServerSpec:
             env=env,
             transport=transport,
             approved={str(key): str(value) for key, value in approved.items()},
+            url=url,
+            oauth=oauth,
+            allow_loopback=allow_loopback,
         )
 
     def to_config(self) -> dict[str, Any]:
-        return {
+        payload = {
             "id": self.server_id,
             "name": self.name,
             "transport": self.transport,
@@ -87,12 +112,24 @@ class ServerSpec:
             "env": sorted(self.env),
             "approved": dict(self.approved),
         }
+        if self.transport == "http":
+            payload["url"] = self.url
+            payload["allowLoopback"] = self.allow_loopback
+            if self.oauth:
+                # the client secret is a *name* in the DPAPI store, never the value
+                payload["oauth"] = {
+                    "tokenUrl": self.oauth.get("tokenUrl"),
+                    "clientId": self.oauth.get("clientId"),
+                    "scopes": list(self.oauth.get("scopes") or []),
+                    "secretName": self.oauth.get("secretName"),
+                }
+        return payload
 
 
 @dataclass
 class LiveServer:
     spec: ServerSpec
-    session: StdioSession
+    session: Any
     tools: list[ToolSpec]
     handshake: dict[str, Any]
 
@@ -198,7 +235,7 @@ class McpManager:
                     "id": spec.server_id,
                     "name": spec.name,
                     "transport": spec.transport,
-                    "running": bool(live and live.session.running),
+                    "running": bool(live and _is_running(live.session)),
                     "tools": [tool.describe() for tool in live.tools] if live else [],
                     "approved": dict(spec.approved),
                     "handshake": live.handshake if live else None,
@@ -208,11 +245,49 @@ class McpManager:
 
     # ------------------------------------------------------------- lifecycle
 
+    def http_post(
+        self, url: str, payload: dict[str, Any], headers: dict[str, str], timeout: float
+    ) -> tuple[int, bytes, dict[str, str]]:
+        """Minimal JSON-RPC POST used by the HTTP transport.
+
+        The url has already passed :func:`validate_http_url` when the spec was saved; it is
+        checked again here so a spec edited on disk cannot skip the rule. Redirects are not
+        followed: an MCP endpoint must not silently move the conversation elsewhere.
+        """
+
+        import http.client
+        from urllib.parse import urlsplit
+
+        from runtime.mcp.http_transport import validate_http_url
+
+        validate_http_url(url, allow_loopback=True)
+        parts = urlsplit(url)
+        connection_cls = http.client.HTTPSConnection if parts.scheme == "https" else http.client.HTTPConnection
+        target = parts.path or "/"
+        if parts.query:
+            target = f"{target}?{parts.query}"
+        body = json.dumps(payload).encode("utf-8")
+        connection = connection_cls(parts.hostname or "", parts.port, timeout=timeout)
+        try:
+            connection.request("POST", target, body=body, headers=headers)
+            response = connection.getresponse()
+            return response.status, response.read(), dict(response.getheaders())
+        finally:
+            connection.close()
+
     def start(self, server_id: str) -> dict[str, Any]:
         spec = next((item for item in self.specs() if item.server_id == server_id), None)
         if spec is None:
             raise McpConfigError(f"unknown MCP server: {server_id}")
         if server_id in self.live:
+            return self.describe(server_id)
+        if spec.transport == "http":
+            session, handshake, tools = self._start_http(spec)
+            self.live[server_id] = LiveServer(spec=spec, session=session, tools=tools, handshake=handshake)
+            self.store.audit(
+                "mcp_started",
+                {"server": server_id, "transport": "http", "tools": [tool.name for tool in tools]},
+            )
             return self.describe(server_id)
         log_path = self.state_dir / "logs" / f"{server_id}.log"
         # The child gets a small, explicit environment: PATH plus the package root so that
@@ -237,11 +312,37 @@ class McpManager:
         )
         return self.describe(server_id)
 
+    def _start_http(self, spec: ServerSpec) -> tuple[Any, dict[str, Any], list[ToolSpec]]:
+        from runtime.mcp.http_transport import HttpSession, OAuthClient, OAuthConfig
+
+        client = None
+        if spec.oauth:
+            token_url = str(spec.oauth.get("tokenUrl") or "")
+            if not token_url:
+                raise McpConfigError("oauth.tokenUrl is required when oauth is configured")
+            secret_name = str(spec.oauth.get("secretName") or "")
+            secret = self.secrets.get(spec.server_id, secret_name) if (self.secrets and secret_name) else ""
+            if not secret:
+                raise McpConfigError(
+                    f"no client secret is stored for {spec.server_id}; save one before starting"
+                )
+            client = OAuthClient(
+                OAuthConfig(
+                    token_url=token_url,
+                    client_id=str(spec.oauth.get("clientId") or ""),
+                    client_secret=secret,
+                    scopes=[str(scope) for scope in (spec.oauth.get("scopes") or [])],
+                )
+            )
+        session = HttpSession(url=spec.url, client=self, oauth=client)
+        started = session.start()
+        return session, started, session.tools_list
+
     def stop(self, server_id: str) -> dict[str, Any]:
         live = self.live.pop(server_id, None)
         if live is None:
             return {"server": server_id, "stopped": False}
-        terminated = live.session.stop()
+        terminated = live.session.stop() or []
         self.store.audit("mcp_stopped", {"server": server_id, "terminated": terminated})
         return {"server": server_id, "stopped": True, "terminated": terminated}
 
@@ -258,10 +359,10 @@ class McpManager:
             raise McpConfigError(f"{server_id} is not running")
         return {
             "id": server_id,
-            "running": live.session.running,
+            "running": _is_running(live.session),
             "handshake": live.handshake,
             "tools": [tool.describe() for tool in live.tools],
-            "diagnostics": live.session.diagnostics(),
+            "diagnostics": _diagnostics(live.session),
         }
 
     # --------------------------------------------------------------- grants
@@ -359,6 +460,20 @@ def _schema_of(tools: list[ToolSpec], name: str) -> dict[str, Any]:
         if tool.name == name:
             return tool.schema
     return {}
+
+
+def _is_running(session: Any) -> bool:
+    """`stdio` sessions expose `.running`; the `http` session is alive while we hold it."""
+
+    running = getattr(session, "running", None)
+    return bool(running) if running is not None else True
+
+
+def _diagnostics(session: Any) -> dict[str, Any]:
+    describe = getattr(session, "diagnostics", None)
+    if callable(describe):
+        return describe()
+    return {"transport": "http", "sessionId": getattr(session, "session_id", "")}
 
 
 __all__ = [

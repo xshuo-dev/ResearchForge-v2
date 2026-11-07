@@ -260,6 +260,14 @@ def test_unknown_server_and_bad_transport_are_refused(sidecar, scratch):
         {"id": "mcp.remote", "name": "Remote", "transport": "http", "command": [sys.executable]},
     )
     assert status == 400
+    assert "needs a url" in body["error"]
+
+    status, body = sidecar.call(
+        "POST",
+        "/v1/mcp/servers",
+        {"id": "mcp.remote", "name": "Remote", "transport": "carrier-pigeon", "command": [sys.executable]},
+    )
+    assert status == 400
     assert "not enabled in this build" in body["error"]
 
     status, body = sidecar.call("POST", "/v1/mcp/servers", {"id": "bad id", "command": [sys.executable]})

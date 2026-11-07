@@ -1,7 +1,7 @@
 """P2-12/P2-13: outbound URL rules and grant semantics for MCP.
 
-The HTTP transport is not enabled in this build (stdio only), so the SSRF gate is tested
-directly: the rule and its tests exist precisely so enabling HTTP later cannot forget them.
+P2-12 enabled the HTTP transport, so the SSRF gate now guards a real code path; it is still
+tested directly here because the rule must hold even when no server is running.
 """
 
 from __future__ import annotations
@@ -44,10 +44,19 @@ def test_cloud_metadata_hosts_stay_on_the_blocklist():
     assert "instance-data" in BLOCKED_HOSTNAMES
 
 
-def test_transport_must_be_stdio_in_this_build(scratch):
+def test_http_transport_needs_a_url(scratch):
     with pytest.raises(McpConfigError) as error:
         ServerSpec.from_config(
             {"id": "mcp.remote", "name": "Remote", "transport": "http", "command": ["python"]},
+            scratch,
+        )
+    assert "needs a url" in str(error.value)
+
+
+def test_unknown_transport_is_refused(scratch):
+    with pytest.raises(McpConfigError) as error:
+        ServerSpec.from_config(
+            {"id": "mcp.remote", "name": "Remote", "transport": "carrier-pigeon", "command": ["python"]},
             scratch,
         )
     assert "not enabled in this build" in str(error.value)
