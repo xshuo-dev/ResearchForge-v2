@@ -1,0 +1,126 @@
+{
+  "product": {
+    "ok": true,
+    "version": "0.1.0",
+    "pid": 7636,
+    "workspaces": "E:\\ResearchForge\\.tools\\p2-gate-state\\workspaces",
+    "schema": "rf.task.event.v1"
+  },
+  "builtins": [
+    "literature-review"
+  ],
+  "skill": {
+    "id": "skill.literature-review",
+    "version": "1.0.0",
+    "enabled": true,
+    "summaryChars": 2,
+    "instructionsChars": 1481
+  },
+  "skill_script": {
+    "refusedBeforeApproval": "the script has not been approved",
+    "exitCode": 0,
+    "sourcesCsv": {
+      "bytes": 58,
+      "sha16": "53233f80e9353382"
+    }
+  },
+  "market": {
+    "signed": true,
+    "entries": [
+      "skill.literature-review"
+    ],
+    "installed": [
+      "entry",
+      "receipt"
+    ],
+    "result": {
+      "entry": {
+        "id": "skill.literature-review",
+        "name": "Literature Review",
+        "version": "1.0.0",
+        "publisher": "ResearchForge",
+        "licence": "Apache-2.0",
+        "digest": "6278fbff1af686b6fe313f28938b1577e2485a539852bb1bd66b5516a13050e4",
+        "archive": "literature-review.zip",
+        "description": "Curated built-in skill: verified sources, extracted claims and a cited summary.",
+        "category": "research",
+        "homepage": "",
+        "permissions": [
+          "files.read"
+        ]
+      },
+      "receipt": {
+        "skill_id": "skill.literature-review",
+        "version": "1.0.0",
+        "sha256": "1f9e3c96fa68b90d1feaed72d76003d0bb0bf2f1efec62fd08ec7d1a9ea2517d",
+        "files": 3,
+        "bytes": 5429,
+        "installed_at": "2026-11-07T13:32:25+0800",
+        "path": "E:\\ResearchForge\\.tools\\p2-gate-state\\skills\\skill.literature-review",
+        "pinned": "1.0.0"
+      }
+    }
+  },
+  "mcp_stdio": {
+    "serverInfo": {
+      "name": "researchforge-files-report",
+      "version": "1.0.0"
+    },
+    "protocolVersion": "2025-06-18",
+    "tools": [
+      "list_files",
+      "read_text",
+      "sha256_file"
+    ],
+    "refusedBeforeApproval": "tool 'list_files' has not been approved on mcp.files",
+    "sample": "[{\"path\": \"notes.md\", \"bytes\": 9, \"kind\": \"md\"}, {\"path\": \"sources.csv\", \"bytes\": 58, \"kind\": \"csv\"}]",
+    "trusted": false
+  },
+  "audit": {
+    "rows": 21,
+    "actions": [
+      "extension_enabled",
+      "market_install",
+      "mcp_call",
+      "mcp_spec_saved",
+      "mcp_started",
+      "mcp_tools_approved",
+      "skill_install",
+      "skill_script_requested",
+      "skill_script_run"
+    ]
+  },
+  "registry": {
+    "skills": [
+      {
+        "id": "skill.literature-review",
+        "name": "Literature Review",
+        "version": "1.0.0",
+        "state": "installed",
+        "licence": "Apache-2.0",
+        "publisher": "ResearchForge",
+        "sha256": "6278fbff1af686b6fe313f28938b1577e2485a539852bb1bd66b5516a13050e4",
+        "installedAt": "2026-11-07T13:31:57+0800"
+      }
+    ],
+    "mcp": [
+      {
+        "id": "mcp.files",
+        "name": "Files report",
+        "version": "1.0.0",
+        "state": "installed",
+        "licence": "unknown",
+        "publisher": "local",
+        "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+        "installedAt": "2026-11-07T13:32:25+0800"
+      }
+    ],
+    "plugins": [],
+    "counts": {
+      "skills": 1,
+      "mcp": 1,
+      "plugins": 0
+    }
+  },
+  "ok": true
+}
