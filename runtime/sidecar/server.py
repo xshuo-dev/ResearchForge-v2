@@ -19,6 +19,7 @@ import argparse
 import hmac
 import json
 import os
+from dataclasses import asdict
 import socket
 import sys
 import threading
@@ -76,6 +77,61 @@ class Sidecar:
         )
         self.secrets = SecretStore(store)
         self.mcp = McpManager(store=store, state_dir=Path(store.dir), secrets=self.secrets)
+
+    def _market_key(self) -> str:
+        """Where the publisher key comes from: the environment, or this state directory.
+
+        There is deliberately no repository-wide fallback: a build must not silently trust a
+        key it found lying next to the source tree.
+        """
+
+        key = os.environ.get("RF_MARKET_KEY", "").strip()
+        if key:
+            return key
+        state = Path(self.store.dir)
+        for candidate in (state / "market-key.txt", state.parent / "market-key.txt"):
+            if candidate.is_file():
+                return candidate.read_text(encoding="utf-8").strip()
+        return ""
+
+    def market_catalog(self) -> dict[str, Any]:
+        import hashlib
+
+        from ..market.registry import MarketError, archive_path, load_catalog
+
+        catalog_path = Path(__file__).resolve().parents[2] / "runtime" / "skills" / "dist" / "catalog.json"
+        key = self._market_key()
+        try:
+            catalog = load_catalog(catalog_path, key or None, require_signature=bool(key))
+        except MarketError as error:
+            return {"verified": False, "signed": False, "error": str(error), "entries": []}
+        installed = {row["extension_id"]: row for row in self.store.list_extensions("skill")}
+        entries = []
+        for entry in catalog.entries:
+            record = installed.get(entry.id)
+            try:
+                path = archive_path(catalog, entry, catalog_path)
+                available = True
+                bytes_on_disk = path.stat().st_size
+            except MarketError as error:
+                available = False
+                bytes_on_disk = 0
+                detail = str(error)
+            else:
+                detail = ""
+            entries.append(
+                {
+                    **entry.describe(),
+                    "available": available,
+                    "unavailableReason": detail,
+                    "bytes": bytes_on_disk,
+                    "installed": bool(record),
+                    "installedState": record["state"] if record else None,
+                    "installedVersion": record["version"] if record else None,
+                    "sha256Prefix": hashlib.sha256(entry.digest.encode("ascii")).hexdigest()[:12],
+                }
+            )
+        return {"verified": bool(key) and catalog.signature != "", "signed": bool(catalog.signature), "error": "", "entries": entries}
 
     def _preview(self, project_id: str, path, rel: str) -> dict[str, Any]:
         import base64
@@ -351,6 +407,45 @@ class Sidecar:
             except PluginPolicyError as error:
                 return HTTPStatus.BAD_REQUEST, {"error": str(error)}
             return HTTPStatus.OK, {"revoked": removed, **policy.save(self.store)}
+
+        if parts[1:] == ["market"] and method == "GET":
+            return HTTPStatus.OK, self.market_catalog()
+
+        if parts[1:] == ["market", "install"] and method == "POST":
+            import hashlib
+
+            from ..market.registry import MarketError, archive_path, load_catalog
+
+            payload = self._json(body)
+            catalog_path = Path(__file__).resolve().parents[2] / "runtime" / "skills" / "dist" / "catalog.json"
+            key = self._market_key()
+            if not key:
+                return HTTPStatus.CONFLICT, {"error": "no publisher key is configured, so nothing can be installed"}
+            try:
+                catalog = load_catalog(catalog_path, key, require_signature=True)
+                entry = catalog.find(str(payload.get("id") or ""))
+                archive = archive_path(catalog, entry, catalog_path)
+            except MarketError as error:
+                return HTTPStatus.BAD_REQUEST, {"error": str(error)}
+            record = self.store.get_extension(entry.id)
+            if record and record["state"] not in {"removed", "disabled"} and not payload.get("force"):
+                return HTTPStatus.CONFLICT, {"error": f"{entry.id} is already installed; pass force to replace it"}
+            try:
+                receipt = self.registry.install_market(entry, archive)
+            except (RegistryError, ExtensionInstallError) as error:
+                return HTTPStatus.BAD_REQUEST, {"error": str(error)}
+            self.store.audit(
+                "market_install",
+                {"id": entry.id, "version": entry.version, "digest": entry.digest, "publisher": entry.publisher},
+            )
+            described = receipt.describe() if hasattr(receipt, "describe") else asdict(receipt)
+            return HTTPStatus.OK, {"entry": entry.describe(), "receipt": described}
+
+        if len(parts) == 3 and parts[1] == "market" and method == "DELETE":
+            try:
+                return HTTPStatus.OK, self.registry.uninstall(parts[2])
+            except RegistryError as error:
+                return HTTPStatus.BAD_REQUEST, {"error": str(error)}
 
         if parts[1:] == ["projects"] and method == "GET":
             return HTTPStatus.OK, {"projects": self.store.list_projects()}

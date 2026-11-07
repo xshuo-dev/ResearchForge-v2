@@ -334,6 +334,11 @@ class McpManager:
         if not isinstance(arguments, dict):
             raise McpConfigError("arguments must be an object")
         result = live.session.call_tool(tool, arguments, timeout=timeout)
+        # Everything a server returns is data, never instruction. The UI and the agent prompt
+        # both rely on this flag; without it a hostile tool result reads like a system message.
+        result["trusted"] = False
+        result["server"] = server_id
+        result["tool"] = tool
         if self.secrets:
             result["text"] = self.secrets.redact(result["text"])
         self.store.audit(

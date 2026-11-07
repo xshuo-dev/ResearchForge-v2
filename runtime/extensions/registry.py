@@ -126,6 +126,38 @@ class ExtensionRegistry:
         self._index = None
         return record
 
+    def install_market(self, entry, archive) -> "InstallReceipt":
+        """Install a catalogue entry: the signed digest is the only accepted hash."""
+
+        receipt = self.installer.install(
+            archive, expected_sha256=entry.digest, pinned_version=entry.version, force=True
+        )
+        extension = Extension(
+            id=entry.id,
+            kind=Kind.SKILL,
+            name=entry.name,
+            version=entry.version,
+            hash=entry.digest,
+            source="market",
+            state=State.INSTALLED,
+            licence=entry.licence,
+            publisher=entry.publisher,
+            permissions=list(entry.permissions),
+            notes={"archive": entry.archive, "installedAt": receipt.installed_at},
+        )
+        self.store.upsert_extension(
+            extension.id,
+            str(extension.kind.value if hasattr(extension.kind, "value") else extension.kind),
+            extension.name,
+            extension.version,
+            extension.hash,
+            str(extension.state.value if hasattr(extension.state, "value") else extension.state),
+            licence=extension.licence,
+            publisher=extension.publisher,
+            detail={"source": "market", "archive": entry.archive, "permissions": list(entry.permissions)},
+        )
+        return receipt
+
     def set_state(self, extension_id: str, state: str) -> dict[str, Any]:
         extension = self._extension(extension_id)
         try:
