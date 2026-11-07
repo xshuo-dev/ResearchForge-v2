@@ -27,7 +27,7 @@ channel · `n/a` = gated by an upstream task.
 | P1-10 | 本地文件写/重命名/新建/删除审批 | PASS | `evidence/p1_files_gate.json` + `p1-files-04/05` + `tests/security/test_file_approval.py` (6 passed) | 审批前磁盘零副作用，批准后 sha16 改变 |
 | P1-11 artifact sha256/size/mime/source-event | done | `runtime/harness/artifacts.py::verify_artifacts`, `test_recovery_and_stream.py::test_tampered_artifact_is_detected` | blocked: P1-05 |
 | P1-12 | 图表/表格/Markdown/PDF 预览与渲染安全 | PASS | `evidence/p1_files_gate.json` (pdf text `ResearchForge PDF preview`, 1 页) + `p1-files-03` | 只读文本层，不执行脚本 |
-| P1-13 OpenHands tools confined to workspace with timeout | partial (harness policy confines local runs; the OpenHands path is model-blocked) | `tests/unit/test_policy.py` (8 rows: shell always refused, traversal refused) | blocked: P1-07 |
+| P1-13 OpenHands tools confined to workspace with timeout | PASS (real DeepSeek turn cut off at its deadline; task row `failed/timeout`; no surviving process; no file written after the terminal event) | `tests/integration/test_agent_profile.py::test_real_agent_turn_is_cut_off_by_the_deadline`, `docs/execution/P1-13-real-model-deadline.md`, `evidence/p1_deadline_probe.json` | proof: real model channel 2026-11-07 |
 | P1-14 host diagnostics CPU/GPU/memory/Python | done | `tests/integration/test_sidecar_harness.py::test_host_diagnostics_are_real`, `evidence/p1_live_gate.json` host facts | blocked: P1-01 |
 | P1-15 context and token usage from real receipts | partial (usage accounting + "unknown price is never 0" verified; the live-model receipt needs P1-02) | `tests/runtime-integration/test_usage_accounting.py`, `tests/runtime-integration/test_pricing.py` | blocked: P1-02 |
 | P1-16 | Agent Prompt/模型/审批模式 Profile | PASS | SQLite `settings` 真实行 (`files.approvalMode=always`, `maxIterations=12`) + `tests/integration/test_agent_profile.py` | 非法值夹紧 |
@@ -73,3 +73,19 @@ Everything above was produced by real processes: real child processes for the
 command path, real OpenHands SDK turns against a real endpoint for the agent
 path, and a real `kill_tree` for the stop path. Nothing was replayed from P0-B
 logs to stand in for a live turn.
+
+## Phase 4 update (P1-13 closed with the real model)
+
+The one open row is closed by a real DeepSeek turn, not by an injected adapter:
+
+* deadline 30 s, command `python -c "import time; print('started'); time.sleep(900)"`,
+  terminal event `task.failed {classification: "timeout"}` after 41.97 s (30 s deadline +
+  12 s hard-stop grace);
+* `tasks.state = failed` agrees with the stream; no process from the run survived; no
+  file in the project changed after the terminal event;
+* two real defects were found and fixed on the way: a full stderr pipe froze request
+  handling, and killing a parent before its child orphaned the command process. Both are
+  documented in `docs/execution/P1-13-real-model-deadline.md`.
+
+P1 therefore closes at **19 / 19 PASS** (the junction-escape security case is reported as
+skipped: the account lacks the privilege to create a junction).

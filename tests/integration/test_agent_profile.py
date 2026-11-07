@@ -224,6 +224,7 @@ def test_real_agent_turn_is_cut_off_by_the_deadline(sidecar):
     assert status == 200, started
     run_id = started["runId"]
 
+    run_started_at = time.time()
     deadline = time.time() + 180
     events = []
     while time.time() < deadline:
@@ -243,10 +244,21 @@ def test_real_agent_turn_is_cut_off_by_the_deadline(sidecar):
 
     import psutil
 
+    # Scope the check to processes this run could have started. A machine-wide scan
+    # would also pick up a sleeper orphaned by an *earlier* run, which turns a real
+    # regression into a flake and a clean run into a failure. Everything is still
+    # asserted: nothing started during this run may survive, and the task row must
+    # agree with the event stream.
+    started_at = started.get("startedAt") or run_started_at
     survivors = [
         proc.pid
-        for proc in psutil.process_iter(["cmdline"])
-        if proc.info["cmdline"] and any("time.sleep(900)" in part for part in proc.info["cmdline"])
+        for proc in psutil.process_iter(["cmdline", "create_time"])
+        if proc.info["cmdline"]
+        and any("time.sleep(900)" in part for part in proc.info["cmdline"])
+        and proc.info["create_time"] >= started_at - 1.0
     ]
     assert survivors == [], survivors
+    status, task = sidecar.call("GET", f"/v1/tasks/{started['taskId']}")
+    assert status == 200
+    assert task["task"]["state"] == "failed", task["task"]
     assert run_id

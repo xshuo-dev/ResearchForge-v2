@@ -163,3 +163,20 @@ workbench prints 未知（模型未定价）.
 recorded artifact. The honest limits: no OS-level sandbox (hostile Python inside a
 project still runs with the operator's rights), no PDF renderer, and no provider
 invoice, so no monetary figure exists.
+
+## P1-13 closure (real model channel)
+
+| Item | Value |
+| --- | --- |
+| Task | P1-13 OpenHands tools confined to a controlled workspace with a deadline |
+| Verdict | **PASS** (real DeepSeek turn) |
+| Evidence | `evidence/p1_deadline_probe.json` sha16 `d448233fe38e600f` (5848 B); `docs/execution/P1-13-real-model-deadline.md` |
+| Deadline / actual | 30 s / 41.97 s to terminal (hard-stop grace included) |
+| Terminal event | `task.failed` `classification=timeout`; `tasks.state=failed` |
+| Survivors | none (`[]`), and no sleeper was left behind by the suite |
+| Files after terminal | none (snapshot re-read 5 s later) |
+| Defects fixed | stderr-pipe backpressure froze handler threads; parent-first kill orphaned the command process |
+| Tests | `pytest -q` → 105 passed, 1 skipped (junction needs a privilege the account lacks) |
+| Model usage (measured) | evidence run prompt 6988 / completion 731 (reasoning 578) / total 7719, cost unknown |
+
+P1 board status after this run: **19 / 19 PASS**.

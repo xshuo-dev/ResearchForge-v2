@@ -611,20 +611,45 @@ class Handler(BaseHTTPRequestHandler):
         self._dispatch("PUT")
 
 
-def _silence_stdout() -> None:
-    """Point stdout at the null device once the ready ticket is out.
+def _detach_console(state_dir: Path) -> Path | None:
+    """Detach stdout/stderr from the host pipes once the ready ticket is out.
 
-    The host reads exactly one line from the pipe and then stops draining it.
-    Any later write - libraries printing, rich rendering a conversation - raises
-    ``OSError: [Errno 22] Invalid argument`` on Windows and would abort a live
-    turn, so stdout is closed for business after the handshake. Diagnostics go
-    to stderr, which the host keeps draining.
+    Two separate Windows failures made this necessary:
+
+    * stdout: the host reads exactly one line (the ready ticket) and then stops
+      draining the pipe. Any later write - a library printing, rich rendering a
+      conversation - raises ``OSError: [Errno 22] Invalid argument`` and aborts a
+      live turn, so stdout is closed for business after the handshake.
+    * stderr: a pipe nobody drains fills up (64 KiB). The next write then blocks
+      the writing thread, and because ``BaseHTTPRequestHandler`` logs every
+      request before flushing its body, a full stderr pipe froze request handling
+      until the client's socket timeout fired - a real, observed stall during a
+      cancelled agent turn.
+
+    Diagnostics therefore go to ``<state_dir>/sidecar.log``: writes to a file
+    cannot block on a parent that stopped reading, and the log survives for
+    support. Startup failures still reach the host pipe because this runs only
+    after the ticket.
     """
+    log_path = None
     try:
         devnull = os.open(os.devnull, os.O_WRONLY)
         os.dup2(devnull, sys.stdout.fileno())
     except (OSError, ValueError):
         pass
+    try:
+        state_dir.mkdir(parents=True, exist_ok=True)
+        handle = os.open(
+            str(state_dir / "sidecar.log"),
+            os.O_WRONLY | os.O_CREAT | os.O_APPEND,
+            0o600,
+        )
+        os.dup2(handle, sys.stderr.fileno())
+        os.close(handle)
+        log_path = state_dir / "sidecar.log"
+    except (OSError, ValueError):
+        pass
+    return log_path
 
 
 def watch_parent(parent_pid: int, on_gone) -> None:
@@ -683,7 +708,7 @@ def serve(
         + "\n"
     )
     sys.stdout.flush()
-    _silence_stdout()
+    _detach_console(state_dir)
 
     def _on_parent_gone() -> None:
         # Kill any live run first: its children would outlive the sidecar.

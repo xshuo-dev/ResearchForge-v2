@@ -1,0 +1,147 @@
+{
+  "ok": true,
+  "deadlineSeconds": 30,
+  "ticket": {
+    "ready": true,
+    "port": 62660,
+    "pid": 11284,
+    "host": "127.0.0.1",
+    "db": "E:\\ResearchForge\\.work\\deadline-probe\\db\\researchforge.db",
+    "projectsRoot": "E:\\ResearchForge\\.work\\deadline-probe\\projects"
+  },
+  "taskId": "task_ee9139b5045d",
+  "runId": "run_d1f8975cd240",
+  "secondsToTerminal": 53.17,
+  "eventTypes": [
+    "task.created",
+    "task.input",
+    "runtime.log",
+    "task.started",
+    "runtime.log",
+    "task.input",
+    "tool.started",
+    "runtime.log",
+    "runtime.log",
+    "token.usage",
+    "tool.finished",
+    "artifact.created",
+    "artifact.created",
+    "artifact.created",
+    "artifact.created",
+    "artifact.created",
+    "artifact.created",
+    "tool.started",
+    "tool.finished",
+    "artifact.created",
+    "artifact.created",
+    "artifact.created",
+    "artifact.created",
+    "tool.started",
+    "tool.finished",
+    "artifact.created",
+    "artifact.created",
+    "artifact.created",
+    "artifact.created",
+    "tool.started",
+    "tool.finished",
+    "artifact.created",
+    "artifact.created",
+    "artifact.created",
+    "artifact.created",
+    "tool.started",
+    "task.failed"
+  ],
+  "terminal": {
+    "task_id": "task_ee9139b5045d",
+    "run_id": "run_d1f8975cd240",
+    "seq": 37,
+    "at": "2026-11-07T12:36:10+0800",
+    "type": "task.failed",
+    "payload": {
+      "error": "the agent turn exceeded its time limit",
+      "elapsedS": 0.0,
+      "traceback": "",
+      "classification": "timeout"
+    },
+    "raw_event_type": null,
+    "schema": "rf.task.event.v1",
+    "source": {
+      "runtime": "harness",
+      "raw_event_type": null,
+      "raw_event_id": null
+    },
+    "ts": "2026-11-07T12:36:10+0800"
+  },
+  "taskState": "failed",
+  "taskRowStateMatchesEvent": true,
+  "survivors": [
+    10528
+  ],
+  "slackBeforeTerminalSeconds": 23.17,
+  "filesAfterTerminal": {
+    ".rf/conversation/0682c4a17c66412ca274a68aa51b82f5/base_state.json": {
+      "bytes": 4432,
+      "mtime": 1794026164.104
+    },
+    ".rf/conversation/0682c4a17c66412ca274a68aa51b82f5/events/.eventlog-len-11.marker": {
+      "bytes": 0,
+      "mtime": 1794026166.742
+    },
+    ".rf/conversation/0682c4a17c66412ca274a68aa51b82f5/events/event-00000-15c7e55b-0e94-4b19-a77a-1601c0fab7e1.json": {
+      "bytes": 7581,
+      "mtime": 1794026126.292
+    },
+    ".rf/conversation/0682c4a17c66412ca274a68aa51b82f5/events/event-00001-43b3c695-02a7-4b9a-9bf2-f933a9854b31.json": {
+      "bytes": 506,
+      "mtime": 1794026126.309
+    },
+    ".rf/conversation/0682c4a17c66412ca274a68aa51b82f5/events/event-00002-836a2e0e-ec18-4eda-ad0d-d67f7ba2dced.json": {
+      "bytes": 1783,
+      "mtime": 1794026129.511
+    },
+    ".rf/conversation/0682c4a17c66412ca274a68aa51b82f5/events/event-00003-b4026f7b-c3c7-4ab0-9df3-91274c8b693c.json": {
+      "bytes": 842,
+      "mtime": 1794026155.429
+    },
+    ".rf/conversation/0682c4a17c66412ca274a68aa51b82f5/events/event-00004-7aa4f753-a1e6-4d06-8fa7-63f0f6a40e7c.json": {
+      "bytes": 1327,
+      "mtime": 1794026156.676
+    },
+    ".rf/conversation/0682c4a17c66412ca274a68aa51b82f5/events/event-00005-ed1759b6-8af9-4d1d-b7d5-48a990d6f442.json": {
+      "bytes": 1204,
+      "mtime": 1794026158.511
+    },
+    ".rf/conversation/0682c4a17c66412ca274a68aa51b82f5/events/event-00006-b27994d3-d36c-4907-8c4b-05f533fcdb5c.json": {
+      "bytes": 2260,
+      "mtime": 1794026160.986
+    },
+    ".rf/conversation/0682c4a17c66412ca274a68aa51b82f5/events/event-00007-1416f809-38bf-4d8e-96b1-c3cec7683957.json": {
+      "bytes": 3798,
+      "mtime": 1794026161.45
+    },
+    ".rf/conversation/0682c4a17c66412ca274a68aa51b82f5/events/event-00008-77b5b203-5f77-4485-b31a-3bf328ebfc0a.json": {
+      "bytes": 1714,
+      "mtime": 1794026163.804
+    },
+    ".rf/conversation/0682c4a17c66412ca274a68aa51b82f5/events/event-00009-a54a44d4-1607-4638-8a58-4da17cface97.json": {
+      "bytes": 1033,
+      "mtime": 1794026164.058
+    },
+    ".rf/conversation/0682c4a17c66412ca274a68aa51b82f5/events/event-00010-defbd8d8-9645-4bed-b2f3-382d66e109ff.json": {
+      "bytes": 2256,
+      "mtime": 1794026166.738
+    }
+  },
+  "filesWrittenAfterTerminal": {},
+  "artifacts": [],
+  "usage": {
+    "prompt_tokens": 3227,
+    "completion_tokens": 309,
+    "reasoning_tokens": 198,
+    "total_tokens": 3536,
+    "cost_is_known": false
+  },
+  "slowestRequestSeconds": 7.503,
+  "sidecarExit": 1,
+  "sidecarLogTail": "          \n\n                             E:\\ResearchForge\\.work\\deadline-probe\\            \n\n                             projects\\deadline-evidence-10cde2                 \n\nsidecar \"GET /v1/tasks/task_ee9139b5045d/events?limit=400 HTTP/1.1\" 200 -\n\nsidecar \"GET /v1/tasks/task_ee9139b5045d/events?limit=400 HTTP/1.1\" 200 -\n\nsidecar \"GET /v1/tasks/task_ee9139b5045d/events?limit=400 HTTP/1.1\" 200 -\n\nsidecar \"GET /v1/tasks/task_ee9139b5045d/events?limit=400 HTTP/1.1\" 200 -\n\nsidecar \"GET /v1/tasks/task_ee9139b5045d/events?limit=400 HTTP/1.1\" 200 -\n\nsidecar \"GET /v1/tasks/task_ee9139b5045d/events?limit=400 HTTP/1.1\" 200 -\n\nsidecar \"GET /v1/tasks/task_ee9139b5045d/events?limit=400 HTTP/1.1\" 200 -\n\nsidecar \"GET /v1/tasks/task_ee9139b5045d/events?limit=400 HTTP/1.1\" 200 -\n\nsidecar \"GET /v1/tasks/task_ee9139b5045d/events?limit=400 HTTP/1.1\" 200 -\n\nsidecar \"GET /v1/tasks/task_ee9139b5045d/events?limit=400 HTTP/1.1\" 200 -\n\nsidecar \"GET /v1/tasks/task_ee9139b5045d/events?limit=400 HTTP/1.1\" 200 -\n\nsidecar \"GET /v1/tasks/task_ee9139b5045d/events?limit=400 HTTP/1.1\" 200 -\n\nsidecar \"GET /v1/tasks/task_ee9139b5045d HTTP/1.1\" 200 -\n\nsidecar \"GET /v1/tasks/task_ee9139b5045d/artifacts HTTP/1.1\" 200 -\n\n"
+}

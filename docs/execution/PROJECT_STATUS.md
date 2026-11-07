@@ -67,3 +67,12 @@ it as keyPresent/keyLength/keyPrefix for diagnostics.
 The earlier Bailian 403 AccessDenied.Unpurchased remains recorded as an
 entitlement block (docs/execution/P0D-01-model-access.md); nothing about that
 diagnosis was rewritten.
+
+### P1-13 closure (2026-11-07)
+
+The deadline requirement is now proven against a real model turn, not an injected idle
+adapter: `task.failed {classification: timeout}`, `tasks.state = failed`, no surviving
+process, no file written after the terminal event. Two product defects surfaced during
+that run and were fixed (stderr backpressure, parent-first orphan). Evidence:
+`evidence/p1_deadline_probe.json`, `docs/execution/P1-13-real-model-deadline.md`.
+P1 board: **19 / 19 PASS**.

@@ -100,6 +100,8 @@ class _LiveAgent:
         "cancel_worker",
         "timed_out",
         "finished",
+        "owned",
+        "started_at",
     )
 
     def __init__(self, task_id: str, run_id: str, adapter: OpenHandsRuntimeAdapter, recorder: StoreRecorder) -> None:
@@ -113,6 +115,10 @@ class _LiveAgent:
         self.cancel_worker: threading.Thread | None = None
         self.timed_out = False
         self.finished = False
+        # Every descendant seen during this turn, so an orphan stays visible even
+        # after its parent died and it left the process tree.
+        self.owned: set[int] = set()
+        self.started_at = time.time()
 
 
 def _survivors(pids: Iterable[int]) -> list[int]:
@@ -130,6 +136,48 @@ def _quietly(action: Callable[[], Any]) -> Callable[[], None]:
             pass
 
     return run
+
+
+def _descendants() -> list[tuple[int, float]]:
+    """(pid, create_time) for every live descendant of this sidecar process."""
+    try:
+        parent = psutil.Process(os.getpid())
+        children = parent.children(recursive=True)
+    except psutil.Error:
+        return []
+    found: list[tuple[int, float]] = []
+    for child in children:
+        try:
+            if child.is_running():
+                found.append((child.pid, child.create_time()))
+        except psutil.Error:
+            continue
+    return found
+
+
+def track_owned(live: "_LiveAgent") -> set[int]:
+    """Remember descendants created during this turn (they are the run's children)."""
+    for pid, created in _descendants():
+        if created >= live.started_at - 1.0:
+            live.owned.add(pid)
+    return live.owned
+
+
+def kill_owned(live: "_LiveAgent") -> list[int]:
+    """Kill the run's processes youngest-first, then report what actually died.
+
+    Youngest first matters: a PowerShell host starts before the python.exe it runs,
+    so killing by discovery order would drop the parent and orphan the child before
+    it is ever touched.
+    """
+    track_owned(live)
+    created: dict[int, float] = {}
+    for pid, when in _descendants():
+        created[pid] = when
+    targets = sorted(live.owned, key=lambda pid: created.get(pid, 0.0), reverse=True)
+    for pid in targets:
+        kill_tree(pid)
+    return targets
 
 
 def python_children() -> set[int]:
@@ -265,6 +313,7 @@ class AgentRunner:
         deadline = time.time() + timeout_seconds
         while time.time() < deadline:
             time.sleep(0.25)
+            track_owned(live)
             with self._lock:
                 if self._live.get(live.run_id) is None:
                     return
@@ -279,9 +328,10 @@ class AgentRunner:
                 "message": f"agent turn exceeded {timeout_seconds:.0f}s; terminating the process tree",
             },
         )
-        pids = sorted(python_children() - live.baseline)
-        for pid in pids:
-            kill_tree(pid)
+        live.recorder.record(
+            "runtime.log",
+            {"level": "info", "message": f"terminating {len(kill_owned(live))} process(es) for this turn"},
+        )
         hard_stop = getattr(live.adapter, "hard_stop", None)
         if callable(hard_stop):
             helper = threading.Thread(target=_quietly(hard_stop), name=f"hard-stop-{live.run_id}", daemon=True)
@@ -406,7 +456,7 @@ class AgentRunner:
         helper.start()
         helper.join(timeout=4.0)
 
-        survivors = sorted(python_children() - live.baseline)
+        survivors = sorted(track_owned(live) - live.baseline)
         deadline = time.time() + GRACE_SECONDS
         while time.time() < deadline and survivors:
             time.sleep(0.25)
@@ -416,9 +466,8 @@ class AgentRunner:
         # Phase 1b: the polite signal does not reach a running command, so kill the
         # tool processes we own directly. This is the same tree the SDK's
         # WindowsTerminal would kill; doing it here keeps the stop deterministic.
-        survivors = _survivors(survivors)
-        for pid in survivors:
-            kill_tree(pid)
+        kill_owned(live)
+        survivors = _survivors(sorted(live.owned - live.baseline))
         deadline = time.time() + 5.0
         while time.time() < deadline:
             survivors = _survivors(survivors)
