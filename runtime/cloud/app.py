@@ -8,6 +8,7 @@ never fetches user-supplied URLs, so there is no SSRF surface here by constructi
 
 from __future__ import annotations
 
+import contextlib
 import datetime
 import json
 import pathlib
@@ -19,6 +20,7 @@ from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
 from starlette.middleware.base import BaseHTTPMiddleware
 
+from ..billing import BillingService, OrderError, PaymentError
 from .auth import AuthError, AuthService, RegistrationError
 from .devices import DeviceError, DeviceRegistry
 from .gateway import BudgetExceeded, GatewayError, ModelGateway, RateLimited
@@ -42,7 +44,15 @@ SECURITY_HEADERS = {
 }
 
 UNSAFE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
-CSRF_EXEMPT = {"/v1/auth/login", "/v1/auth/register", "/v1/auth/reset", "/v1/auth/reset/complete"}
+CSRF_EXEMPT = {
+    "/v1/auth/login",
+    "/v1/auth/register",
+    "/v1/auth/reset",
+    "/v1/auth/reset/complete",
+    # The payment provider cannot hold a session cookie; it authenticates with an
+    # HMAC signature over the body instead (verified in BillingService.webhook).
+    "/v1/billing/webhook",
+}
 #: Endpoints that must work without a session cookie. Everything else under /v1/
 #: (including /v1/auth/session and /v1/auth/logout) resolves an identity first.
 ANONYMOUS_PATHS = frozenset(CSRF_EXEMPT)
@@ -65,6 +75,7 @@ class Container:
             sealer=self.sealer,
             rate_limit_per_minute=settings.rate_limit_per_minute,
         )
+        self.billing = BillingService(db, master_key=settings.master_key)
 
 
 class LimitsMiddleware(BaseHTTPMiddleware):
@@ -141,12 +152,20 @@ def create_app(settings: Settings, *, db: Database | None = None) -> FastAPI:
     database = db or Database(settings.database_url)
     container = Container(settings, database)
 
+    @contextlib.asynccontextmanager
+    async def lifespan(_: FastAPI):
+        # The plan catalogue is required data: a workspace cannot buy what is not for
+        # sale, so this fails loudly rather than serving a half-configured instance.
+        container.billing.bootstrap()
+        yield
+
     app = FastAPI(
         title="ResearchForge control plane",
         version="5.0.0",
         docs_url="/docs" if settings.docs_enabled else None,
         redoc_url=None,
         openapi_url="/openapi.json" if settings.docs_enabled else None,
+        lifespan=lifespan,
     )
     app.state.container = container
     app.state.settings = settings
@@ -456,6 +475,80 @@ def create_app(settings: Settings, *, db: Database | None = None) -> FastAPI:
         identity = _require_user(request)
         return container.gateway.key_hint(user_id=identity["userId"])
 
+    # -- billing ---------------------------------------------------------
+    @app.get("/v1/billing/plans")
+    def billing_plans(request: Request):
+        _require_user(request)
+        return {"plans": container.billing.plans.all(), "provider": "sandbox", "sandbox": True}
+
+    @app.get("/v1/billing/overview")
+    def billing_overview(request: Request, workspaceId: str):
+        identity = _require_user(request)
+        container.tenants.require_workspace(identity["userId"], workspaceId)
+        return container.billing.overview(workspace_id=workspaceId)
+
+    @app.post("/v1/billing/subscription/preview")
+    def billing_preview(payload: dict, request: Request):
+        identity = _require_user(request)
+        workspace_id = payload.get("workspaceId", "")
+        container.tenants.require_workspace(identity["userId"], workspace_id, roles=("owner", "admin"))
+        current = container.billing.plans.current(workspace_id=workspace_id)["plan"]["planId"]
+        return container.billing.plans.check_transition(current, payload.get("planId", ""))
+
+    @app.post("/v1/billing/orders")
+    def billing_create_order(payload: dict, request: Request):
+        identity = _require_user(request)
+        workspace_id = payload.get("workspaceId", "")
+        container.tenants.require_workspace(identity["userId"], workspace_id, roles=("owner", "admin"))
+        return container.billing.orders.create(
+            workspace_id=workspace_id,
+            plan_id=payload.get("planId", ""),
+            idempotency_key=payload.get("idempotencyKey", ""),
+        )
+
+    @app.get("/v1/billing/orders")
+    def billing_orders(request: Request, workspaceId: str, limit: int = 50):
+        identity = _require_user(request)
+        container.tenants.require_workspace(identity["userId"], workspaceId)
+        return {"orders": container.billing.orders.list(workspace_id=workspaceId, limit=limit)}
+
+    @app.get("/v1/billing/orders/{order_id}")
+    def billing_order(request: Request, order_id: str, workspaceId: str):
+        identity = _require_user(request)
+        container.tenants.require_workspace(identity["userId"], workspaceId)
+        return container.billing.orders.get(workspace_id=workspaceId, order_id=order_id)
+
+    @app.post("/v1/billing/orders/{order_id}/checkout")
+    def billing_checkout(request: Request, order_id: str, payload: dict):
+        identity = _require_user(request)
+        workspace_id = payload.get("workspaceId", "")
+        container.tenants.require_workspace(identity["userId"], workspace_id, roles=("owner", "admin"))
+        return container.billing.checkout(workspace_id=workspace_id, order_id=order_id)
+
+    @app.post("/v1/billing/orders/{order_id}/cancel")
+    def billing_cancel(request: Request, order_id: str, payload: dict):
+        identity = _require_user(request)
+        workspace_id = payload.get("workspaceId", "")
+        container.tenants.require_workspace(identity["userId"], workspace_id, roles=("owner", "admin"))
+        return container.billing.orders.cancel(workspace_id=workspace_id, order_id=order_id)
+
+    @app.post("/v1/billing/webhook")
+    async def billing_webhook(request: Request):
+        """Provider -> server. Authenticated by HMAC signature, never by a cookie."""
+
+        body = await request.body()
+        headers = {key.lower(): value for key, value in request.headers.items()}
+        return container.billing.webhook(body=body, headers=headers)
+
+    @app.get("/v1/billing/credits")
+    def billing_credits(request: Request, workspaceId: str, limit: int = 50):
+        identity = _require_user(request)
+        container.tenants.require_workspace(identity["userId"], workspaceId)
+        return {
+            "balance": container.billing.ledger.balance(workspace_id=workspaceId),
+            "entries": container.billing.ledger.entries(workspace_id=workspaceId, limit=limit),
+        }
+
     # -- error handling --------------------------------------------------
     @app.exception_handler(TenantError)
     def tenant_error(_: Request, exc: TenantError):
@@ -486,6 +579,14 @@ def create_app(settings: Settings, *, db: Database | None = None) -> FastAPI:
 
     @app.exception_handler(AuthError)
     def auth_error(_: Request, exc: AuthError):
+        return _error(exc.status, str(exc))
+
+    @app.exception_handler(OrderError)
+    def order_error(_: Request, exc: OrderError):
+        return _error(exc.status, str(exc))
+
+    @app.exception_handler(PaymentError)
+    def payment_error(_: Request, exc: PaymentError):
         return _error(exc.status, str(exc))
 
     @app.exception_handler(SecurityError)
