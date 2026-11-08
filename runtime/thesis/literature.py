@@ -158,7 +158,12 @@ class Provider:
     def _get_json(self, url: str, *, query: str) -> tuple[Any, Provenance]:
         self._wait()
         started = time.monotonic()
-        status, headers, body = self.transport(url, self.timeout)
+        try:
+            status, headers, body = self.transport(url, self.timeout)
+        except LiteratureError:
+            raise
+        except Exception as error:  # noqa: BLE001 - network stack raises many shapes
+            raise LiteratureError(f"{self.name} request failed: {type(error).__name__}: {error}") from error
         elapsed = int((time.monotonic() - started) * 1000)
         self.requests += 1
         retry_after = headers.get("Retry-After") or headers.get("retry-after")
@@ -309,7 +314,12 @@ class Arxiv(Provider):
         url = f"{ARXIV_API}?{params}"
         self._wait()
         started = time.monotonic()
-        status, headers, body = self.transport(url, self.timeout)
+        try:
+            status, headers, body = self.transport(url, self.timeout)
+        except LiteratureError:
+            raise
+        except Exception as error:  # noqa: BLE001 - network stack raises many shapes
+            raise LiteratureError(f"{self.name} request failed: {type(error).__name__}: {error}") from error
         self.requests += 1
         elapsed = int((time.monotonic() - started) * 1000)
         provenance = Provenance(
