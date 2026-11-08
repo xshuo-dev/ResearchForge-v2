@@ -9,6 +9,7 @@ which limits will shrink.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from typing import Dict, Mapping
 
 from ..cloud.store import Database, execute, fetch_all, fetch_one
@@ -120,16 +121,53 @@ class PlanCatalog:
         return [_to_plan(row).describe() for row in rows]
 
     # -- subscription ---------------------------------------------------
+    def expire_if_due(self, *, workspace_id: str) -> None:
+        """Lazy expiry: an active subscription past its period end becomes past_due.
+
+        Expiry is evaluated when someone asks about the workspace rather than by a
+        scheduler, and the caller is told the period ended instead of silently
+        keeping paid limits forever.
+        """
+
+        with self.db.begin() as conn:
+            row = fetch_one(
+                conn,
+                "SELECT state, period_end FROM subscription WHERE workspace_id = :w FOR UPDATE",
+                {"w": workspace_id},
+            )
+            if row is None or str(row["state"]) != "active":
+                return
+            if row["period_end"] > datetime.now(timezone.utc):
+                return
+            execute(
+                conn,
+                "UPDATE subscription SET state = 'past_due', updated_at = now() WHERE workspace_id = :w",
+                {"w": workspace_id},
+            )
+
     def current(self, *, workspace_id: str) -> dict:
+        self.expire_if_due(workspace_id=workspace_id)
         with self.db.read() as conn:
             row = fetch_one(conn, "SELECT * FROM subscription WHERE workspace_id = :w", {"w": workspace_id})
         if row is None:
             plan = self.get("free")
             return {"plan": plan.describe(), "state": "active", "seats": 0, "limits": _limits(plan)}
+        state = str(row["state"])
+        if state != "active":
+            plan = self.get("free")
+            return {
+                "plan": plan.describe(),
+                "state": state,
+                "previousPlan": str(row["plan_id"]),
+                "periodStart": row["period_start"].isoformat(),
+                "periodEnd": row["period_end"].isoformat(),
+                "creditsGranted": int(row["credits_granted"]),
+                "limits": _limits(plan),
+            }
         plan = self.get(str(row["plan_id"]))
         return {
             "plan": plan.describe(),
-            "state": str(row["state"]),
+            "state": state,
             "periodStart": row["period_start"].isoformat(),
             "periodEnd": row["period_end"].isoformat(),
             "creditsGranted": int(row["credits_granted"]),

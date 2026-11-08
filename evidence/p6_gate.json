@@ -1,0 +1,96 @@
+{
+  "gate": "P6",
+  "ok": true,
+  "checkedAt": "2026-11-08T07:15:50.817660+00:00",
+  "checks": {
+    "p6SuitesPass": {
+      "returncode": 0,
+      "summary": "45 passed in 49.56s",
+      "passed": 45,
+      "failed": 0,
+      "ok": true
+    },
+    "planCatalogue": {
+      "ok": true,
+      "plans": {
+        "free": {
+          "tier": 0,
+          "monthlyCents": 0,
+          "monthlyCredits": 2000,
+          "maxConcurrentTasks": 1,
+          "maxSeats": 1,
+          "gpuAllowed": false
+        },
+        "pro": {
+          "tier": 10,
+          "monthlyCents": 3900,
+          "monthlyCredits": 60000,
+          "maxConcurrentTasks": 2,
+          "maxSeats": 3,
+          "gpuAllowed": true
+        },
+        "team": {
+          "tier": 20,
+          "monthlyCents": 14900,
+          "monthlyCredits": 300000,
+          "maxConcurrentTasks": 4,
+          "maxSeats": 20,
+          "gpuAllowed": true
+        }
+      }
+    },
+    "livePaymentsRefused": {
+      "ok": true,
+      "providers": {
+        "alipay": {
+          "refused": true,
+          "status": 500,
+          "message": "provider 'alipay' would take real payments; this build only ships the sandbox"
+        },
+        "live": {
+          "refused": true,
+          "status": 500,
+          "message": "provider 'live' would take real payments; this build only ships the sandbox"
+        },
+        "paypal": {
+          "refused": true,
+          "status": 500,
+          "message": "provider 'paypal' would take real payments; this build only ships the sandbox"
+        },
+        "stripe": {
+          "refused": true,
+          "status": 500,
+          "message": "provider 'stripe' would take real payments; this build only ships the sandbox"
+        },
+        "wechatpay": {
+          "refused": true,
+          "status": 500,
+          "message": "provider 'wechatpay' would take real payments; this build only ships the sandbox"
+        }
+      },
+      "sandbox": {
+        "name": "SandboxProvider",
+        "checkout": {
+          "provider": "sandbox",
+          "sandbox": true,
+          "sessionId": "sbx_f474d9e9ea5f30cef9182e311238115c",
+          "url": "sandbox://checkout/sbx_f474d9e9ea5f30cef9182e311238115c",
+          "amountCents": 3900,
+          "currency": "usd",
+          "instructions": "This URL does not charge anything; use POST /v1/billing/webhook to simulate the result."
+        }
+      }
+    },
+    "uiBundle": {
+      "ok": true,
+      "bytes": 7625788,
+      "endpoints": {
+        "/v1/billing/plans": true,
+        "/v1/billing/overview": true,
+        "/v1/billing/orders": true,
+        "/v1/billing/subscription/preview": true
+      }
+    }
+  },
+  "note": "billing and market suites run against a real PostgreSQL 16 instance; the payment provider is the sandbox one and every live gateway is refused; no money moved and no cloud resource was created"
+}

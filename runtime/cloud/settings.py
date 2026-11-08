@@ -51,6 +51,10 @@ class Settings:
     data_dir: pathlib.Path = pathlib.Path(".tools/cloud")
     object_store_dir: pathlib.Path = pathlib.Path(".tools/cloud/objects")
     max_upload_bytes: int = 52_428_800
+    # Operator accounts may review market submissions and triage abuse reports. This is a
+    # deployment allowlist rather than a database role: an operator is a person the
+    # deployment owner named, and revoking access means editing RF_OPERATOR_EMAILS.
+    operator_emails: Tuple[str, ...] = ()
     allowed_upload_types: Tuple[str, ...] = (
         "text/csv",
         "text/plain",
@@ -99,6 +103,7 @@ class Settings:
             "allowed_origins": list(self.allowed_origins),
             "max_body_bytes": self.max_body_bytes,
             "rate_limit_per_minute": self.rate_limit_per_minute,
+            "operators": len(self.operator_emails),
             "master_key_bytes": len(self.master_key),
         }
 
@@ -145,6 +150,11 @@ def load_settings(env: dict | None = None) -> Settings:
         data_dir=pathlib.Path(source.get("RF_CLOUD_DATA", ".tools/cloud")),
         object_store_dir=pathlib.Path(source.get("RF_CLOUD_OBJECTS", ".tools/cloud/objects")),
         max_upload_bytes=int(source.get("RF_MAX_UPLOAD", 52_428_800)),
+        operator_emails=tuple(
+            item.strip().lower()
+            for item in source.get("RF_OPERATOR_EMAILS", "").split(",")
+            if item.strip()
+        ),
     )
 
 

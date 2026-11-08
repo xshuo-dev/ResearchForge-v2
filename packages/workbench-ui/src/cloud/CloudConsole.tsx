@@ -31,6 +31,43 @@ export interface CloudBudget {
   exhausted: boolean;
 }
 
+export interface CloudPlan {
+  planId: string;
+  name: string;
+  tier: number;
+  monthlyCents: number;
+  monthlyCredits: number;
+  maxConcurrentTasks: number;
+  maxSeats: number;
+  gpuAllowed: boolean;
+}
+
+export interface CloudOverview {
+  workspaceId: string;
+  plan: CloudPlan;
+  credits: number;
+  subscription: { planId: string; state: string; periodEnd?: string | null } | null;
+}
+
+export interface CloudTransition {
+  direction: string;
+  from: string;
+  to: string;
+  effective: string;
+  limitsThatShrink: string[];
+  dataDeleted: boolean;
+}
+
+export interface CloudOrder {
+  orderId: string;
+  planId: string;
+  amountCents: number;
+  currency: string;
+  state: string;
+  provider: string;
+  createdAt?: string;
+}
+
 export interface CloudApi {
   session(): Promise<{ userId: string; email: string; workspaces: CloudWorkspace[] } | null>;
   login(email: string, password: string): Promise<void>;
@@ -41,6 +78,12 @@ export interface CloudApi {
   approveDevice(workspaceId: string, deviceId: string): Promise<void>;
   revokeDevice(workspaceId: string, deviceId: string): Promise<void>;
   budget(workspaceId: string): Promise<CloudBudget>;
+  plans(): Promise<CloudPlan[]>;
+  billingOverview(workspaceId: string): Promise<CloudOverview>;
+  previewSubscription(workspaceId: string, planId: string): Promise<CloudTransition>;
+  orders(workspaceId: string): Promise<CloudOrder[]>;
+  createOrder(workspaceId: string, planId: string): Promise<CloudOrder>;
+  checkout(workspaceId: string, orderId: string): Promise<{ checkoutUrl: string; provider: string; sandbox: boolean }>;
 }
 
 interface Props {
@@ -70,6 +113,11 @@ export default function CloudConsole({ api, title = "ResearchForge Cloud" }: Pro
   const [activeWorkspace, setActiveWorkspace] = useState<string>("");
   const [devices, setDevices] = useState<CloudDevice[]>([]);
   const [budget, setBudget] = useState<CloudBudget | null>(null);
+  const [plans, setPlans] = useState<CloudPlan[]>([]);
+  const [overview, setOverview] = useState<CloudOverview | null>(null);
+  const [orders, setOrders] = useState<CloudOrder[]>([]);
+  const [transition, setTransition] = useState<CloudTransition | null>(null);
+  const [checkoutUrl, setCheckoutUrl] = useState<string | null>(null);
 
 
   const refreshDevices = useCallback(
@@ -79,6 +127,48 @@ export default function CloudConsole({ api, title = "ResearchForge Cloud" }: Pro
     },
     [api],
   );
+
+  const refreshBilling = useCallback(
+    async (workspaceId: string) => {
+      if (!workspaceId) return;
+      const [catalogue, current, history] = await Promise.all([
+        api.plans(),
+        api.billingOverview(workspaceId),
+        api.orders(workspaceId),
+      ]);
+      setPlans(catalogue);
+      setOverview(current);
+      setOrders(history);
+    },
+    [api],
+  );
+
+  const choosePlan = async (planId: string) => {
+    if (!activeWorkspace) return;
+    setError(null);
+    setCheckoutUrl(null);
+    try {
+      setTransition(await api.previewSubscription(activeWorkspace, planId));
+    } catch (cause) {
+      setError(String(cause));
+    }
+  };
+
+  const startCheckout = async () => {
+    if (!activeWorkspace || !transition) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const order = await api.createOrder(activeWorkspace, transition.to);
+      const session = await api.checkout(activeWorkspace, order.orderId);
+      setCheckoutUrl(session.checkoutUrl);
+      await refreshBilling(activeWorkspace);
+    } catch (cause) {
+      setError(String(cause));
+    } finally {
+      setBusy(false);
+    }
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -93,7 +183,10 @@ export default function CloudConsole({ api, title = "ResearchForge Cloud" }: Pro
           setWorkspaces(list);
           const first = list[0]?.workspaceId ?? "";
           setActiveWorkspace(first);
-          if (first) await refreshDevices(first);
+          if (first) {
+            await refreshDevices(first);
+            await refreshBilling(first);
+          }
         }
       } catch (cause) {
         if (!cancelled) setError(String(cause));
@@ -104,7 +197,7 @@ export default function CloudConsole({ api, title = "ResearchForge Cloud" }: Pro
     return () => {
       cancelled = true;
     };
-  }, [api, refreshDevices]);
+  }, [api, refreshBilling, refreshDevices]);
 
   const signIn = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -118,7 +211,10 @@ export default function CloudConsole({ api, title = "ResearchForge Cloud" }: Pro
       setWorkspaces(list);
       const first = list[0]?.workspaceId ?? "";
       setActiveWorkspace(first);
-      if (first) await refreshDevices(first);
+      if (first) {
+        await refreshDevices(first);
+        await refreshBilling(first);
+      }
       setPassword("");
     } catch (cause) {
       setError(String(cause));
@@ -134,11 +230,19 @@ export default function CloudConsole({ api, title = "ResearchForge Cloud" }: Pro
     setBudget(null);
     setWorkspaces([]);
     setActiveWorkspace("");
+    setPlans([]);
+    setOverview(null);
+    setOrders([]);
+    setTransition(null);
+    setCheckoutUrl(null);
   };
 
   const chooseWorkspace = async (workspaceId: string) => {
     setActiveWorkspace(workspaceId);
+    setTransition(null);
+    setCheckoutUrl(null);
     await refreshDevices(workspaceId);
+    await refreshBilling(workspaceId);
   };
 
   const approve = async (deviceId: string) => {
@@ -259,6 +363,68 @@ export default function CloudConsole({ api, title = "ResearchForge Cloud" }: Pro
               ) : (
                 <p className="muted">尚未设置预算</p>
               )}
+            </section>
+
+            <section className="cloud-panel">
+              <header>
+                <h2>会员与额度</h2>
+                <span className="muted">
+                  {overview ? `${overview.plan.name} · ${overview.credits} 额度` : "…"}
+                </span>
+              </header>
+              <ul className="cloud-plans">
+                {plans.map((plan) => (
+                  <li key={plan.planId} className={overview?.plan.planId === plan.planId ? "is-active" : ""}>
+                    <strong>{plan.name}</strong>
+                    <span className="muted">
+                      {(plan.monthlyCents / 100).toFixed(0)} 元/月 · {plan.monthlyCredits} 额度 ·{" "}
+                      {plan.maxConcurrentTasks} 并发 · {plan.maxSeats} 席位
+                      {plan.gpuAllowed ? " · GPU" : ""}
+                    </span>
+                    <button
+                      className="ghost-button"
+                      onClick={() => void choosePlan(plan.planId)}
+                      disabled={overview?.plan.planId === plan.planId}
+                    >
+                      {overview?.plan.planId === plan.planId ? "当前计划" : "选择"}
+                    </button>
+                  </li>
+                ))}
+                {plans.length === 0 ? <li className="muted">正在读取计划…</li> : null}
+              </ul>
+              {transition ? (
+                <div className="cloud-transition">
+                  <p>
+                    {transition.direction === "upgrade" ? "立即升级" : "到期后降级"}：{transition.from} →{" "}
+                    {transition.to}
+                  </p>
+                  {transition.limitsThatShrink.length > 0 ? (
+                    <p className="cloud-warn">
+                      将收紧：{transition.limitsThatShrink.join("、")}（数据不会被删除）
+                    </p>
+                  ) : null}
+                  <button className="ghost-button" onClick={() => void startCheckout()} disabled={busy}>
+                    沙箱结账
+                  </button>
+                </div>
+              ) : null}
+              {checkoutUrl ? (
+                <p className="muted">
+                  沙箱支付地址：<code>{checkoutUrl}</code> · 不会发生真实扣款
+                </p>
+              ) : null}
+              <ul className="cloud-orders">
+                {orders.map((order) => (
+                  <li key={order.orderId}>
+                    <code className="muted">{order.orderId.slice(0, 8)}</code>
+                    <span>{order.planId}</span>
+                    <span className="muted">{(order.amountCents / 100).toFixed(2)} 元</span>
+                    <span className={`dot ${order.state === "paid" ? "ok" : order.state === "failed" ? "bad" : "warn"}`} />
+                    <span className="muted">{order.state}</span>
+                  </li>
+                ))}
+                {orders.length === 0 ? <li className="muted">还没有订单</li> : null}
+              </ul>
             </section>
           </>
         ) : (

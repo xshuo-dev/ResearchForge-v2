@@ -123,6 +123,20 @@ class Account:
         return self.client.get(path)
 
 
+def login(client, email: str, password: str = "correct horse battery") -> "Account":
+    """Log a *separate* cookie jar in and return an Account for it.
+
+    The `account` fixture reuses one TestClient, so creating a second account on it
+    would rotate the first account's session cookie. Multi-user tests must give each
+    user its own client (see `other_client`) and then call this helper.
+    """
+
+    logged = client.post("/v1/auth/login", json={"email": email, "password": password})
+    assert logged.status_code == 200, logged.text
+    body = logged.json()
+    return Account(client, email, password, body["workspaces"][0]["workspaceId"], body["userId"], body["csrfToken"])
+
+
 @pytest.fixture()
 def account(client):
     def _make(email: str | None = None, password: str = "correct horse battery") -> Account:

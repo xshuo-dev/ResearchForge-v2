@@ -6,7 +6,16 @@
  * companion cookie. Base URL comes from the build environment, never from user input.
  */
 
-import type { CloudApi, CloudBudget, CloudDevice, CloudWorkspace } from "@rf/workbench-ui";
+import type {
+  CloudApi,
+  CloudBudget,
+  CloudDevice,
+  CloudOrder,
+  CloudOverview,
+  CloudPlan,
+  CloudTransition,
+  CloudWorkspace,
+} from "@rf/workbench-ui";
 
 // The build sets `window.__RF_CLOUD_URL__`; nothing user-controlled is read here.
 const BASE =
@@ -83,5 +92,32 @@ export const cloudClient: CloudApi = {
       `/v1/gateway/usage?workspaceId=${encodeURIComponent(workspaceId)}`,
     );
     return body.budget;
+  },
+  async plans() {
+    const body = await call<{ plans: CloudPlan[] }>("GET", "/v1/billing/plans");
+    return body.plans;
+  },
+  async billingOverview(workspaceId) {
+    return call<CloudOverview>("GET", `/v1/billing/overview?workspaceId=${encodeURIComponent(workspaceId)}`);
+  },
+  async previewSubscription(workspaceId, planId) {
+    return call<CloudTransition>("POST", "/v1/billing/subscription/preview", { workspaceId, planId });
+  },
+  async orders(workspaceId) {
+    const body = await call<{ orders: CloudOrder[] }>(
+      "GET",
+      `/v1/billing/orders?workspaceId=${encodeURIComponent(workspaceId)}`,
+    );
+    return body.orders;
+  },
+  async createOrder(workspaceId, planId) {
+    return call<CloudOrder>("POST", "/v1/billing/orders", { workspaceId, planId });
+  },
+  async checkout(workspaceId, orderId) {
+    return call<{ checkoutUrl: string; provider: string; sandbox: boolean }>(
+      "POST",
+      `/v1/billing/orders/${encodeURIComponent(orderId)}/checkout`,
+      { workspaceId },
+    );
   },
 };

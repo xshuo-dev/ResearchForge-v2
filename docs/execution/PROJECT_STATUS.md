@@ -1,6 +1,6 @@
 # Project status — ResearchForge v6
 
-Updated: 2026-11-08 (after P5)
+Updated: 2026-11-08 (after P6)
 
 ## Where we are
 
@@ -15,7 +15,7 @@ Updated: 2026-11-08 (after P5)
 | P3 thesis studio | PASS (21/21) | `docs/execution/P3_REPORT.md`, `evidence/p3_gate.json` |
 | P4 advanced research | PASS (15/15; ARC integration BLOCKED by upstream) | `docs/execution/P4_REPORT.md`, `docs/execution/P4-03-tooling-and-licence.md`, `evidence/p4_gate.json`, [ADR 0007](docs/adr/0007-workflow-executor-boundary.md) |
 | P5 web / cloud control plane | PASS (21/21, pre-production only) | `docs/execution/P5_REPORT.md`, `docs/execution/P5-21-predeployment-checklist.md`, `evidence/p5_load.json`, [ADR 0008](docs/adr/0008-cloud-architecture.md) |
-| P6 membership / billing / operator console | not started | — |
+| P6 membership / billing / operator console | PASS (18/18, sandbox payments only) | `docs/execution/P6_REPORT.md`, `evidence/p6_gate.json` |
 | P7 hardening / packaging / release candidate | not started | — |
 
 ## Repository shape (v6)
@@ -95,7 +95,18 @@ that run and were fixed (stderr backpressure, parent-first orphan). Evidence:
 - Multi-user web→desktop e2e passes with a real WebSocket handshake and a real PostgreSQL.
 - Next: P6 (membership / billing / operator console), sandbox payments only.
 
+## P6 gate (2026-11-08)
+
+- 18/18 P6 tasks PASS; `pytest -q` 426 passed / 5 skipped, cloud suite 128 passed.
+- `evidence/p6_gate.json`: `ok: true` (`sha16 5f69e3730ce63fca`), four checks true
+  (P6 suites, plan catalogue, live gateways refused, billing bundle).
+- The commercial drill buys pro in the sandbox, settles 2M + 1M tokens for 560 credits,
+  refunds, returns to free, then expires: `past_due`, `previousPlan team`.
+- Deletion is policy-explicit: a shared workspace is transferred to another member,
+  a solo one is deleted with the account.
+
 ## Next stage
 
-P6 — membership tiers, billing and the operator console (18 tasks), sandbox payments
-only: no real charge, no production deployment, no cloud purchase.
+P7 - hardening, packaging and the release candidate (23 tasks). Real payment gateways,
+cloud object storage, operator RBAC and orphan `usage_hold` reclamation stay out of scope
+until separately authorised.

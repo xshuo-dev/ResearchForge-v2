@@ -21,6 +21,18 @@ from fastapi.routing import APIRoute
 from starlette.middleware.base import BaseHTTPMiddleware
 
 from ..billing import BillingService, OrderError, PaymentError
+from ..market import (
+    AbuseError,
+    AbuseGuard,
+    MarketError,
+    MarketService,
+    PublisherError,
+    PublisherRegistry,
+    ReviewError,
+    ReviewPipeline,
+)
+from .admin import AdminConsole
+from .privacy import PrivacyError, PrivacyPortal
 from .auth import AuthError, AuthService, RegistrationError
 from .devices import DeviceError, DeviceRegistry
 from .gateway import BudgetExceeded, GatewayError, ModelGateway, RateLimited
@@ -76,6 +88,12 @@ class Container:
             rate_limit_per_minute=settings.rate_limit_per_minute,
         )
         self.billing = BillingService(db, master_key=settings.master_key)
+        self.publishers = PublisherRegistry(db)
+        self.reviews = ReviewPipeline(db)
+        self.market = MarketService(db)
+        self.abuse = AbuseGuard(db)
+        self.admin = AdminConsole(db)
+        self.privacy = PrivacyPortal(db, export_dir=settings.data_dir / "privacy")
 
 
 class LimitsMiddleware(BaseHTTPMiddleware):
@@ -145,6 +163,30 @@ def _require_user(request: Request) -> dict:
     if identity is None:
         raise HTTPException(status_code=401, detail="authentication required")
     return identity
+
+
+def _require_operator(request: Request, container: Container) -> dict:
+    identity = _require_user(request)
+    email = str(identity.get("email", "")).lower()
+    allowed = {item.lower() for item in container.settings.operator_emails}
+    if email not in allowed:
+        raise TenantError("operator access is required for this endpoint", status=403)
+    return identity
+
+
+def _own_publisher(container: Container, identity: dict, slug: str) -> dict:
+    """A publisher is owned by the account whose email matches its contact address."""
+
+    email = str(identity.get("email", "")).lower()
+    if not slug:
+        for item in container.publishers.list(limit=500):
+            if item["contact"].lower() == email:
+                return item
+        raise MarketError("register a publisher first", status=404)
+    publisher = container.publishers.by_slug(slug)
+    if publisher["contact"].lower() != email:
+        raise MarketError("this publisher belongs to another account", status=403)
+    return publisher
 
 
 def create_app(settings: Settings, *, db: Database | None = None) -> FastAPI:
@@ -550,6 +592,165 @@ def create_app(settings: Settings, *, db: Database | None = None) -> FastAPI:
         }
 
     # -- error handling --------------------------------------------------
+    # -- market ----------------------------------------------------------
+    @app.get("/v1/market/catalogue")
+    def market_catalogue(request: Request, kind: str | None = None, limit: int = 100):
+        _require_user(request)
+        return {"packages": container.market.catalogue(kind=kind, limit=limit)}
+
+    @app.get("/v1/market/packages/{extension_id}")
+    def market_package(extension_id: str, request: Request):
+        _require_user(request)
+        return container.market.package(extension_id=extension_id)
+
+    @app.post("/v1/market/updates")
+    def market_updates(payload: dict, request: Request):
+        _require_user(request)
+        installed = payload.get("installed")
+        if not isinstance(installed, list):
+            raise MarketError("installed must be a list of {extensionId, version}")
+        return container.market.check_updates(installed=installed)
+
+    @app.post("/v1/market/publishers")
+    def market_register_publisher(payload: dict, request: Request):
+        identity = _require_user(request)
+        return container.publishers.register(
+            slug=str(payload.get("slug", "")),
+            name=str(payload.get("name", "")),
+            contact=str(payload.get("contact", "")) or str(identity.get("email", "")),
+            public_key=payload.get("publicKey") or None,
+        )
+
+    @app.get("/v1/market/publishers/me")
+    def market_my_publisher(request: Request):
+        identity = _require_user(request)
+        email = str(identity.get("email", "")).lower()
+        for item in container.publishers.list(limit=500):
+            if item["contact"].lower() == email:
+                return {"publisher": item}
+        return {"publisher": None}
+
+    @app.post("/v1/market/submissions")
+    def market_submit(payload: dict, request: Request):
+        identity = _require_user(request)
+        publisher = _own_publisher(container, identity, str(payload.get("publisher", "")))
+        container.publishers.require_can_publish(publisher_id=publisher["publisherId"])
+        container.abuse.guard(
+            action="submission",
+            subject=publisher["publisherId"],
+            detail={"extensionId": str(payload.get("extensionId", ""))},
+        )
+        quota = container.abuse.check_submission_quota(publisher_id=publisher["publisherId"])
+        if not quota["allowed"]:
+            raise AbuseError(str(quota["reason"]), status=429)
+        return container.reviews.submit(
+            publisher_id=publisher["publisherId"],
+            extension_id=str(payload.get("extensionId", "")),
+            kind=str(payload.get("kind", "")),
+            name=str(payload.get("name", "")),
+            version=str(payload.get("version", "")),
+            digest_sha256=str(payload.get("digestSha256", "")),
+            size_bytes=int(payload.get("sizeBytes", 0) or 0),
+            manifest=payload.get("manifest") or {},
+            permissions=payload.get("permissions") or [],
+            licence=str(payload.get("licence", "unknown")),
+            summary=str(payload.get("summary", "")),
+        )
+
+    @app.post("/v1/market/reports")
+    def market_report(payload: dict, request: Request):
+        identity = _require_user(request)
+        workspace_id = str(payload.get("workspaceId", ""))
+        container.tenants.require_workspace(workspace_id=workspace_id, user_id=str(identity["userId"]))
+        container.abuse.guard(
+            action="report",
+            subject=workspace_id,
+            detail={"extensionId": str(payload.get("extensionId", ""))},
+        )
+        return container.abuse.report(
+            workspace_id=workspace_id,
+            extension_id=str(payload.get("extensionId", "")),
+            reason=str(payload.get("reason", "")),
+            detail=str(payload.get("detail", "")),
+        )
+
+    # -- operator console (P6-14) ----------------------------------------
+    @app.get("/v1/admin/overview")
+    def admin_overview(request: Request):
+        _require_operator(request, container)
+        return container.admin.overview()
+
+    @app.get("/v1/admin/reviews")
+    def admin_reviews(request: Request, limit: int = 100):
+        _require_operator(request, container)
+        return {"pending": container.reviews.pending(limit=limit)}
+
+    @app.get("/v1/admin/reviews/{version_id}")
+    def admin_review(version_id: str, request: Request):
+        _require_operator(request, container)
+        return {"findings": container.reviews.findings(version_id=version_id)}
+
+    @app.post("/v1/admin/reviews/{version_id}/decision")
+    def admin_review_decision(version_id: str, payload: dict, request: Request):
+        operator = _require_operator(request, container)
+        return container.reviews.decide(
+            version_id=version_id,
+            approve=bool(payload.get("approve")),
+            operator_id=str(operator["userId"]),
+            notes=str(payload.get("notes", "")),
+        )
+
+    @app.get("/v1/admin/publishers")
+    def admin_publishers(request: Request, state: str | None = None):
+        _require_operator(request, container)
+        return {"publishers": container.publishers.list(state=state, limit=200)}
+
+    @app.post("/v1/admin/publishers/{publisher_id}/state")
+    def admin_publisher_state(publisher_id: str, payload: dict, request: Request):
+        _require_operator(request, container)
+        return container.publishers.set_state(
+            publisher_id=publisher_id,
+            state=str(payload.get("state", "")),
+            note=payload.get("note") or None,
+        )
+
+    @app.get("/v1/admin/abuse-signals")
+    def admin_abuse_signals(request: Request, limit: int = 200, action: str | None = None):
+        _require_operator(request, container)
+        return {"signals": container.abuse.signals(limit=limit, action=action)}
+
+    @app.get("/v1/admin/reports")
+    def admin_reports(request: Request, limit: int = 100):
+        _require_operator(request, container)
+        return {"reports": container.abuse.list_open(limit=limit)}
+
+    @app.post("/v1/admin/reports/{report_id}/triage")
+    def admin_report_triage(report_id: str, payload: dict, request: Request):
+        _require_operator(request, container)
+        return container.abuse.triage(report_id=report_id, dismiss=bool(payload.get("dismiss")))
+
+    # -- privacy portal (P6-16) ------------------------------------------
+    @app.get("/v1/privacy/retention")
+    def privacy_retention(request: Request):
+        _require_user(request)
+        return PrivacyPortal.retention()
+
+    @app.post("/v1/privacy/export")
+    def privacy_export(request: Request):
+        identity = _require_user(request)
+        return container.privacy.export(user_id=str(identity["userId"]))
+
+    @app.post("/v1/privacy/delete")
+    def privacy_delete(payload: dict, request: Request, response: Response):
+        identity = _require_user(request)
+        if payload.get("confirm") is not True:
+            raise PrivacyError('send {"confirm": true} to delete this account; nothing was deleted')
+        container.abuse.guard(action="privacy-delete", subject=str(identity["userId"]))
+        result = container.privacy.delete(user_id=str(identity["userId"]))
+        response.delete_cookie(container.settings.cookie_name, path="/")
+        response.delete_cookie(container.settings.csrf_cookie_name, path="/")
+        return result
+
     @app.exception_handler(TenantError)
     def tenant_error(_: Request, exc: TenantError):
         return _error(exc.status, str(exc))
@@ -593,6 +794,9 @@ def create_app(settings: Settings, *, db: Database | None = None) -> FastAPI:
     def security_error(_: Request, exc: SecurityError):
         return _error(400, str(exc))
 
+    for error_type in (MarketError, PublisherError, ReviewError, AbuseError, PrivacyError):
+        _register_domain_handler(app, error_type)
+
     @app.exception_handler(StoreError)
     def store_error(_: Request, exc: StoreError):
         return _error(400, str(exc))
@@ -602,6 +806,12 @@ def create_app(settings: Settings, *, db: Database | None = None) -> FastAPI:
     register_device_socket(container, app)
 
     return app
+
+
+def _register_domain_handler(app: FastAPI, error_type) -> None:
+    @app.exception_handler(error_type)
+    def _handle(_: Request, exc):
+        return _error(getattr(exc, "status", 400), str(exc))
 
 
 def _set_session_cookies(

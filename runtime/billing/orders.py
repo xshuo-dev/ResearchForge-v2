@@ -259,7 +259,12 @@ class OrderService:
         return {"credits": credit["delta"], "applied": credit["applied"], "plan": subscription["plan"]}
 
     def _revoke(self, *, order_id: str, workspace_id: str, plan) -> dict:
-        """A refund takes the credits back and leaves the plan to run out."""
+        """A refund takes the credits back and returns the workspace to the free plan.
+
+        The subscription is only reverted when it still points at the plan this order
+        paid for: refunding an old order must not cancel a newer, still valid purchase.
+        Credits already spent are not clawed back twice - the ledger row is the record.
+        """
 
         entry = self.ledger.record(
             workspace_id=workspace_id,
@@ -268,7 +273,23 @@ class OrderService:
             idempotency_key=f"order:{order_id}:revoke",
             allow_overdraft=True,
         )
-        return {"credits": entry["delta"], "applied": entry["applied"], "reason": "credits already spent are not clawed back twice"}
+        subscription = self.plans.current(workspace_id=workspace_id)
+        current_plan = subscription["plan"]["planId"]
+        reverted = None
+        unchanged = None
+        if current_plan == plan.id:
+            reverted = self.plans.apply(workspace_id=workspace_id, plan_id="free", months=1)["plan"]
+        else:
+            unchanged = (
+                f"the workspace is on plan {current_plan!r}, not the refunded {plan.id!r};"
+                " the subscription was left alone"
+            )
+        return {
+            "credits": entry["delta"],
+            "applied": entry["applied"],
+            "plan": reverted,
+            "reason": unchanged or "credits already spent are not clawed back twice",
+        }
 
 
 def _describe(row) -> dict:
