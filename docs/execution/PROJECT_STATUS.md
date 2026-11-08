@@ -1,88 +1,101 @@
 # Project status — ResearchForge v6
 
-Updated: 2026-11-07 (after P4)
+Updated: 2026-11-08 (after P5)
 
 ## Where we are
 
 | Stage | State | Evidence |
 |---|---|---|
 | P0-A environment + dependency audit | PASS (v5, `d989977`) | `docs/P0_environment.md`, `docs/P0_dependency_audit.md` |
-| P0-B real OpenHands execution | PASS with 1 blocked case (v5) | `docs/P0_real_execution.md`, `docs/P0_ACCEPTANCE.md` |
-| P0-C workbench foundation (v6) | **PASS** (re-verified after P0-D changes: gate 10/10) | `docs/execution/STAGE_REPORT_P0C.md`, `evidence/p0c_v6_gate.json` |
-| P0-D model diag / cancel truth / licence / pricing | **BLOCKED (external)** — 7 PASS, P0D-02 blocked | `docs/execution/STAGE_REPORT_P0D.md`, `docs/execution/GATE0.md`, [ADR 0003](docs/adr/0003-proprietary-transitive-dependency.md) |
-| P1 local harness core | **BLOCKED (external)** — 8 of 19 tasks PASS, 3 blocked on model access | `docs/execution/STAGE_REPORT_P1.md`, `evidence/p1_live_gate.json` |
+| P0-B real OpenHands execution | PASS with one blocked case (v5) | `docs/P0_real_execution.md`, `docs/P0_ACCEPTANCE.md` |
+| P0-C workbench foundation (v6) | PASS (gate 10/10, 12 screenshots) | `docs/execution/STAGE_REPORT_P0C.md`, `evidence/p0c_v6_gate.json` |
+| P0-D model diag / cancel truth / licence / pricing | PASS (8/8 after revision 2; P0D-02 re-verified with a real agent turn in P1) | `docs/execution/STAGE_REPORT_P0D.md`, `docs/execution/GATE0.md`, [ADR 0003](docs/adr/0003-proprietary-transitive-dependency.md) |
+| P1 local harness core | PASS (19/19, real DeepSeek channel) | `docs/execution/STAGE_REPORT_P1.md`, `docs/execution/P1_STATUS_MATRIX.md`, `evidence/p1_*.json` |
+| P2 extensions (skills / MCP / market) | PASS (21/21) | `docs/execution/P2_REPORT.md`, `docs/execution/P2_SKILLS.md`, `docs/execution/P2_MCP.md` |
+| P3 thesis studio | PASS (21/21) | `docs/execution/P3_REPORT.md`, `evidence/p3_gate.json` |
+| P4 advanced research | PASS (15/15; ARC integration BLOCKED by upstream) | `docs/execution/P4_REPORT.md`, `docs/execution/P4-03-tooling-and-licence.md`, `evidence/p4_gate.json`, [ADR 0007](docs/adr/0007-workflow-executor-boundary.md) |
+| P5 web / cloud control plane | PASS (21/21, pre-production only) | `docs/execution/P5_REPORT.md`, `docs/execution/P5-21-predeployment-checklist.md`, `evidence/p5_load.json`, [ADR 0008](docs/adr/0008-cloud-architecture.md) |
+| P6 membership / billing / operator console | not started | — |
+| P7 hardening / packaging / release candidate | not started | — |
 
 ## Repository shape (v6)
 
 ```
 apps/desktop            Tauri 2 shell (Rust) + workbench entry
-apps/web                same workbench, static replay build
+apps/web                same workbench, static replay build + cloud console
+apps/api                ASGI entrypoint for the cloud control plane
 packages/workbench-ui   React components, design tokens
 packages/contracts      rf.task.event.v1 in TypeScript and Python
-runtime/adapters/openhands   P0-B adapter (unchanged, still the bridge to the SDK)
-runtime/supervisor      task state machine + event recorder (unchanged)
-runtime/sidecar         local Python IPC service (SQLite history + run reads)
-tests/{runtime-integration,security,contracts}
+runtime/adapters/openhands   bridge to the OpenHands SDK
+runtime/harness         executor, policy, agent runner, project filesystem
+runtime/sidecar         local Python IPC service (SQLite history + live runs)
+runtime/thesis          thesis studio (docx, numbering, bibliography, evidence)
+runtime/research        langgraph stage graph, manifest, verifier, budget, skills
+runtime/extensions      skills / MCP / plugin model, installer, market registry
+runtime/cloud           postgres control plane: auth, tenants, devices, sync, gateway
+tests/{runtime-integration,security,contracts,unit,integration,cloud}
 docs/{execution,adr,security}
-scripts                 P0 harness scripts (p0b_run.py stays runnable)
-workspaces              recorded P0-B runs used as real replay evidence
+scripts                 stage gates and probes (p0b_run, p3/p4 gates, p5 load probe)
 ```
-
-`scripts/p0b_run.py` still runs unchanged — the v6 restructure moved UI code only.
-
-## Blockers
-
-| ID | Blocker | Owner | Effect |
-|---|---|---|---|
-| BLOCK-1 | Model provider returns `403 AccessDenied.Unpurchased` — **diagnosed in P0D-01**: the key authenticates (`GET /models` 200) but the account has not purchased the model | you | P0D-02 (agent-driven S3 rerun), P1 live execution |
-| BLOCK-2 | `lmnr-claude-code-proxy` is `LicenseRef-Proprietary` — **resolved by decision** ([ADR 0003](docs/adr/0003-proprietary-transitive-dependency.md)): excluded from the shipped runtime, proven removable | us (installer step) | none for development; installer must prune it |
-| BLOCK-3 | Rust toolchain is installed inside the repo (`.tools/`), not system-wide | us | reproducible, but not the default developer experience |
 
 ## Test commands
 
 ```powershell
-.venv\Scripts\python.exe -m pytest -q          # 34 passed
-node_modules\.bin\tsc.cmd --noEmit -p apps\desktop\tsconfig.json   # 0 errors
-cargo test --release                           # 9 passed (in apps/desktop/src-tauri)
-.venv\Scripts\python.exe apps\desktop\scripts\p0c_gate.py          # 10/10 verdicts
+.venv\Scripts\python.exe -m pytest -q                              # 381 passed, 5 skipped
+node_modules\.bin\tsc.cmd -p apps\desktop\tsconfig.json --noEmit   # 0 errors
+node_modules\.bin\tsc.cmd -p apps\web\tsconfig.json --noEmit       # 0 errors
+node apps\desktop\scripts\build.mjs                                # desktop bundle
+node apps\web\scripts\build.mjs                                    # console bundle
+.venv\Scripts\python.exe apps\desktop\scripts\p4_gate.py           # research gate
+.venv\Scripts\python.exe scripts\p5_load_probe.py                  # cloud latency baseline
 ```
 
-## Next stage
+`cargo build --release` must be re-run after any frontend change: the bundle is
+compiled into the executable.
 
-P0-D (`P0D-01..08`): diagnose the 403 once, keep the S3 real-cancel test blocked until the
-provider works, add `FAILED_CANCELLATION`, verify hard process-tree stop without a model,
-resolve the proprietary dependency question, document the price/version facts, and produce
-the Gate 0 conclusion. No UI work is planned in P0-D.
-| P1 local harness core | **PASS** (2026-11-06, real DeepSeek channel) | all 19 tasks done; agent turns run against https://api.deepseek.com, stop path verified with a live turn (survivors []); see docs/execution/P1_STATUS_MATRIX.md and docs/execution/STAGE_REPORT_P1.md |
+## Model channel
 
-## Model channel (2026-11-06, phase 2)
+Provider: DeepSeek official API, base URL `https://api.deepseek.com`, model
+`deepseek-flash` (present in the live `/models` listing, no fallback needed). The key
+is read from `DEEPSEEK_API_KEY` only: never written to a file, never committed, never
+printed in a report. `runtime/llm_provider.py` masks it as
+`keyPresent`/`keyLength`/`keyPrefix` for diagnostics. The earlier Bailian
+`403 AccessDenied.Unpurchased` stays recorded as an entitlement block
+(`docs/execution/P0D-01-model-access.md`); nothing about that diagnosis was rewritten.
 
-Provider: DeepSeek official API, base URL https://api.deepseek.com, model
-deepseek-flash (present in the live /models listing, no fallback needed).
-The key is read from DEEPSEEK_API_KEY only: it is never written to a file,
-never committed, and never printed in a report. 
-untime/llm_provider.py masks
-it as keyPresent/keyLength/keyPrefix for diagnostics.
+## Blockers and deviations
 
-The earlier Bailian 403 AccessDenied.Unpurchased remains recorded as an
-entitlement block (docs/execution/P0D-01-model-access.md); nothing about that
-diagnosis was rewritten.
+| ID | Item | Status |
+|---|---|---|
+| BLOCK-1 | AutoResearchClaw has no installable upstream (`autoresearchclaw`/`cr-cli` 404, `researchclaw` depends on an unpublished `cr-cli`) | documented in `P4_REPORT.md` + `evidence/p4_arc_audit.json`; the pipeline ships on LangGraph + a local runner instead |
+| BLOCK-2 | `lmnr-claude-code-proxy` is `LicenseRef-Proprietary` | resolved by decision ([ADR 0003](docs/adr/0003-proprietary-transitive-dependency.md)): excluded from the shipped runtime, proven removable |
+| BLOCK-3 | Rust toolchain lives in `.tools/` inside the repo | reproducible, not the default developer experience |
+| DEV-1 | Cloud device connector is Python (sidecar), not a Rust task | documented in ADR 0008; no local port is opened |
+| DEV-2 | No paid model upstream for the gateway | budget/ledger proven at reserve/settle level only; unknown cost is `null`, never `0` |
+| DEV-3 | Latency numbers are workstation baselines | `evidence/p5_load.json` marks `notACloudMeasurement: true` |
 
-### P1-13 closure (2026-11-07)
+## P1-13 closure (2026-11-07)
 
-The deadline requirement is now proven against a real model turn, not an injected idle
+The deadline requirement is proven against a real model turn, not an injected idle
 adapter: `task.failed {classification: timeout}`, `tasks.state = failed`, no surviving
 process, no file written after the terminal event. Two product defects surfaced during
 that run and were fixed (stderr backpressure, parent-first orphan). Evidence:
 `evidence/p1_deadline_probe.json`, `docs/execution/P1-13-real-model-deadline.md`.
-P1 board: **19 / 19 PASS**.
-| P3 thesis studio | PASS (2026-11-07) — 21/21, gate `e6221854c5c2b664`, docx 37 300 B |
-| P2 extensions / skills / MCP / market | **PASS** 21/21 | `docs/execution/P2_REPORT.md`, `evidence/p2_gate.json` |
-| P4 deep research / LangGraph / verification | **PASS** 15/15 (ARC integration BLOCKED: no installable upstream) | `docs/execution/P4_REPORT.md`, `evidence/p4_gate.json`, `evidence/p4_arc_audit.json` |
 
 ## P4 gate (2026-11-07)
 
 - 15/15 P4 tasks PASS; ARC integration BLOCKED by a real audit (PyPI 404 / unpublished dependency).
 - `evidence/p4_gate.json`: 11/11 checks true, real run `rr_1c7cfbce73dd4dc1`, verified 6 / mismatch 0.
-- `pytest -q`: 298 passed / 5 skipped; `tsc --noEmit` clean; `cargo build --release` finished.
-- Next: P5 (web + cloud boundary design; no production deploy, no cloud purchase).
+
+## P5 gate (2026-11-08)
+
+- 21/21 P5 tasks PASS; `pytest -q` 381 passed / 5 skipped (cloud suite now inside `testpaths`).
+- Console bundle 7 619 907 B built; ASGI entrypoint boots from environment only.
+- `evidence/p5_load.json`: `ok: true`, worst P95 64.03 ms at concurrency 8 (local, not cloud).
+- Multi-user web→desktop e2e passes with a real WebSocket handshake and a real PostgreSQL.
+- Next: P6 (membership / billing / operator console), sandbox payments only.
+
+## Next stage
+
+P6 — membership tiers, billing and the operator console (18 tasks), sandbox payments
+only: no real charge, no production deployment, no cloud purchase.
