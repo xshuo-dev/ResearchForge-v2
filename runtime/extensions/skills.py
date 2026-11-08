@@ -103,6 +103,11 @@ def _scalar(raw: str, key: str) -> str:
     for token in _DANGEROUS:
         if token in text:
             raise SkillError(f"{key!r} contains a forbidden token {token!r}")
+    control = [character for character in text if ord(character) < 0x20 or ord(character) == 0x7F]
+    if control:
+        # A NUL byte truncates any later C-string handling; ESC rewrites the operator's
+        # terminal. Neither belongs in a name or a description.
+        raise SkillError(f"{key!r} contains a control character")
     return text
 
 
@@ -168,7 +173,10 @@ def parse_front_matter(text: str) -> tuple[dict[str, Any], str]:
 
 
 def _safe_member(rel: str) -> str:
-    if not rel or rel.startswith(("/", "\\")) or ":" in rel or ".." in rel.split("/"):
+    text = str(rel).replace("\\", "/")
+    if not text or text.startswith("/") or ":" in text:
+        raise SkillError(f"unsafe path in manifest: {rel!r}")
+    if any(part in {"..", ""} for part in text.split("/")):
         raise SkillError(f"unsafe path in manifest: {rel!r}")
     return rel
 
