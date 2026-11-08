@@ -89,7 +89,10 @@ function collectCss(bucket) {
     name: "collect-css",
     async load(id) {
       if (!id.endsWith(".css")) return null;
-      bucket.push(await readFile(id, "utf8"));
+      // Rollup loads modules concurrently, so the arrival order is not stable. Key the
+      // stylesheet by module id and sort when joining: without this the vendor CSS block
+      // changes between two builds of identical sources and the bundle is not auditable.
+      bucket.push([id, await readFile(id, "utf8")]);
       return "export default {};";
     },
   };
@@ -145,7 +148,11 @@ async function build() {
   await bundle.close();
 
   const tokens = await readFile(path.join(ui, "tokens.css"), "utf8");
-  const vendor = vendorCss.join("\n");
+  const vendor = vendorCss
+    .slice()
+    .sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0))
+    .map((entry) => entry[1])
+    .join("\n");
   const styles = await readFile(path.join(ui, "styles.css"), "utf8");
   await writeFile(path.join(dist, "app.css"), minifyCss(`${tokens}\n${vendor}\n${styles}`), "utf8");
   await writeFile(

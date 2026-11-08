@@ -1,0 +1,54 @@
+{
+  "ok": true,
+  "numbers": {
+    "sourceRows": 12,
+    "backupBytes": 4172,
+    "targetRows": 12,
+    "tables": 29,
+    "restoredTables": 29,
+    "sourceDigest": "2d483a1564ffd1928973d404af7d10bcea6f0d5094669c6ff8f14015a91eed06",
+    "targetDigest": "2d483a1564ffd1928973d404af7d10bcea6f0d5094669c6ff8f14015a91eed06",
+    "loginOnTarget": true
+  },
+  "notes": [
+    "two independent PostgreSQL instances with separate data directories"
+  ],
+  "counts": {
+    "app_user": 1,
+    "workspace": 1,
+    "membership": 1,
+    "session": 0,
+    "login_attempt": 0,
+    "device": 0,
+    "pairing_code": 0,
+    "task_offer": 0,
+    "event_envelope": 0,
+    "sync_ack": 0,
+    "sync_file": 0,
+    "model_usage": 1,
+    "budget": 0,
+    "byok_key": 0,
+    "plan": 0,
+    "subscription": 0,
+    "credit_entry": 1,
+    "usage_hold": 1,
+    "price": 0,
+    "plan_order": 0,
+    "order_event": 0,
+    "publisher": 0,
+    "market_package": 0,
+    "package_version": 0,
+    "review_finding": 0,
+    "abuse_report": 0,
+    "abuse_signal": 0,
+    "privacy_request": 0,
+    "schema_migrations": 6
+  },
+  "bookkeepingExcludedFromChecksum": [
+    "schema_migrations"
+  ],
+  "checksum": {
+    "source": "2d483a1564ffd192",
+    "target": "2d483a1564ffd192"
+  }
+}

@@ -1,0 +1,1 @@
+E:/ResearchForge/.venv/Lib/site-packages/pgserver/pginstall/bin/postgres.exe "-D" "E:/ResearchForge/evidence/p7_restore_drill/target/pgdata" "-h" "127.0.0.1" "-p" "51815"

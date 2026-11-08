@@ -1,0 +1,46 @@
+{
+  "ok": true,
+  "toolchain": {
+    "node": "v24.15.0",
+    "python": "3.12.14",
+    "cargo": "error: could not create home directory: 'C:\\Users\\24866\\.rustup': 拒绝访问。 (os error 5)"
+  },
+  "apps": {
+    "apps/web": {
+      "differing": [],
+      "files": {
+        "app.css": "93faa812dff7580f0c58bdabb7ad70502deb6f86399f28f05fdcbab06e5c585f",
+        "app.js": "6cc57b2721c9671944ede30b9026af6ae868dea5e13bd7469437598d1897f99a",
+        "index.html": "4a4463b0dac8c9c8f5a74a800d706e6f355bfc4f3f051f2edce390c8c3fb7d08"
+      },
+      "secondFiles": {
+        "app.css": "93faa812dff7580f0c58bdabb7ad70502deb6f86399f28f05fdcbab06e5c585f",
+        "app.js": "6cc57b2721c9671944ede30b9026af6ae868dea5e13bd7469437598d1897f99a",
+        "index.html": "4a4463b0dac8c9c8f5a74a800d706e6f355bfc4f3f051f2edce390c8c3fb7d08"
+      },
+      "identical": true,
+      "sizeBytes": 7729625,
+      "secondRunOutput": "build ok: dist/app.js 7626869 bytes, dist/app.css 102370 bytes"
+    },
+    "apps/desktop": {
+      "differing": [],
+      "files": {
+        "app.css": "93faa812dff7580f0c58bdabb7ad70502deb6f86399f28f05fdcbab06e5c585f",
+        "app.js": "7a6fabcd9580ff4babf2e3f8a0ba78cb501f8402a554047135e7dc67d0dab49e",
+        "index.html": "cd92519a59778865a03c883954469f6e1110a69b592fa875b71fc6f145c34e9e",
+        "THIRD_PARTY_NOTICES.md": "b40f252ad626f45d30ad7b1bfb0eae9cc519ca299375aae80575ca818ee70358"
+      },
+      "secondFiles": {
+        "app.css": "93faa812dff7580f0c58bdabb7ad70502deb6f86399f28f05fdcbab06e5c585f",
+        "app.js": "7a6fabcd9580ff4babf2e3f8a0ba78cb501f8402a554047135e7dc67d0dab49e",
+        "index.html": "cd92519a59778865a03c883954469f6e1110a69b592fa875b71fc6f145c34e9e",
+        "THIRD_PARTY_NOTICES.md": "b40f252ad626f45d30ad7b1bfb0eae9cc519ca299375aae80575ca818ee70358"
+      },
+      "identical": true,
+      "sizeBytes": 7527735,
+      "secondRunOutput": "build ok: dist/app.js 7423991 bytes, dist/app.css 102370 bytes"
+    }
+  },
+  "command": "node apps/<app>/scripts/build.mjs (rollup, in process)",
+  "note": "the bundle is compiled by rollup in the node process; no esbuild or vite binary is spawned, because spawned helpers cannot start in this harness"
+}

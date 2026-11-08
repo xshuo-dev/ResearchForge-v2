@@ -1,0 +1,28 @@
+{
+  "ok": true,
+  "numbers": {
+    "devices": 2,
+    "offersEach": 1,
+    "offersPerDevice": {
+      "first": 1,
+      "second": 1
+    },
+    "storedEvents": 2
+  },
+  "checks": {
+    "consoleSignIn": true,
+    "twoDevicesPaired": true,
+    "consoleListsBothDevices": true,
+    "deviceAHandshake": true,
+    "eachDeviceSeesOnlyItsOwnOffer": true,
+    "eventsAcked": true,
+    "credentialsRedactedBeforeStorage": true,
+    "offerDecisionAccepted": true,
+    "encryptedUploadAccepted": true,
+    "plaintextNotOnDisk": true,
+    "consoleShowsBudget": true
+  },
+  "notes": [
+    "two logical devices ran on this single machine; a second physical PC was not available"
+  ]
+}

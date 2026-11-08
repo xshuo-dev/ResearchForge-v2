@@ -1,0 +1,11 @@
+2026-11-08 08:57:37.057 GMT [18472] LOG:  starting PostgreSQL 16.2 on x86_64-pc-mingw64, compiled by gcc.exe (x86_64-posix-seh-rev2, Built by MinGW-W64 project) 12.2.0, 64-bit
+2026-11-08 08:57:37.058 GMT [18472] LOG:  listening on IPv4 address "127.0.0.1", port 51815
+2026-11-08 08:57:37.103 GMT [8344] LOG:  database system was shut down at 2026-11-08 08:57:35 GMT
+2026-11-08 08:57:37.124 GMT [18472] LOG:  database system is ready to accept connections
+2026-11-08 08:57:38.212 GMT [18472] LOG:  received fast shutdown request
+2026-11-08 08:57:38.215 GMT [18472] LOG:  aborting any active transactions
+2026-11-08 08:57:38.218 GMT [18472] LOG:  background worker "logical replication launcher" (PID 10400) exited with exit code 1
+2026-11-08 08:57:38.218 GMT [564] LOG:  shutting down
+2026-11-08 08:57:38.220 GMT [564] LOG:  checkpoint starting: shutdown immediate
+2026-11-08 08:57:38.397 GMT [564] LOG:  checkpoint complete: wrote 195 buffers (1.2%); 0 WAL file(s) added, 0 removed, 0 recycled; write=0.029 s, sync=0.140 s, total=0.179 s; sync files=184, longest=0.009 s, average=0.001 s; distance=1008 kB, estimate=1008 kB; lsn=0/157E3C8, redo lsn=0/157E3C8
+2026-11-08 08:57:38.448 GMT [18472] LOG:  database system is shut down
