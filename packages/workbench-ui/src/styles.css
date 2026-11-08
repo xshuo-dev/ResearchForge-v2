@@ -2144,3 +2144,25 @@ code,
 .cloud-transition { margin-top: 10px; padding: 10px; border: 1px dashed var(--line); border-radius: 8px; }
 .cloud-orders { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; font-size: 12px; }
 .cloud-orders li { display: grid; grid-template-columns: 90px 90px 90px 14px 1fr; align-items: center; gap: 8px; }
+
+/* Keyboard focus must be visible on every control: the app is used from the keyboard. */
+:focus-visible {
+  outline: 2px solid var(--accent, #4fd1c5);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+button:focus-visible,
+.chip:focus-visible,
+.ghost-button:focus-visible {
+  box-shadow: 0 0 0 3px rgba(79, 209, 197, 0.28);
+}
+
+/* Very wide displays (4K): keep the working columns a readable width instead of
+   stretching a 3840px line across the screen, and centre the shell. */
+@media (min-width: 2200px) {
+  .app-shell {
+    grid-template-columns: 280px minmax(0, 1560px);
+    justify-content: center;
+  }
+}

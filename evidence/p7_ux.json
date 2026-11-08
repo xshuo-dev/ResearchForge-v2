@@ -1,0 +1,133 @@
+{
+  "ok": true,
+  "checks": {
+    "no_console_errors": true,
+    "escape_closes_every_overlay": true,
+    "buttons_have_accessible_names": true,
+    "focus_is_visible": true,
+    "no_overflow_1280x720": true,
+    "no_overflow_4k": true,
+    "text_scaling_keeps_layout": true,
+    "four_workspaces_visible": true
+  },
+  "detail": {
+    "base": {
+      "buttonCount": 21,
+      "unnamedButtons": 0,
+      "focusableVisible": 21,
+      "overlays": [],
+      "docScrollHeight": 940,
+      "docClientHeight": 940,
+      "innerWidth": 1500,
+      "innerHeight": 940,
+      "overflowY": "hidden",
+      "toolbarLabels": [
+        "本地执行",
+        "深度科研",
+        "论文工作室",
+        "扩展中心"
+      ],
+      "focusOutline": {
+        "outlineWidth": "2px",
+        "outlineStyle": "solid",
+        "boxShadow": "rgba(79, 209, 197, 0.28) 0px 0px 0px 3px"
+      }
+    },
+    "small": {
+      "buttonCount": 21,
+      "unnamedButtons": 0,
+      "focusableVisible": 21,
+      "overlays": [],
+      "docScrollHeight": 720,
+      "docClientHeight": 720,
+      "innerWidth": 1280,
+      "innerHeight": 720,
+      "overflowY": "hidden",
+      "toolbarLabels": [
+        "本地执行",
+        "深度科研",
+        "论文工作室",
+        "扩展中心"
+      ],
+      "focusOutline": {
+        "outlineWidth": "2px",
+        "outlineStyle": "solid",
+        "boxShadow": "rgba(79, 209, 197, 0.28) 0px 0px 0px 3px"
+      }
+    },
+    "large": {
+      "buttonCount": 21,
+      "unnamedButtons": 0,
+      "focusableVisible": 21,
+      "overlays": [],
+      "docScrollHeight": 2160,
+      "docClientHeight": 2160,
+      "innerWidth": 3840,
+      "innerHeight": 2160,
+      "overflowY": "hidden",
+      "toolbarLabels": [
+        "本地执行",
+        "深度科研",
+        "论文工作室",
+        "扩展中心"
+      ],
+      "focusOutline": {
+        "outlineWidth": "2px",
+        "outlineStyle": "solid",
+        "boxShadow": "rgba(79, 209, 197, 0.28) 0px 0px 0px 3px"
+      }
+    },
+    "scaled": {
+      "buttonCount": 21,
+      "unnamedButtons": 0,
+      "focusableVisible": 21,
+      "overlays": [],
+      "docScrollHeight": 720,
+      "docClientHeight": 720,
+      "innerWidth": 1280,
+      "innerHeight": 720,
+      "overflowY": "hidden",
+      "toolbarLabels": [
+        "本地执行",
+        "深度科研",
+        "论文工作室",
+        "扩展中心"
+      ],
+      "focusOutline": {
+        "outlineWidth": "2px",
+        "outlineStyle": "solid",
+        "boxShadow": "rgba(79, 209, 197, 0.28) 0px 0px 0px 3px"
+      }
+    },
+    "escape_本地执行": {
+      "before": {
+        "overlays": 1
+      },
+      "after": {
+        "overlays": 0
+      }
+    },
+    "escape_论文工作室": "unavailable",
+    "escape_深度科研": {
+      "before": {
+        "overlays": 1
+      },
+      "after": {
+        "overlays": 0
+      }
+    },
+    "escape_扩展中心": {
+      "before": {
+        "overlays": 1
+      },
+      "after": {
+        "overlays": 0
+      }
+    },
+    "escape": {
+      "本地执行": true,
+      "深度科研": true,
+      "扩展中心": true
+    }
+  }
+}

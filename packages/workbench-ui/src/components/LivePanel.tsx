@@ -92,6 +92,13 @@ export function splitCommand(command: string): string[] {
 }
 
 export default function LivePanel({ live, onClose, onOpenFile, onProjectChange }: LivePanelProps) {
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
   const [host, setHost] = useState<HostInfo | null>(null);
   const [projects, setProjects] = useState<ProjectInfo[]>([]);
   const [tasks, setTasks] = useState<LiveTaskInfo[]>([]);
@@ -322,7 +329,7 @@ export default function LivePanel({ live, onClose, onOpenFile, onProjectChange }
   const live_ = runId !== "" && !TERMINAL.has(`task.${state}`) && state !== "completed";
 
   return (
-    <section className="live-overlay" aria-label="本地实时执行">
+    <section className="live-overlay" role="dialog" aria-modal="true" aria-label="本地实时执行">
       <header className="live-head">
         <div>
           <h2>本地执行 · 实时</h2>

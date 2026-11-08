@@ -166,6 +166,15 @@ export function ThesisPanel({
   const [exported, setExported] = useState<any | null>(null);
   const [view, setView] = useState<"rich" | "markdown">("rich");
 
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+
   const chapters = useMemo(() => (space?.chapters || []) as any[], [space]);
   const current = chapters.find((item) => item.chapterId === active) || chapters[0];
 
@@ -259,7 +268,7 @@ export function ThesisPanel({
     });
 
   return (
-    <div className="thesis-overlay">
+    <div className="thesis-overlay" role="dialog" aria-modal="true" aria-label="论文工作室">
       <header className="thesis-head">
         <div>
           <strong>论文工作室</strong>

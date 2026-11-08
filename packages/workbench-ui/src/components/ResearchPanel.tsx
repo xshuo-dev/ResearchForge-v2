@@ -108,6 +108,14 @@ export function ResearchPanel({ live, projectId, onClose }: Props) {
   }, [live]);
 
   useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  useEffect(() => {
     void refreshRuns();
     void refreshCommands();
   }, [refreshRuns, refreshCommands]);
@@ -195,7 +203,7 @@ export function ResearchPanel({ live, projectId, onClose }: Props) {
   const counts = current?.verification?.counts ?? {};
 
   return (
-    <div className="research-overlay" role="dialog" aria-label="深度科研">
+    <div className="research-overlay" role="dialog" aria-modal="true" aria-label="深度科研">
       <header className="research-head">
         <div>
           <strong>深度科研</strong>

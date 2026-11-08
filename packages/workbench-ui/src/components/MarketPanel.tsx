@@ -65,7 +65,7 @@ export default function MarketPanel({ live, onClose }: Props) {
   }
 
   return (
-    <div className="overlay live-overlay" onClick={onClose}>
+    <div className="overlay live-overlay" role="dialog" aria-modal="true" aria-label="扩展中心" onClick={onClose}>
       <div className="overlay-panel market-panel" onClick={(event) => event.stopPropagation()}>
         <header className="overlay-head">
           <div>
