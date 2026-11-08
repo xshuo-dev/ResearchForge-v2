@@ -1,6 +1,6 @@
 # Project status — ResearchForge v6
 
-Updated: 2026-11-08 (after P6)
+Updated: 2026-11-08 (after P7)
 
 ## Where we are
 
@@ -16,7 +16,7 @@ Updated: 2026-11-08 (after P6)
 | P4 advanced research | PASS (15/15; ARC integration BLOCKED by upstream) | `docs/execution/P4_REPORT.md`, `docs/execution/P4-03-tooling-and-licence.md`, `evidence/p4_gate.json`, [ADR 0007](docs/adr/0007-workflow-executor-boundary.md) |
 | P5 web / cloud control plane | PASS (21/21, pre-production only) | `docs/execution/P5_REPORT.md`, `docs/execution/P5-21-predeployment-checklist.md`, `evidence/p5_load.json`, [ADR 0008](docs/adr/0008-cloud-architecture.md) |
 | P6 membership / billing / operator console | PASS (18/18, sandbox payments only) | `docs/execution/P6_REPORT.md`, `evidence/p6_gate.json` |
-| P7 hardening / packaging / release candidate | not started | — |
+| P7 hardening / packaging / release candidate | PASS (23/23; Gate 7 = closed pilot yes, public release no) | `docs/execution/P7_REPORT.md`, `evidence/p7_sbom.json`, `evidence/p7_osv_audit.json`, `evidence/p7_installer.json`, `evidence/p7_pilot.json`, `evidence/p7_reproducible_build.json`, `evidence/p7_restore_drill.json` |
 
 ## Repository shape (v6)
 
@@ -105,8 +105,26 @@ that run and were fixed (stderr backpressure, parent-first orphan). Evidence:
 - Deletion is policy-explicit: a shared workspace is transferred to another member,
   a solo one is deleted with the account.
 
+## P7 gate (2026-11-08)
+
+- 23/23 P7 tasks PASS; `pytest -q` 564 passed / 6 skipped / 570 collected in 259.54 s.
+- The suite count moved from 528 to 570 because `pytest.ini` now uses `testpaths = tests`:
+  the root-level P7 suites were never part of the default run before, so the earlier
+  522 figure did not cover them.
+- Twelve real defects fixed, two worth remembering: five sync routes accepted a non-member
+  (`1a039f5`), and a damaged store used to be silently recreated instead of refused.
+- `evidence/p7_sbom.json` (657 components, `lmnr-claude-code-proxy@0.2.0` excluded from
+  distribution), `evidence/p7_osv_audit.json` (46 advisories, 4 upgrades, 6 remaining),
+  `evidence/p7_installer.json` (10 240 B setup built by `csc.exe`), `evidence/p7_pilot.json`
+  (two device identities, each sees only its own offer), `evidence/p7_reproducible_build.json`
+  (two builds byte-identical), `evidence/p7_restore_drill.json` (independent instance,
+  matching checksums).
+
 ## Next stage
 
-P7 - hardening, packaging and the release candidate (23 tasks). Real payment gateways,
-cloud object storage, operator RBAC and orphan `usage_hold` reclamation stay out of scope
-until separately authorised.
+Nothing is outstanding on the 161-task board. Public release still needs four things a
+human must sign: licence texts for nine components, a real payment channel and contracting
+entity, a privacy policy, and the custodian of the update signing key. See
+`docs/execution/P7-22-compliance-review.md`. Real payment gateways, cloud object storage,
+operator RBAC and orphan `usage_hold` reclamation stay out of scope until separately
+authorised.
