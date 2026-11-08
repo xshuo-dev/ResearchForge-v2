@@ -384,12 +384,14 @@ def create_app(settings: Settings, *, db: Database | None = None) -> FastAPI:
 
     @app.get("/v1/sync/offers")
     def pending_offers(request: Request, workspaceId: str, deviceId: str):
-        _require_user(request)
+        identity = _require_user(request)
+        container.tenants.require_workspace(identity["userId"], workspaceId)
         return {"offers": container.sync.pending_offers(device_id=deviceId, workspace_id=workspaceId)}
 
     @app.post("/v1/sync/offers/{offer_id}/decision")
     def decide_offer(offer_id: str, payload: dict, request: Request):
-        _require_user(request)
+        identity = _require_user(request)
+        container.tenants.require_workspace(identity["userId"], payload.get("workspaceId", ""))
         return container.sync.approve(
             offer_id=offer_id,
             device_id=payload.get("deviceId", ""),
@@ -399,7 +401,8 @@ def create_app(settings: Settings, *, db: Database | None = None) -> FastAPI:
 
     @app.post("/v1/sync/events")
     def append_events(payload: dict, request: Request):
-        _require_user(request)
+        identity = _require_user(request)
+        container.tenants.require_workspace(identity["userId"], payload.get("workspaceId", ""))
         return {
             "events": container.sync.append_events(
                 device_id=payload.get("deviceId", ""),
@@ -410,14 +413,16 @@ def create_app(settings: Settings, *, db: Database | None = None) -> FastAPI:
 
     @app.get("/v1/sync/events")
     def replay_events(request: Request, workspaceId: str, deviceId: str, sinceSeq: int = 0, limit: int = 500):
-        _require_user(request)
+        identity = _require_user(request)
+        container.tenants.require_workspace(identity["userId"], workspaceId)
         return container.sync.replay(
             device_id=deviceId, workspace_id=workspaceId, since_seq=sinceSeq, limit=limit
         )
 
     @app.post("/v1/sync/ack")
     def ack_events(payload: dict, request: Request):
-        _require_user(request)
+        identity = _require_user(request)
+        container.tenants.require_workspace(identity["userId"], payload.get("workspaceId", ""))
         return container.sync.ack(
             device_id=payload.get("deviceId", ""),
             workspace_id=payload.get("workspaceId", ""),
