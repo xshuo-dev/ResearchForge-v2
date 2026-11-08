@@ -317,6 +317,12 @@ def _clean_relative(path: str) -> str:
         raise UploadRefused("absolute paths are refused")
     if any(part in {"..", ""} for part in candidate.parts):
         raise UploadRefused("parent traversal is refused")
+    reserved = {
+        "CON", "PRN", "AUX", "NUL", "CONIN$", "CONOUT$",
+        *(f"COM{i}" for i in range(1, 10)), *(f"LPT{i}" for i in range(1, 10)),
+    }
+    if any(part.split(".")[0].upper() in reserved for part in candidate.parts):
+        raise UploadRefused("reserved device names are refused")
     if len(raw) > 400:
         raise UploadRefused("path is too long")
     return str(candidate)

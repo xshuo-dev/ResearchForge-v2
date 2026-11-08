@@ -16,6 +16,18 @@ from typing import Any
 PROJECT_ID_RE = re.compile(r"^prj_[A-Za-z0-9]{4,32}$")
 MAX_NAME = 240
 
+#: Windows device names are not files: opening them talks to a device driver.
+RESERVED_NAMES = frozenset(
+    {"CON", "PRN", "AUX", "NUL", "CONIN$", "CONOUT$"}
+    | {f"COM{i}" for i in range(1, 10)}
+    | {f"LPT{i}" for i in range(1, 10)}
+)
+
+
+def _is_reserved(part: str) -> bool:
+    stem = part.split(".")[0].upper()
+    return stem in RESERVED_NAMES or part.upper() in RESERVED_NAMES
+
 
 class ProjectPathError(Exception):
     """Raised when a path is outside the project it claims to belong to."""
@@ -45,6 +57,12 @@ def safe_rel(rel: str) -> str:
             raise ProjectPathError("parent traversal is refused")
         if len(part) > MAX_NAME:
             raise ProjectPathError("path segment is too long")
+        if ":" in part:
+            # `notes.txt:payload` is not a child file, it is an alternate data stream
+            # attached to an existing file, and Windows will happily write it.
+            raise ProjectPathError("alternate data streams are refused")
+        if _is_reserved(part):
+            raise ProjectPathError("reserved device names are refused")
     if any(part.startswith("$") for part in parts):
         raise ProjectPathError("administrative shares and device names are refused")
     return os.sep.join(parts)
