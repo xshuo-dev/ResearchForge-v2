@@ -227,9 +227,11 @@ class AuthService:
             if row["expires_at"] <= _now():
                 raise AuthError("session has expired", status=401)
             workspaces = _memberships(conn, row["user_id"])
+            owner = fetch_one(conn, "SELECT email FROM app_user WHERE id = :u", {"u": row["user_id"]})
         return {
-            "sessionId": row["id"],
-            "userId": row["user_id"],
+            "sessionId": str(row["id"]),
+            "userId": str(row["user_id"]),
+            "email": None if owner is None else owner["email"],
             "csrfToken": row["csrf_token"],
             "workspaces": workspaces,
         }

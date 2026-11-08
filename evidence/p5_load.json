@@ -1,0 +1,70 @@
+{
+  "ok": true,
+  "measuredAt": "2026-11-08T14:10:39+0800",
+  "machine": {
+    "platform": "Windows-11-10.0.26200-SP0",
+    "processor": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+    "python": "3.12.14",
+    "logicalCpus": 24,
+    "totalMemoryBytes": 16944848896
+  },
+  "measurement": {
+    "scope": "local workstation, single process, real PostgreSQL 16 on loopback",
+    "notACloudMeasurement": true,
+    "note": "This is not a 2 vCPU / 2 GiB cloud result. It records a reproducible local baseline; the plan's cloud P95 target must be re-measured on the rented instance before any deployment decision.",
+    "repeat": 240,
+    "concurrency": 8,
+    "budgetP95Ms": 250.0
+  },
+  "endpoints": {
+    "health": {
+      "requests": 240,
+      "errors": 0,
+      "errorCodes": [],
+      "p50Ms": 14.15,
+      "p95Ms": 19.05,
+      "p99Ms": 30.44,
+      "maxMs": 33.22,
+      "meanMs": 14.73,
+      "requestsPerSecond": 495.4,
+      "concurrency": 8
+    },
+    "session": {
+      "requests": 240,
+      "errors": 0,
+      "errorCodes": [],
+      "p50Ms": 22.58,
+      "p95Ms": 30.36,
+      "p99Ms": 60.03,
+      "maxMs": 62.21,
+      "meanMs": 24.06,
+      "requestsPerSecond": 307.8,
+      "concurrency": 8
+    },
+    "devices": {
+      "requests": 240,
+      "errors": 0,
+      "errorCodes": [],
+      "p50Ms": 32.69,
+      "p95Ms": 64.03,
+      "p99Ms": 74.62,
+      "maxMs": 101.78,
+      "meanMs": 38.95,
+      "requestsPerSecond": 196.2,
+      "concurrency": 8
+    },
+    "usage": {
+      "requests": 240,
+      "errors": 0,
+      "errorCodes": [],
+      "p50Ms": 32.87,
+      "p95Ms": 60.88,
+      "p99Ms": 84.0,
+      "maxMs": 98.82,
+      "meanMs": 36.72,
+      "requestsPerSecond": 207.9,
+      "concurrency": 8
+    }
+  },
+  "worstP95Ms": 64.03
+}

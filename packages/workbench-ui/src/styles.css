@@ -2115,3 +2115,24 @@ code,
 .tone-warn { color: var(--warn); }
 .tone-bad { color: var(--bad); }
 .research-list .link { background: none; border: none; color: var(--info); cursor: pointer; padding: 0; font: inherit; }
+
+
+/* -- cloud console (P5-09) ------------------------------------------- */
+.cloud-shell { display: flex; flex-direction: column; min-height: 100vh; }
+.cloud-main { display: grid; gap: 14px; padding: 18px 22px 26px; grid-template-columns: minmax(0, 1fr); }
+.cloud-panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+.cloud-panel > header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.cloud-panel h2 { font-size: 14px; margin: 0; font-weight: 600; }
+.cloud-workspaces { display: flex; flex-wrap: wrap; gap: 8px; }
+.cloud-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
+.cloud-devices { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.cloud-devices li { display: grid; grid-template-columns: 10px 1fr 90px 130px auto; align-items: center; gap: 10px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; }
+.cloud-meter { height: 6px; border-radius: 999px; background: var(--panel-3); overflow: hidden; margin-bottom: 8px; }
+.cloud-meter > div { height: 100%; background: var(--accent); }
+.cloud-warn { color: var(--warn); font-size: 12px; }
+.cloud-error { color: var(--bad); font-size: 12px; }
+.cloud-login { max-width: 420px; }
+.cloud-login form { display: grid; gap: 8px; margin-top: 10px; }
+.pairing-code { font-family: var(--font-mono, monospace); letter-spacing: 2px; color: var(--accent); }
+.cloud-actions { display: flex; gap: 6px; }
+.text-input { background: var(--panel-2); border: 1px solid var(--line-strong); border-radius: 7px; color: var(--text); padding: 7px 9px; font: inherit; }

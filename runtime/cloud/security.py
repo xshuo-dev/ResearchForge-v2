@@ -117,12 +117,19 @@ class Sealer:
             raise SecurityError("sealed value is malformed") from exc
         if version != "v1":
             raise SecurityError(f"unsupported sealed version {version!r}")
-        plaintext = AESGCM(self.key[:32]).decrypt(
-            base64.urlsafe_b64decode(nonce_b64),
-            base64.urlsafe_b64decode(ct_b64),
-            b"rf-cloud",
-        )
-        return plaintext.decode("utf-8")
+        try:
+            plaintext = AESGCM(self.key[:32]).decrypt(
+                base64.urlsafe_b64decode(nonce_b64),
+                base64.urlsafe_b64decode(ct_b64),
+                b"rf-cloud",
+            )
+        except Exception as exc:
+            # A wrong key or a flipped byte must look the same to the caller.
+            raise SecurityError("sealed value failed authentication") from exc
+        try:
+            return plaintext.decode("utf-8")
+        except UnicodeDecodeError as exc:
+            raise SecurityError("sealed value is not UTF-8") from exc
 
     def seal_bytes(self, data: bytes) -> str:
         nonce = os.urandom(12)

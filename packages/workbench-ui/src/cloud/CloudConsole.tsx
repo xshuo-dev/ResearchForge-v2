@@ -1,0 +1,298 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+
+/**
+ * Cloud console (P5-09).
+ *
+ * Same visual language as the desktop workbench and the same components live in
+ * this package, but every value arrives from the control plane through `api`, so
+ * the browser build never reaches a filesystem or a local socket.
+ */
+
+export interface CloudWorkspace {
+  workspaceId: string;
+  name: string;
+  role: string;
+}
+
+export interface CloudDevice {
+  deviceId: string;
+  name: string;
+  state: string;
+  fingerprint: string;
+  createdAt?: string;
+}
+
+export interface CloudBudget {
+  monthlyMicroUsd: number;
+  reservedMicroUsd: number;
+  spentMicroUsd: number;
+  remainingMicroUsd: number;
+  requests: number;
+  exhausted: boolean;
+}
+
+export interface CloudApi {
+  session(): Promise<{ userId: string; email: string; workspaces: CloudWorkspace[] } | null>;
+  login(email: string, password: string): Promise<void>;
+  logout(): Promise<void>;
+  workspaces(): Promise<CloudWorkspace[]>;
+  devices(workspaceId: string): Promise<CloudDevice[]>;
+  /** The desktop asks for a code and shows it; the browser only approves or revokes. */
+  approveDevice(workspaceId: string, deviceId: string): Promise<void>;
+  revokeDevice(workspaceId: string, deviceId: string): Promise<void>;
+  budget(workspaceId: string): Promise<CloudBudget>;
+}
+
+interface Props {
+  api: CloudApi;
+  title?: string;
+}
+
+function money(microUsd: number) {
+  return `$${(microUsd / 1_000_000).toFixed(2)}`;
+}
+
+function stateClass(state: string) {
+  if (state === "approved") return "dot ok";
+  if (state === "revoked") return "dot bad";
+  return "dot warn";
+}
+
+export default function CloudConsole({ api, title = "ResearchForge Cloud" }: Props) {
+  const [session, setSession] = useState<Awaited<ReturnType<CloudApi["session"]>>>(null);
+  const [ready, setReady] = useState(false);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const [workspaces, setWorkspaces] = useState<CloudWorkspace[]>([]);
+  const [activeWorkspace, setActiveWorkspace] = useState<string>("");
+  const [devices, setDevices] = useState<CloudDevice[]>([]);
+  const [budget, setBudget] = useState<CloudBudget | null>(null);
+
+
+  const refreshDevices = useCallback(
+    async (workspaceId: string) => {
+      setDevices(await api.devices(workspaceId));
+      setBudget(await api.budget(workspaceId));
+    },
+    [api],
+  );
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const current = await api.session();
+        if (cancelled) return;
+        setSession(current);
+        if (current) {
+          const list = await api.workspaces();
+          if (cancelled) return;
+          setWorkspaces(list);
+          const first = list[0]?.workspaceId ?? "";
+          setActiveWorkspace(first);
+          if (first) await refreshDevices(first);
+        }
+      } catch (cause) {
+        if (!cancelled) setError(String(cause));
+      } finally {
+        if (!cancelled) setReady(true);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [api, refreshDevices]);
+
+  const signIn = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      await api.login(email, password);
+      const current = await api.session();
+      setSession(current);
+      const list = await api.workspaces();
+      setWorkspaces(list);
+      const first = list[0]?.workspaceId ?? "";
+      setActiveWorkspace(first);
+      if (first) await refreshDevices(first);
+      setPassword("");
+    } catch (cause) {
+      setError(String(cause));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const signOut = async () => {
+    await api.logout();
+    setSession(null);
+    setDevices([]);
+    setBudget(null);
+    setWorkspaces([]);
+    setActiveWorkspace("");
+  };
+
+  const chooseWorkspace = async (workspaceId: string) => {
+    setActiveWorkspace(workspaceId);
+    await refreshDevices(workspaceId);
+  };
+
+  const approve = async (deviceId: string) => {
+    if (!activeWorkspace) return;
+    await api.approveDevice(activeWorkspace, deviceId);
+    await refreshDevices(activeWorkspace);
+  };
+
+  const revoke = async (deviceId: string) => {
+    if (!activeWorkspace) return;
+    await api.revokeDevice(activeWorkspace, deviceId);
+    await refreshDevices(activeWorkspace);
+  };
+
+  const usedPercent = useMemo(() => {
+    if (!budget || budget.monthlyMicroUsd <= 0) return 0;
+    return Math.min(100, Math.round(((budget.spentMicroUsd + budget.reservedMicroUsd) / budget.monthlyMicroUsd) * 100));
+  }, [budget]);
+
+  return (
+    <div className="app-shell cloud-shell">
+      <header className="topbar">
+        <div className="topbar-left">
+          <span className="brand-mark">RF</span>
+          <strong>{title}</strong>
+          <span className="topbar-sep">/</span>
+          <span className="muted">浏览器控制台</span>
+        </div>
+        <div className="topbar-right">
+          {session ? (
+            <>
+              <span className="chip">{session.email}</span>
+              <button className="ghost-button" onClick={() => void signOut()}>
+                退出
+              </button>
+            </>
+          ) : (
+            <span className="chip">未登录</span>
+          )}
+        </div>
+      </header>
+
+      <main className="cloud-main">
+        {!ready ? (
+          <p className="muted">正在检查会话…</p>
+        ) : session ? (
+          <>
+            <section className="cloud-panel">
+              <header>
+                <h2>工作区</h2>
+                <span className="muted">{workspaces.length} 个</span>
+              </header>
+              <div className="cloud-workspaces">
+                {workspaces.map((workspace) => (
+                  <button
+                    key={workspace.workspaceId}
+                    className={`chip ${workspace.workspaceId === activeWorkspace ? "is-active" : ""}`}
+                    onClick={() => void chooseWorkspace(workspace.workspaceId)}
+                  >
+                    {workspace.name}
+                    <span className="muted"> · {workspace.role}</span>
+                  </button>
+                ))}
+              </div>
+            </section>
+
+            <section className="cloud-panel">
+              <header>
+                <h2>设备</h2>
+                <span className="muted">桌面端只做外连，云端从不回拨</span>
+              </header>
+              <p className="muted">
+                桌面端在本机生成密钥并请求配对码，浏览器只负责批准或撤销，私钥永不离开设备。
+              </p>
+              <ul className="cloud-devices">
+                {devices.map((device) => (
+                  <li key={device.deviceId}>
+                    <span className={stateClass(device.state)} />
+                    <strong>{device.name}</strong>
+                    <span className="muted">{device.state}</span>
+                    <code className="muted">{device.fingerprint.slice(0, 12)}…</code>
+                    <span className="cloud-actions">
+                      {device.state === "pending" ? (
+                        <button className="ghost-button" onClick={() => void approve(device.deviceId)}>
+                          批准
+                        </button>
+                      ) : null}
+                      <button
+                        className="ghost-button"
+                        onClick={() => void revoke(device.deviceId)}
+                        disabled={device.state === "revoked"}
+                      >
+                        撤销
+                      </button>
+                    </span>
+                  </li>
+                ))}
+                {devices.length === 0 ? <li className="muted">还没有设备</li> : null}
+              </ul>
+            </section>
+
+            <section className="cloud-panel">
+              <header>
+                <h2>预算</h2>
+                <span className="muted">{budget ? `${budget.requests} 次请求` : "…"}</span>
+              </header>
+              {budget ? (
+                <>
+                  <div className="cloud-meter">
+                    <div style={{ width: `${usedPercent}%` }} />
+                  </div>
+                  <p className="muted">
+                    已用 {money(budget.spentMicroUsd)} · 预留 {money(budget.reservedMicroUsd)} · 剩余{" "}
+                    {money(budget.remainingMicroUsd)} / 上限 {money(budget.monthlyMicroUsd)}
+                  </p>
+                  {budget.exhausted ? <p className="cloud-warn">预算已用尽，新请求会被拒绝。</p> : null}
+                </>
+              ) : (
+                <p className="muted">尚未设置预算</p>
+              )}
+            </section>
+          </>
+        ) : (
+          <section className="cloud-panel cloud-login">
+            <h2>登录控制台</h2>
+            <p className="muted">使用与桌面端相同的账号；密码只在本机校验后经 HTTPS 提交。</p>
+            <form onSubmit={signIn}>
+              <input
+                className="text-input"
+                type="email"
+                autoComplete="username"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                placeholder="you@example.com"
+                required
+              />
+              <input
+                className="text-input"
+                type="password"
+                autoComplete="current-password"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                placeholder="密码"
+                minLength={10}
+                required
+              />
+              <button className="ghost-button" type="submit" disabled={busy}>
+                {busy ? "登录中…" : "登录"}
+              </button>
+            </form>
+          </section>
+        )}
+        {error ? <p className="cloud-error">{error}</p> : null}
+      </main>
+    </div>
+  );
+}

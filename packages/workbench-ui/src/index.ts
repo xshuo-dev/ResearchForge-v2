@@ -7,6 +7,8 @@
  * and keeps "where did this data come from" answerable.
  */
 export { default as Workbench } from "./Workbench";
+export { default as CloudConsole } from "./cloud/CloudConsole";
+export type { CloudApi, CloudBudget, CloudDevice, CloudWorkspace } from "./cloud/CloudConsole";
 export { default as Conversation } from "./components/Conversation";
 export { default as Inspector } from "./components/Inspector";
 export { default as LivePanel } from "./components/LivePanel";

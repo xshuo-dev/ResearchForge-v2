@@ -225,6 +225,7 @@ def create_app(settings: Settings, *, db: Database | None = None) -> FastAPI:
         identity = _require_user(request)
         return {
             "userId": identity["userId"],
+            "email": identity.get("email"),
             "csrfToken": identity["csrfToken"],
             "workspaces": identity["workspaces"],
         }
@@ -286,6 +287,12 @@ def create_app(settings: Settings, *, db: Database | None = None) -> FastAPI:
         identity = _require_user(request)
         container.tenants.require_workspace(identity["userId"], workspaceId)
         return {"devices": container.devices.list(workspace_id=workspaceId)}
+
+    @app.post("/v1/devices/{device_id}/approve")
+    def approve_device(device_id: str, request: Request, workspaceId: str):
+        identity = _require_user(request)
+        container.tenants.require_workspace(identity["userId"], workspaceId, roles=("owner", "admin"))
+        return container.devices.approve(device_id=device_id, workspace_id=workspaceId)
 
     @app.post("/v1/devices/{device_id}/revoke")
     def revoke_device(device_id: str, request: Request, workspaceId: str):
