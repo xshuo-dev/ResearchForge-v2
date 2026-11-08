@@ -16,7 +16,9 @@ from .store import Database
 
 BACKUP_VERSION = 1
 
-#: Parent tables first: a restore replays this order inside one transaction.
+#: Every table the migrations create, in the order a restore replays them.
+#: `missing_tables()` checks this list against the live schema, so a later migration
+#: cannot silently vanish from backups.
 TABLES: tuple[str, ...] = (
     "app_user",
     "workspace",
@@ -32,12 +34,48 @@ TABLES: tuple[str, ...] = (
     "model_usage",
     "budget",
     "byok_key",
+    "plan",
+    "subscription",
+    "credit_entry",
+    "usage_hold",
+    "price",
+    "plan_order",
+    "order_event",
+    "publisher",
+    "market_package",
+    "package_version",
+    "review_finding",
+    "abuse_report",
+    "abuse_signal",
+    "privacy_request",
     "schema_migrations",
 )
 
 
 class BackupError(RuntimeError):
     pass
+
+
+def missing_tables(db: Database) -> list[str]:
+    """Tables present in the database but absent from `TABLES`.
+
+    A backup that quietly omits a table still looks complete. The tests assert this list
+    is empty, so a migration added without updating `TABLES` fails loudly.
+    """
+
+    from sqlalchemy import text
+
+    with db.read() as conn:
+        found = {
+            row[0]
+            for row in conn.execute(
+                text(
+                    "SELECT table_name FROM information_schema.tables "
+                    "WHERE table_schema = 'public' AND table_type = 'BASE TABLE'"
+                )
+            )
+        }
+    return sorted(found - set(TABLES))
 
 
 def _rows(db: Database, table: str) -> list[dict]:
@@ -65,7 +103,12 @@ def dump(database_url: str, target: pathlib.Path, *, master_key: bytes) -> dict:
 
 
 def load(source: pathlib.Path, *, master_key: bytes) -> dict:
-    sealed = source.read_text(encoding="utf-8")
+    try:
+        sealed = source.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as exc:
+        # A single flipped byte at the tail breaks UTF-8 before any cryptography runs;
+        # callers must still see "this backup is unusable", not a codec crash.
+        raise BackupError(f"backup file cannot be read: {type(exc).__name__}") from exc
     try:
         return json.loads(Sealer(key=master_key).open(sealed))
     except Exception as exc:  # tampered or wrong key
