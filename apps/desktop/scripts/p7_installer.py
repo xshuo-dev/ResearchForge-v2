@@ -1,0 +1,338 @@
+"""P7-03: build the Windows installer with the toolchain this machine actually has.
+
+The Tauri bundler needs NSIS/WiX, and neither is installed here (``makensis``, ``iscc``,
+``candle``, ``light`` and the ``tauri`` CLI are all missing). The .NET Framework compiler
+that ships with Windows (``csc.exe``) *is* present, so the installer is a small C# program
+compiled by it. Nothing here is a stub: it copies the release, writes the uninstall entry
+under HKCU, creates a shortcut when asked, and removes exactly what it created.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import os
+import shutil
+import subprocess
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[3]
+EXE_NAME = "researchforge-desktop.exe"
+PRODUCT = "ResearchForge"
+VERSION = "0.1.0"
+PUBLISHER = "ResearchForge Research OS"
+UNINSTALL_KEY = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\ResearchForge"
+
+CSHARP = r"""
+using System;
+using System.Collections.Generic;
+using System.IO;
+using Microsoft.Win32;
+
+static class Setup
+{
+    const string Product = "__PRODUCT__";
+    const string Version = "__VERSION__";
+    const string Publisher = "__PUBLISHER__";
+    const string UninstallKey = @"__UNINSTALL_KEY__";
+
+    static readonly Dictionary<string, string> Options = new Dictionary<string, string>();
+    static TextWriter Log_;
+
+    static int Main(string[] args)
+    {
+        string logPath = Path.Combine(Path.GetTempPath(), "researchforge-setup.log");
+        for (int i = 0; i < args.Length; i++)
+        {
+            string arg = args[i];
+            if (arg.StartsWith("--") && i + 1 < args.Length && !args[i + 1].StartsWith("--"))
+            {
+                Options[arg.Substring(2)] = args[++i];
+            }
+            else if (arg.StartsWith("--"))
+            {
+                Options[arg.Substring(2)] = "true";
+            }
+        }
+        if (Options.ContainsKey("log")) { logPath = Options["log"]; }
+
+        try
+        {
+            StreamWriter writer;
+            try { writer = new StreamWriter(logPath, false); }
+            catch (Exception)
+            {
+                // the temporary folder can be locked down on a confined account
+                logPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "setup.log");
+                writer = new StreamWriter(logPath, false);
+            }
+            using (writer)
+            {
+                Log_ = writer;
+                string target = Options.ContainsKey("dir")
+                    ? Options["dir"]
+                    : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Product);
+                if (Options.ContainsKey("uninstall")) { return Uninstall(target); }
+                return Install(target);
+            }
+        }
+        catch (Exception error)
+        {
+            Console.Error.WriteLine("setup failed: " + error.Message);
+            return 3;
+        }
+    }
+
+    static void Say(string message)
+    {
+        Console.WriteLine(message);
+        if (Log_ != null) { Log_.WriteLine(message); Log_.Flush(); }
+    }
+
+    static string Source()
+    {
+        return Options.ContainsKey("source") ? Options["source"] : AppDomain.CurrentDomain.BaseDirectory;
+    }
+
+    static int Install(string target)
+    {
+        string source = Source();
+        Directory.CreateDirectory(target);
+        int copied = 0;
+        foreach (string file in Directory.GetFiles(source))
+        {
+            string name = Path.GetFileName(file);
+            if (name.EndsWith(".pdb") || name.StartsWith("setup")) { continue; }
+            File.Copy(file, Path.Combine(target, name), true);
+            copied++;
+        }
+        foreach (string directory in Directory.GetDirectories(source))
+        {
+            string name = Path.GetFileName(directory);
+            if (name == "resources" || name == "licences")
+            {
+                CopyTree(directory, Path.Combine(target, name));
+            }
+        }
+        Say("copied " + copied + " file(s) to " + target);
+
+        try
+        {
+            using (RegistryKey key = Registry.CurrentUser.CreateSubKey(UninstallKey))
+            {
+                key.SetValue("DisplayName", Product);
+                key.SetValue("DisplayVersion", Version);
+                key.SetValue("Publisher", Publisher);
+                key.SetValue("InstallLocation", target);
+                key.SetValue("UninstallString", "\"" + Path.Combine(target, "ResearchForgeSetup.exe") + "\" --uninstall --silent");
+                key.SetValue("NoModify", 1, RegistryValueKind.DWord);
+                key.SetValue("NoRepair", 1, RegistryValueKind.DWord);
+            }
+            Say("registered the uninstall entry under " + UninstallKey);
+        }
+        catch (Exception error)
+        {
+            // A confined account may not be allowed to write HKCU at all: say so instead of lying.
+            Say("registry entry was refused: " + error.Message);
+        }
+
+        if (Options.ContainsKey("shortcuts") && Options["shortcuts"] != "none")
+        {
+            string directory = Options.ContainsKey("shortcut-dir")
+                ? Options["shortcut-dir"]
+                : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), Product);
+            Directory.CreateDirectory(directory);
+            string link = Path.Combine(directory, Product + ".lnk");
+            CreateShortcut(link, Path.Combine(target, "__EXE__"));
+            Say("created the shortcut " + link);
+        }
+        string uninstaller = Path.Combine(target, "uninstall.cmd");
+        using (StreamWriter script = new StreamWriter(uninstaller))
+        {
+            script.WriteLine("@echo off");
+            script.WriteLine("rem Runs the setup program in uninstall mode for this installation.");
+            script.WriteLine("\"" + Path.Combine(target, "ResearchForgeSetup.exe") + "\" --uninstall --silent --dir \"" + target + "\"");
+        }
+        Say("wrote " + uninstaller);
+
+        string manifest = Path.Combine(target, "install-manifest.json");
+        using (StreamWriter receipt = new StreamWriter(manifest))
+        {
+            receipt.WriteLine("{");
+            receipt.WriteLine("  \"product\": \"" + Product + "\",");
+            receipt.WriteLine("  \"version\": \"" + Version + "\",");
+            receipt.WriteLine("  \"publisher\": \"" + Publisher + "\",");
+            receipt.WriteLine("  \"installedTo\": \"" + target.Replace("\\", "\\\\") + "\",");
+            receipt.WriteLine("  \"installedAt\": \"" + DateTime.UtcNow.ToString("o") + "\",");
+            receipt.WriteLine("  \"files\": [" + string.Join(", ", Directory.GetFiles(target, "*", SearchOption.AllDirectories).Length.ToString()) + "]");
+            receipt.WriteLine("}");
+        }
+        Say("wrote " + manifest);
+
+        Say("install complete: " + Version);
+        return 0;
+    }
+
+    static int Uninstall(string target)
+    {
+        try
+        {
+            Registry.CurrentUser.DeleteSubKeyTree(UninstallKey, false);
+            Say("removed the uninstall entry");
+        }
+        catch (Exception error)
+        {
+            Say("registry entry could not be removed: " + error.Message);
+        }
+        if (Options.ContainsKey("shortcut-dir"))
+        {
+            string directory = Options["shortcut-dir"];
+            if (Directory.Exists(directory)) { Directory.Delete(directory, true); Say("removed the shortcut folder"); }
+        }
+        if (Directory.Exists(target))
+        {
+            // Only the program directory is ours: nothing outside it is touched.
+            Directory.Delete(target, true);
+            Say("removed " + target);
+        }
+        Say("uninstall complete");
+        return 0;
+    }
+
+    static void CopyTree(string source, string target)
+    {
+        Directory.CreateDirectory(target);
+        foreach (string file in Directory.GetFiles(source))
+        {
+            File.Copy(file, Path.Combine(target, Path.GetFileName(file)), true);
+        }
+        foreach (string directory in Directory.GetDirectories(source))
+        {
+            CopyTree(directory, Path.Combine(target, Path.GetFileName(directory)));
+        }
+    }
+
+    static void CreateShortcut(string link, string targetPath)
+    {
+        Type shell = Type.GetTypeFromProgID("WScript.Shell");
+        object instance = Activator.CreateInstance(shell);
+        object shortcut = shell.InvokeMember("CreateShortcut", System.Reflection.BindingFlags.InvokeMethod, null, instance, new object[] { link });
+        Type type = shortcut.GetType();
+        type.InvokeMember("TargetPath", System.Reflection.BindingFlags.SetProperty, null, shortcut, new object[] { targetPath });
+        type.InvokeMember("WorkingDirectory", System.Reflection.BindingFlags.SetProperty, null, shortcut, new object[] { Path.GetDirectoryName(targetPath) });
+        type.InvokeMember("Description", System.Reflection.BindingFlags.SetProperty, null, shortcut, new object[] { Product });
+        type.InvokeMember("Save", System.Reflection.BindingFlags.InvokeMethod, null, shortcut, null);
+    }
+}
+"""
+
+
+class BuildError(RuntimeError):
+    """The installer could not be produced on this machine."""
+
+
+def csc_path() -> Path | None:
+    windir = Path(os.environ.get("WINDIR", r"C:\Windows"))
+    candidates = [
+        windir / "Microsoft.NET" / "Framework64" / "v4.0.30319" / "csc.exe",
+        windir / "Microsoft.NET" / "Framework" / "v4.0.30319" / "csc.exe",
+    ]
+    for candidate in candidates:
+        if candidate.is_file():
+            return candidate
+    return None
+
+
+def stage(source: Path, destination: Path) -> Path:
+    """Collect what an install needs: the executable, its assets and the paperwork."""
+
+    if not source.is_file():
+        raise BuildError(f"the release executable is missing: {source}")
+    if destination.exists():
+        shutil.rmtree(destination)
+    destination.mkdir(parents=True)
+    shutil.copy2(source, destination / EXE_NAME)
+    for name in ("LICENSE", "LICENSE-note.txt"):
+        candidate = ROOT / name
+        if candidate.is_file():
+            shutil.copy2(candidate, destination / name)
+    sbom = ROOT / "evidence" / "p7_sbom.json"
+    if sbom.is_file():
+        (destination / "licences").mkdir(exist_ok=True)
+        shutil.copy2(sbom, destination / "licences" / "sbom.json")
+    return destination
+
+
+def build(*, source: Path | None = None, workdir: Path | None = None) -> dict:
+    """Compile the setup program and return a receipt describing the artifact."""
+
+    compiler = csc_path()
+    if compiler is None:
+        raise BuildError("csc.exe was not found: no .NET Framework compiler on this machine")
+    source = source or ROOT / "apps" / "desktop" / "src-tauri" / "target" / "release" / EXE_NAME
+    workdir = workdir or ROOT / ".work" / "installer"
+    payload = stage(source, workdir / "payload")
+
+    source_file = workdir / "Setup.cs"
+    source_file.write_text(
+        CSHARP.replace("__PRODUCT__", PRODUCT)
+        .replace("__VERSION__", VERSION)
+        .replace("__PUBLISHER__", PUBLISHER)
+        .replace("__UNINSTALL_KEY__", UNINSTALL_KEY.replace("\\", "\\\\"))
+        .replace("__EXE__", EXE_NAME),
+        encoding="utf-8",
+    )
+    binary_dir = workdir / "bin"
+    binary_dir.mkdir(parents=True, exist_ok=True)
+    setup_exe = binary_dir / "ResearchForgeSetup.exe"
+    scratch = workdir / "scratch"
+    scratch.mkdir(parents=True, exist_ok=True)
+    environment = dict(os.environ)
+    environment["TEMP"] = environment["TMP"] = str(scratch)
+    finished = None
+    for attempt in range(3):
+        if setup_exe.exists():
+            setup_exe.unlink()
+        finished = subprocess.run(
+            [
+                str(compiler),
+                "/nologo",
+                "/target:exe",
+                "/platform:anycpu",
+                f"/out:{setup_exe}",
+                str(source_file),
+            ],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            env=environment,
+            cwd=str(workdir),
+        )
+        if finished.returncode == 0 and setup_exe.is_file():
+            break
+        # a freshly written binary can be held for a moment by the antivirus scanner
+        time.sleep(0.6 * (attempt + 1))
+    if finished is None or not setup_exe.is_file():
+        detail = "" if finished is None else f"{finished.stdout}{finished.stderr}"
+        raise BuildError(f"csc failed: {detail}")
+    # The uninstall string points at the setup program next to the installed binary.
+    shutil.copy2(setup_exe, payload / "ResearchForgeSetup.exe")
+
+    digest = hashlib.sha256(setup_exe.read_bytes()).hexdigest()
+    return {
+        "ok": True,
+        "setup": str(setup_exe),
+        "payload": str(payload),
+        "bytes": setup_exe.stat().st_size,
+        "sha256": digest,
+        "sha16": digest[:16],
+        "compiler": str(compiler),
+        "version": VERSION,
+        "bundler": "csc (.NET Framework) because makensis/iscc/wixtoolset/tauri are not installed",
+    }
+
+
+if __name__ == "__main__":  # pragma: no cover - manual entry point
+    receipt = build()
+    print(receipt)

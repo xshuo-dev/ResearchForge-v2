@@ -307,6 +307,8 @@ class Store:
         """Apply or roll back migrations until the schema is at ``to`` (default latest)."""
         target = SCHEMA_VERSION if to is None else to
         current = self.schema_version
+        if current > SCHEMA_VERSION:
+            raise StoreError(f"schema {current} is newer than this build ({SCHEMA_VERSION})")
         if target > SCHEMA_VERSION:
             raise StoreError(f"schema {target} is newer than this build ({SCHEMA_VERSION})")
         while current < target:

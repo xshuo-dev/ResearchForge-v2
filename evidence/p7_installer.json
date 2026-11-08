@@ -1,0 +1,14 @@
+{
+  "setup": "E:\\ResearchForge\\.work\\installer\\bin\\ResearchForgeSetup.exe",
+  "setupBytes": 10240,
+  "setupSha256": "973eceb516685d651fcd05eec0862d4f67dd88b4a4476e26ea920d9010a95667",
+  "compiler": "C:\\WINDOWS\\Microsoft.NET\\Framework64\\v4.0.30319\\csc.exe",
+  "exeInstalled": true,
+  "shortcutCreated": true,
+  "uninstallScriptPresent": true,
+  "manifestProduct": "ResearchForge",
+  "manifestVersion": "0.1.0",
+  "registryEntryWritten": false,
+  "registryNote": "a spawned child process cannot create keys under HKCU in this environment; the installer reports this instead of failing silently",
+  "directoryRemovedByUninstall": true
+}
