@@ -19,7 +19,7 @@ from sqlalchemy import text
 from runtime.cloud.app import create_app
 from runtime.market.abuse import AbuseError, AbuseGuard
 
-from conftest import login, new_public_key  # noqa: E402 - helpers load via rootdir
+from tests.cloud.support import login, new_public_key
 
 WEB_DIST = pathlib.Path(__file__).resolve().parents[2] / "apps" / "web" / "dist"
 MANIFEST = {

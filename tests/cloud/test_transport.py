@@ -15,7 +15,7 @@ import uuid
 
 import pytest
 
-from conftest import new_public_key, one
+from tests.cloud.support import new_public_key, one
 from runtime.cloud.app import create_app
 from runtime.cloud.deskconn import DeviceConnector, allow_plaintext
 

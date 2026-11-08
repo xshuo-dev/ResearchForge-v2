@@ -9,7 +9,7 @@ import uuid
 import pytest
 from sqlalchemy import text
 
-from conftest import one
+from tests.cloud.support import one
 from runtime.cloud import backup
 from runtime.cloud.security import Sealer, SecurityError, new_token, token_hash, verify_password
 

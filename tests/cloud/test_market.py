@@ -15,7 +15,7 @@ from fastapi.testclient import TestClient
 
 from runtime.cloud.app import create_app
 
-from conftest import login, new_public_key, rows  # noqa: E402 - helpers load via rootdir
+from tests.cloud.support import Account, login, new_public_key, rows
 
 
 def _digest(payload: bytes) -> str:
@@ -370,7 +370,6 @@ def test_deletion_removes_the_account_but_keeps_a_shared_workspace(account, othe
         "/v1/auth/register", json={"email": member_email, "password": "correct horse battery"}
     )
     assert registered.status_code == 202, registered.text
-    from conftest import Account
 
     logged = other_client.post("/v1/auth/login", json={"email": member_email, "password": "correct horse battery"})
     member_body = logged.json()

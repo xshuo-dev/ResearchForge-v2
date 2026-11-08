@@ -1,0 +1,123 @@
+{
+  "generatedAt": "2026-11-08T07:29:20.635994+00:00",
+  "source": "https://api.osv.dev/v1/querybatch",
+  "queriedComponents": 657,
+  "batches": 4,
+  "counts": {
+    "advisories": 6,
+    "distinctAdvisories": 6,
+    "pypi": 2,
+    "cargo": 3,
+    "npm": 1,
+    "packagesWithAdvisories": [
+      "diff",
+      "glib",
+      "proc-macro-error",
+      "pytest"
+    ]
+  },
+  "findings": [
+    {
+      "id": "GHSA-6w46-j5rx-g56g",
+      "modified": "2026-09-10T03:50:32.768043Z",
+      "package": "pytest",
+      "version": "8.4.2",
+      "ecosystem": "pypi",
+      "summary": "pytest has vulnerable tmpdir handling",
+      "severity": "CVSS_V3",
+      "aliases": [
+        "CVE-2025-71176",
+        "PYSEC-2026-1845"
+      ],
+      "fixedIn": [
+        "9.0.3"
+      ]
+    },
+    {
+      "id": "PYSEC-2026-1845",
+      "modified": "2026-07-07T17:47:51.848748Z",
+      "package": "pytest",
+      "version": "8.4.2",
+      "ecosystem": "pypi",
+      "summary": "pytest has vulnerable tmpdir handling",
+      "severity": "CVSS_V3",
+      "aliases": [
+        "CVE-2025-71176",
+        "GHSA-6w46-j5rx-g56g"
+      ],
+      "fixedIn": [
+        "9.0.3"
+      ]
+    },
+    {
+      "id": "GHSA-wrw7-89jp-8q8g",
+      "modified": "2025-10-28T06:29:26.473225Z",
+      "package": "glib",
+      "version": "0.18.5",
+      "ecosystem": "cargo",
+      "summary": "Unsoundness in `Iterator` and `DoubleEndedIterator` impls for `glib::VariantStrIter`",
+      "severity": "CVSS_V4",
+      "aliases": [
+        "RUSTSEC-2024-0429"
+      ],
+      "fixedIn": [
+        "0.20.0"
+      ]
+    },
+    {
+      "id": "RUSTSEC-2024-0429",
+      "modified": "2025-10-28T06:29:26.473225Z",
+      "package": "glib",
+      "version": "0.18.5",
+      "ecosystem": "cargo",
+      "summary": "Unsoundness in `Iterator` and `DoubleEndedIterator` impls for `glib::VariantStrIter`",
+      "severity": "unknown",
+      "aliases": [
+        "GHSA-wrw7-89jp-8q8g"
+      ],
+      "fixedIn": [
+        "0.20.0"
+      ]
+    },
+    {
+      "id": "RUSTSEC-2024-0370",
+      "modified": "2026-06-07T20:00:03.923932Z",
+      "package": "proc-macro-error",
+      "version": "1.0.4",
+      "ecosystem": "cargo",
+      "summary": "proc-macro-error is unmaintained",
+      "severity": "unknown",
+      "aliases": [],
+      "fixedIn": []
+    },
+    {
+      "id": "GHSA-73rr-hh4g-fpgx",
+      "modified": "2026-09-10T03:50:32.703687Z",
+      "package": "diff",
+      "version": "5.2.0",
+      "ecosystem": "npm",
+      "summary": "jsdiff has a Denial of Service vulnerability in parsePatch and applyPatch",
+      "severity": "CVSS_V4",
+      "aliases": [
+        "CVE-2026-24001"
+      ],
+      "fixedIn": [
+        "3.5.1",
+        "4.0.4",
+        "5.2.2",
+        "8.0.3"
+      ]
+    }
+  ],
+  "lock": {
+    "requirementsLock": {
+      "path": "requirements.lock.txt",
+      "sha256": "3e4b85f8fc86cdeb9d88c156cd17af6874edbf83576051f6cb8f14be13985f1d"
+    },
+    "cargoLock": {
+      "path": "apps\\desktop\\src-tauri\\Cargo.lock",
+      "sha256": "3c22785b703e377e98abac096237ea03c475d3d7a84d79d9905d5edcb6bd5951"
+    }
+  },
+  "interpretation": "A finding is a published advisory against a version range; it is not proof of exploitability in this product. Every entry records fixedIn so the upgrade path is auditable. Advisories without a fix must be mitigated in code or accepted in writing."
+}

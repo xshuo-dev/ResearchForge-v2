@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import time
 
-from conftest import one, rows
+from tests.cloud.support import one, rows
 from runtime.cloud.security import token_hash
 
 

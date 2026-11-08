@@ -6,7 +6,7 @@ import uuid
 
 import pytest
 
-from conftest import one
+from tests.cloud.support import one
 
 
 def _admit(acc, *, model: str = "deepseek-v4.1-flash", estimate: int = 0, request_id: str | None = None):

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import uuid
 
-from conftest import one
+from tests.cloud.support import one
 
 
 def _activated(client, email: str, password: str = "correct horse battery") -> dict:

@@ -8,7 +8,7 @@ import uuid
 import pytest
 from sqlalchemy import text as sql_text
 
-from conftest import fingerprint_of, new_public_key, one
+from tests.cloud.support import fingerprint_of, new_public_key, one
 
 
 def _pair(account, *, name: str = "Office desktop") -> dict:

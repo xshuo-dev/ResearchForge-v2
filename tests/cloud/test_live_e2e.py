@@ -17,7 +17,7 @@ import time
 
 import pytest
 
-from conftest import new_public_key
+from tests.cloud.support import new_public_key
 from runtime.cloud.app import create_app
 from runtime.cloud.deskconn import hello_for
 
