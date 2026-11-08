@@ -43,3 +43,6 @@ tmp*/
 
 # stray thesis probe output
 x.bib
+
+matplotlib-*/
+pip-*/

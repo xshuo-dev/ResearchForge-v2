@@ -232,6 +232,11 @@ class Store:
             self.dir = given
             self.path = self.dir / name
         self.dir.mkdir(parents=True, exist_ok=True)
+        # A store that existed before this process opened it must still be readable.
+        # Creating a fresh schema over a truncated file would look like "the user has
+        # no history" when the truth is "the history is damaged".
+        if self.path.is_file() and self.path.stat().st_size > 0:
+            self._verify_existing_file()
         # One connection per thread: the runner writes events while HTTP handler
         # threads read them, and a shared connection is not safe for that.
         self._local = threading.local()
@@ -244,6 +249,35 @@ class Store:
         )
         conn.commit()
         self.migrate()
+
+    def _verify_existing_file(self) -> None:
+        """Refuse to serve a database that is present but unreadable.
+
+        A damaged file fails ``PRAGMA quick_check`` (or cannot be opened at all); either
+        way the sidecar must fail loudly instead of presenting an empty history.
+        """
+
+        last: Exception | None = None
+        row = None
+        for _attempt in range(8):
+            try:
+                probe = sqlite3.connect(str(self.path), check_same_thread=False, timeout=5)
+                try:
+                    row = probe.execute("PRAGMA quick_check").fetchone()
+                finally:
+                    probe.close()
+                break
+            except sqlite3.Error as error:  # a killed writer can hold the file briefly
+                last = error
+                time.sleep(0.25)
+        else:  # pragma: no cover - only when the file stays locked forever
+            raise StoreError(f"the store at {self.path} cannot be opened: {last}")
+        verdict = str(row[0]) if row else "unknown"
+        if verdict.lower() != "ok":
+            raise StoreError(
+                f"the store at {self.path} is damaged ({verdict}); refusing to start over it - "
+                "restore a backup or move the file aside"
+            )
 
     def _connect(self) -> sqlite3.Connection:
         conn = sqlite3.connect(str(self.path), check_same_thread=False, timeout=10)

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import shutil
 import sys
+import tempfile
 import uuid
 from pathlib import Path
 
@@ -18,6 +19,13 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
+
+# Anything that calls tempfile.mkdtemp() must not litter the repository: the sidecar
+# helpers redirect TEMP into the workspace, which would otherwise leave tmp* directories
+# next to the source tree and break `git add`.
+_TMP = ROOT / ".work" / "tmp"
+_TMP.mkdir(parents=True, exist_ok=True)
+tempfile.tempdir = str(_TMP)
 
 
 @pytest.fixture(scope="session")
