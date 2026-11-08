@@ -36,6 +36,8 @@ from .privacy import PrivacyError, PrivacyPortal
 from .auth import AuthError, AuthService, RegistrationError
 from .devices import DeviceError, DeviceRegistry
 from .gateway import BudgetExceeded, GatewayError, ModelGateway, RateLimited
+from .keys import KeyRing
+from .rotation import RotationService
 from .security import SecurityError, Sealer
 from .settings import Settings
 from .store import Database, StoreError
@@ -77,6 +79,9 @@ class Container:
         self.settings = settings
         self.db = db
         self.sealer = Sealer(settings.master_key)
+        # BYOK ciphertext goes through the ring so a rotation can re-key it;
+        # workspace file blobs stay on the plain sealer until objects are re-encrypted.
+        self.keys = KeyRing([settings.master_key])
         self.auth = AuthService(db, settings)
         self.tenants = TenantPolicy(db)
         self.devices = DeviceRegistry(db)
@@ -85,6 +90,7 @@ class Container:
             db,
             tenants=self.tenants,
             sealer=self.sealer,
+            keys=self.keys,
             rate_limit_per_minute=settings.rate_limit_per_minute,
         )
         self.billing = BillingService(db, master_key=settings.master_key)
@@ -94,6 +100,7 @@ class Container:
         self.abuse = AbuseGuard(db)
         self.admin = AdminConsole(db)
         self.privacy = PrivacyPortal(db, export_dir=settings.data_dir / "privacy")
+        self.rotation = RotationService(db, self.keys)
 
 
 class LimitsMiddleware(BaseHTTPMiddleware):
@@ -730,6 +737,20 @@ def create_app(settings: Settings, *, db: Database | None = None) -> FastAPI:
         return container.abuse.triage(report_id=report_id, dismiss=bool(payload.get("dismiss")))
 
     # -- privacy portal (P6-16) ------------------------------------------
+    @app.get("/v1/admin/key-rotation")
+    def key_rotation_report(request: Request):
+        """What is sealed, with which key id, and what a rotation still has to rewrite."""
+
+        _require_operator(request, container)
+        return container.rotation.report()
+
+    @app.post("/v1/admin/key-rotation/reencrypt")
+    def key_rotation_reencrypt(request: Request):
+        """Rewrite every sealed value under the current key. Operator only, idempotent."""
+
+        _require_operator(request, container)
+        return container.rotation.reencrypt()
+
     @app.get("/v1/privacy/retention")
     def privacy_retention(request: Request):
         _require_user(request)

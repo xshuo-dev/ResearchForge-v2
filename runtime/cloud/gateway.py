@@ -14,6 +14,7 @@ import time
 from dataclasses import dataclass, field
 from typing import Dict, Iterable, Optional
 
+from .keys import KeyRing
 from .security import Sealer
 from .store import Database, execute, fetch_one, new_id
 from .tenants import TenantPolicy
@@ -84,11 +85,13 @@ class ModelGateway:
         *,
         tenants: TenantPolicy,
         sealer: Sealer,
+        keys: "KeyRing | None" = None,
         rate_limit_per_minute: int = 120,
     ):
         self.db = db
         self.tenants = tenants
         self.sealer = sealer
+        self.keys = keys or KeyRing([sealer.key])
         self.rate_limit_per_minute = rate_limit_per_minute
         self._buckets: Dict[str, TokenBucket] = {}
         self._lock = threading.Lock()
@@ -112,7 +115,7 @@ class ModelGateway:
     def store_key(self, *, user_id: str, provider: str, api_key: str) -> dict:
         if not api_key or len(api_key) < 8:
             raise GatewayError("api key looks too short", status=400)
-        sealed = self.sealer.seal(api_key)
+        sealed = self.keys.seal(api_key)
         with self.db.begin() as conn:
             execute(
                 conn,
@@ -130,7 +133,7 @@ class ModelGateway:
             )
         if row is None:
             return {"provider": None, "present": False}
-        plain = self.sealer.open(row["ciphertext"])
+        plain = self.keys.open(row["ciphertext"])
         return {
             "provider": row["provider"],
             "present": True,
