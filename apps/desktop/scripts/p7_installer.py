@@ -10,8 +10,10 @@ under HKCU, creates a shortcut when asked, and removes exactly what it created.
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import shutil
+import zipfile
 import subprocess
 import time
 from pathlib import Path
@@ -256,11 +258,109 @@ def stage(source: Path, destination: Path) -> Path:
         candidate = ROOT / name
         if candidate.is_file():
             shutil.copy2(candidate, destination / name)
+    licences = destination / "licences"
+    licences.mkdir(exist_ok=True)
     sbom = ROOT / "evidence" / "p7_sbom.json"
     if sbom.is_file():
-        (destination / "licences").mkdir(exist_ok=True)
-        shutil.copy2(sbom, destination / "licences" / "sbom.json")
+        shutil.copy2(sbom, licences / "sbom.json")
+    stage_third_party_licences(licences)
     return destination
+
+
+def stage_third_party_licences(licences: Path) -> Path | None:
+    """Copy the licence texts of components whose own distribution ships none.
+
+    Apache-2.0 and LGPL both require the text to travel with the binary. The texts are
+    copied byte for byte from ``third_party/licences``; nothing is rewritten here.
+    """
+
+    curated = ROOT / "third_party" / "licences"
+    if not curated.is_dir():
+        return None
+    target_root = licences / "third-party"
+    if target_root.exists():
+        shutil.rmtree(target_root)
+    lines = [
+        "ResearchForge - third party licence notices",
+        "",
+        "The components below declare a licence but ship no licence file inside their own",
+        "distribution, so the text is bundled here. Each folder holds PROVENANCE.json naming",
+        "the exact upstream artifact (or SPDX source) the bytes came from and its sha256.",
+        "",
+    ]
+    copied = 0
+    for folder in sorted(path for path in curated.iterdir() if path.is_dir()):
+        texts = sorted(
+            path for path in folder.iterdir() if path.is_file() and path.name != "PROVENANCE.json"
+        )
+        if not texts:
+            continue
+        target = target_root / folder.name
+        target.mkdir(parents=True, exist_ok=True)
+        record: dict = {}
+        provenance = folder / "PROVENANCE.json"
+        if provenance.is_file():
+            shutil.copy2(provenance, target / "PROVENANCE.json")
+            try:
+                record = json.loads(provenance.read_text(encoding="utf-8"))
+            except Exception:  # noqa: BLE001 - a broken record must not stop a build
+                record = {}
+        for text in texts:
+            shutil.copy2(text, target / text.name)
+            copied += 1
+        lines.append(
+            f"- {record.get('component', folder.name)} {record.get('version', '')} "
+            f"({record.get('licence', 'see files')}) -> third-party/{folder.name}/"
+            f"{', '.join(text.name for text in texts)}"
+        )
+        if record.get("note"):
+            lines.append(f"    note: {record['note']}")
+    (licences / "THIRD-PARTY-NOTICES.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return licences / "THIRD-PARTY-NOTICES.txt"
+
+
+def package(*, build_receipt: dict | None = None, workdir: Path | None = None) -> dict:
+    """Assemble the distributable folder: setup program plus the payload it installs.
+
+    The setup program copies from its own directory, so the folder (and the zip of it) is
+    the unit that may be handed to a tester. Nothing here signs or publishes anything.
+    """
+
+    workdir = workdir or ROOT / ".work" / "installer"
+    receipt = build_receipt or build(workdir=workdir)
+    payload = workdir / "payload"
+    folder_name = f"{PRODUCT.replace(' ', '')}-{VERSION}-win-x64"
+    target = ROOT / "dist" / folder_name
+    if target.exists():
+        shutil.rmtree(target)
+    target.mkdir(parents=True)
+    shutil.copy2(receipt["setup"], target / "ResearchForgeSetup.exe")
+    for item in sorted(payload.iterdir()):
+        if item.is_dir():
+            shutil.copytree(item, target / item.name)
+        else:
+            shutil.copy2(item, target / item.name)
+    archive = ROOT / "dist" / f"{folder_name}.zip"
+    if archive.exists():
+        archive.unlink()
+    with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as bundle:
+        for path in sorted(target.rglob("*")):
+            if path.is_file():
+                bundle.write(path, f"{folder_name}/{path.relative_to(target).as_posix()}")
+    files = sorted(path.relative_to(target).as_posix() for path in target.rglob("*") if path.is_file())
+    licence_texts = [name for name in files if name.startswith("licences/third-party/") and not name.endswith("PROVENANCE.json")]
+    blob = archive.read_bytes()
+    return {
+        "folder": str(target),
+        "archive": str(archive),
+        "archiveBytes": len(blob),
+        "archiveSha256": hashlib.sha256(blob).hexdigest(),
+        "archiveSha16": hashlib.sha256(blob).hexdigest()[:16],
+        "files": files,
+        "fileCount": len(files),
+        "licenceTexts": licence_texts,
+        "setupSha256": hashlib.sha256((target / "ResearchForgeSetup.exe").read_bytes()).hexdigest(),
+    }
 
 
 def build(*, source: Path | None = None, workdir: Path | None = None) -> dict:

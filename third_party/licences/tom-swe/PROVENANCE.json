@@ -1,0 +1,38 @@
+{
+ "component": "tom-swe",
+ "version": "1.0.3",
+ "licence": "MIT",
+ "repository": "https://github.com/All-Hands-AI/ToM-SWE",
+ "method": "spdx-canonical",
+ "sources": [
+  {
+   "url": "https://files.pythonhosted.org/packages/f7/61/418dc04c9657a77b5b79d7238974ace8616709cbf4109b3ffff3f883ff49/tom_swe-1.0.3.tar.gz",
+   "filename": "tom_swe-1.0.3.tar.gz",
+   "archiveSha256": "57c97d0104e563f15bd39edaf2aa6ac4c3e9444afd437fb92458700d22c6c0f5",
+   "bytes": 44509
+  },
+  {
+   "url": "https://files.pythonhosted.org/packages/0f/c6/112d1fbfa40fa86140ff02a648931710488993b73caf214dee4e2bf07179/tom_swe-1.0.3-py3-none-any.whl",
+   "filename": "tom_swe-1.0.3-py3-none-any.whl",
+   "archiveSha256": "7b1172b29eb5c8fb7f1975016e7b6a238511b9ac2a7a980bd400dcb4e29773f2",
+   "bytes": 54772
+  },
+  {
+   "url": "https://raw.githubusercontent.com/spdx/license-list-data/main/text/MIT.txt",
+   "note": "SPDX canonical text"
+  }
+ ],
+ "files": [
+  {
+   "file": "MIT.TXT",
+   "origin": "MIT.txt",
+   "archive": "spdx-license-list-data",
+   "archiveSha256": "b05785f9f18e6716bab63424b11454513b9943a222595b70411009202fc592b5",
+   "sha256": "b05785f9f18e6716bab63424b11454513b9943a222595b70411009202fc592b5",
+   "bytes": 1078,
+   "url": "https://raw.githubusercontent.com/spdx/license-list-data/main/text/MIT.txt"
+  }
+ ],
+ "ok": true,
+ "note": "tom-swe 1.0.3 publishes no licence file in its archive or its tagged tree; the MIT text here is the canonical licence text from SPDX and the copyright line is NOT established - the rights holder must confirm it before distribution; no NOTICE file was published with this version"
+}

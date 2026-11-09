@@ -1,0 +1,41 @@
+{
+ "component": "opentelemetry-semantic-conventions-ai",
+ "version": "0.4.13",
+ "licence": "Apache-2.0",
+ "repository": "https://github.com/traceloop/openllmetry",
+ "method": "upstream-repository",
+ "sources": [
+  {
+   "url": "https://files.pythonhosted.org/packages/ba/e6/40b59eda51ac47009fb47afcdf37c6938594a0bd7f3b9fadcbc6058248e3/opentelemetry_semantic_conventions_ai-0.4.13.tar.gz",
+   "filename": "opentelemetry_semantic_conventions_ai-0.4.13.tar.gz",
+   "archiveSha256": "94efa9fb4ffac18c45f54a3a338ffeb7eedb7e1bb4d147786e77202e159f0036",
+   "bytes": 5368
+  },
+  {
+   "url": "https://files.pythonhosted.org/packages/35/b5/cf25da2218910f0d6cdf7f876a06bed118c4969eacaf60a887cbaef44f44/opentelemetry_semantic_conventions_ai-0.4.13-py3-none-any.whl",
+   "filename": "opentelemetry_semantic_conventions_ai-0.4.13-py3-none-any.whl",
+   "archiveSha256": "883a30a6bb5deaec0d646912b5f9f6dcbb9f6f72557b73d0f2560bf25d13e2d5",
+   "bytes": 6080
+  },
+  {
+   "url": "https://raw.githubusercontent.com/traceloop/openllmetry/main/",
+   "ref": "main",
+   "refKind": "branch"
+  }
+ ],
+ "files": [
+  {
+   "file": "LICENSE",
+   "origin": "LICENSE",
+   "archive": "traceloop/openllmetry@main",
+   "archiveSha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+   "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+   "bytes": 11357,
+   "url": "https://raw.githubusercontent.com/traceloop/openllmetry/main/LICENSE"
+  }
+ ],
+ "ok": true,
+ "note": "no tag matched version 0.4.13; text taken from branch main and must be re-checked against the release tarball before distribution; no NOTICE file was published with this version",
+ "repositoryRef": "main",
+ "repositoryRefKind": "branch"
+}

@@ -1,0 +1,38 @@
+{
+ "component": "browser-use-sdk",
+ "version": "3.12.1",
+ "licence": "MIT",
+ "repository": "https://github.com/browser-use/sdk",
+ "method": "spdx-canonical",
+ "sources": [
+  {
+   "url": "https://files.pythonhosted.org/packages/eb/3f/f315f76246b0793cbb287c5373541eaec86736cd6b7a25410c8664d7564e/browser_use_sdk-3.12.1.tar.gz",
+   "filename": "browser_use_sdk-3.12.1.tar.gz",
+   "archiveSha256": "94c2a870e5ec5072b21661a6f4fecbf106dabe1c40e8790c6702081c52f39d2f",
+   "bytes": 74124
+  },
+  {
+   "url": "https://files.pythonhosted.org/packages/00/37/691c9185d6736bf58995500fe019bef4fa818c29031b682dbe20bb3534a6/browser_use_sdk-3.12.1-py3-none-any.whl",
+   "filename": "browser_use_sdk-3.12.1-py3-none-any.whl",
+   "archiveSha256": "4b3be371f38b4103384b7288dacdfc90d1265d06912d56974f9d67fcbe605fd7",
+   "bytes": 100214
+  },
+  {
+   "url": "https://raw.githubusercontent.com/spdx/license-list-data/main/text/MIT.txt",
+   "note": "SPDX canonical text"
+  }
+ ],
+ "files": [
+  {
+   "file": "MIT.TXT",
+   "origin": "MIT.txt",
+   "archive": "spdx-license-list-data",
+   "archiveSha256": "b05785f9f18e6716bab63424b11454513b9943a222595b70411009202fc592b5",
+   "sha256": "b05785f9f18e6716bab63424b11454513b9943a222595b70411009202fc592b5",
+   "bytes": 1078,
+   "url": "https://raw.githubusercontent.com/spdx/license-list-data/main/text/MIT.txt"
+  }
+ ],
+ "ok": true,
+ "note": "browser-use-sdk 3.12.1 publishes no licence file in its archive or its tagged tree; the MIT text here is the canonical licence text from SPDX and the copyright line is NOT established - the rights holder must confirm it before distribution; no NOTICE file was published with this version"
+}

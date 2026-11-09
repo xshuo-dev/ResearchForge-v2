@@ -1,0 +1,460 @@
+{
+ "ok": true,
+ "checks": {
+  "sbom_reports_no_missing_licence_text": true,
+  "every_curated_text_matches_its_record": true,
+  "every_curated_component_has_a_text": true,
+  "package_contains_all_nine_texts": true,
+  "package_has_third_party_notices": true,
+  "install_exit_zero": true,
+  "install_lands_every_licence_text": true,
+  "install_lands_third_party_notices": true,
+  "install_lands_sbom": true,
+  "installed_texts_are_byte_identical": true
+ },
+ "detail": {
+  "sbom": {
+   "components": 657,
+   "missingLicenceText": [],
+   "curatedLicenceText": {
+    "browser-use-sdk": "spdx-canonical",
+    "fastmcp-slim": "upstream-repository",
+    "func_timeout": "pypi-archive",
+    "openhands-sdk": "upstream-repository",
+    "openhands-tools": "upstream-repository",
+    "opentelemetry-semantic-conventions-ai": "upstream-repository",
+    "sqlite-vec": "upstream-repository",
+    "tokenizers": "pypi-archive",
+    "tom-swe": "spdx-canonical"
+   }
+  },
+  "components": [
+   {
+    "component": "browser-use-sdk",
+    "version": "3.12.1",
+    "declaredVersion": "3.12.1",
+    "licence": "MIT",
+    "method": "spdx-canonical",
+    "repository": "https://github.com/browser-use/sdk",
+    "repositoryRef": null,
+    "repositoryRefKind": null,
+    "note": "browser-use-sdk 3.12.1 publishes no licence file in its archive or its tagged tree; the MIT text here is the canonical licence text from SPDX and the copyright line is NOT established - the rights holder must confirm it before distribution; no NOTICE file was published with this version",
+    "sources": [
+     {
+      "url": "https://files.pythonhosted.org/packages/eb/3f/f315f76246b0793cbb287c5373541eaec86736cd6b7a25410c8664d7564e/browser_use_sdk-3.12.1.tar.gz",
+      "filename": "browser_use_sdk-3.12.1.tar.gz",
+      "archiveSha256": "94c2a870e5ec5072b21661a6f4fecbf106dabe1c40e8790c6702081c52f39d2f",
+      "bytes": 74124
+     },
+     {
+      "url": "https://files.pythonhosted.org/packages/00/37/691c9185d6736bf58995500fe019bef4fa818c29031b682dbe20bb3534a6/browser_use_sdk-3.12.1-py3-none-any.whl",
+      "filename": "browser_use_sdk-3.12.1-py3-none-any.whl",
+      "archiveSha256": "4b3be371f38b4103384b7288dacdfc90d1265d06912d56974f9d67fcbe605fd7",
+      "bytes": 100214
+     },
+     {
+      "url": "https://raw.githubusercontent.com/spdx/license-list-data/main/text/MIT.txt",
+      "note": "SPDX canonical text"
+     }
+    ],
+    "files": [
+     {
+      "file": "MIT.TXT",
+      "bytes": 1078,
+      "sha256": "b05785f9f18e6716bab63424b11454513b9943a222595b70411009202fc592b5",
+      "recordedSha256": "b05785f9f18e6716bab63424b11454513b9943a222595b70411009202fc592b5"
+     }
+    ]
+   },
+   {
+    "component": "fastmcp-slim",
+    "version": "3.4.11",
+    "declaredVersion": "3.4.11",
+    "licence": "Apache-2.0",
+    "method": "upstream-repository",
+    "repository": "https://github.com/PrefectHQ/fastmcp",
+    "repositoryRef": "v3.4.11",
+    "repositoryRefKind": "tag",
+    "note": "no NOTICE file was published with this version",
+    "sources": [
+     {
+      "url": "https://files.pythonhosted.org/packages/9d/35/5f61dc70141df213eddff40bb2b8ccf68b02ecd666da6a1efab7c55b5694/fastmcp_slim-3.4.11.tar.gz",
+      "filename": "fastmcp_slim-3.4.11.tar.gz",
+      "archiveSha256": "50e29b0830fb216aba437f35cfc7dd4bce7451f2f85f8786d6fff3da78d79386",
+      "bytes": 610380
+     },
+     {
+      "url": "https://files.pythonhosted.org/packages/ff/71/614669d0a0d8dea87dc0dc684650bb36793027fc409197526532f587fcab/fastmcp_slim-3.4.11-py3-none-any.whl",
+      "filename": "fastmcp_slim-3.4.11-py3-none-any.whl",
+      "archiveSha256": "24535dd843b3dcb3272b86c88fdf6ada5026c39ec5b56e2426557223c4d2c8bf",
+      "bytes": 785938
+     },
+     {
+      "url": "https://raw.githubusercontent.com/PrefectHQ/fastmcp/v3.4.11/",
+      "ref": "v3.4.11",
+      "refKind": "tag"
+     }
+    ],
+    "files": [
+     {
+      "file": "LICENSE",
+      "bytes": 11356,
+      "sha256": "43070e2d4e532684de521b885f385d0841030efa2b1a20bafb76133a5e1379c1",
+      "recordedSha256": "43070e2d4e532684de521b885f385d0841030efa2b1a20bafb76133a5e1379c1"
+     }
+    ]
+   },
+   {
+    "component": "func_timeout",
+    "version": "4.3.5",
+    "declaredVersion": "4.3.5",
+    "licence": "LGPL-2.0-only",
+    "method": "pypi-archive",
+    "repository": "https://github.com/kata198/func_timeout",
+    "repositoryRef": null,
+    "repositoryRefKind": null,
+    "note": "no NOTICE file was published with this version",
+    "sources": [
+     {
+      "url": "https://files.pythonhosted.org/packages/b3/0d/bf0567477f7281d9a3926c582bfef21bff7498fc0ffd3e9de21811896a0b/func_timeout-4.3.5.tar.gz",
+      "filename": "func_timeout-4.3.5.tar.gz",
+      "archiveSha256": "74cd3c428ec94f4edfba81f9b2f14904846d5ffccc27c92433b8b5939b5575dd",
+      "bytes": 44264
+     }
+    ],
+    "files": [
+     {
+      "file": "LICENSE",
+      "bytes": 7651,
+      "sha256": "da7eabb7bafdf7d3ae5e9f223aa5bdc1eece45ac569dc21b3b037520b4464768",
+      "recordedSha256": "da7eabb7bafdf7d3ae5e9f223aa5bdc1eece45ac569dc21b3b037520b4464768"
+     }
+    ]
+   },
+   {
+    "component": "openhands-sdk",
+    "version": "1.60.1",
+    "declaredVersion": "1.60.1",
+    "licence": "MIT",
+    "method": "upstream-repository",
+    "repository": "https://github.com/OpenHands/software-agent-sdk",
+    "repositoryRef": "v1.60.1",
+    "repositoryRefKind": "tag",
+    "note": "no NOTICE file was published with this version",
+    "sources": [
+     {
+      "url": "https://files.pythonhosted.org/packages/6b/93/c51e2294612a33013595437cd0c0968803868c73971f70909f8313ed268f/openhands_sdk-1.60.1.tar.gz",
+      "filename": "openhands_sdk-1.60.1.tar.gz",
+      "archiveSha256": "9fed8b24997b083709347ec7a1927249090f3c1af4a28e9cbe06959ae48900fb",
+      "bytes": 828710
+     },
+     {
+      "url": "https://files.pythonhosted.org/packages/09/d9/6a69de6280027f76393201afc2659e8285ff8ae380a277cd1da8e9a88b7d/openhands_sdk-1.60.1-py3-none-any.whl",
+      "filename": "openhands_sdk-1.60.1-py3-none-any.whl",
+      "archiveSha256": "f6efa8f8428ccc8abebbcf4c424bf3008a66a46f9f2340d37b3b306fcb45eb6b",
+      "bytes": 980813
+     },
+     {
+      "url": "https://raw.githubusercontent.com/OpenHands/software-agent-sdk/v1.60.1/",
+      "ref": "v1.60.1",
+      "refKind": "tag"
+     }
+    ],
+    "files": [
+     {
+      "file": "LICENSE",
+      "bytes": 1079,
+      "sha256": "14a9b631c658eee682c6c2973525fbdf808c3457176bc47513052c559cc5ce86",
+      "recordedSha256": "14a9b631c658eee682c6c2973525fbdf808c3457176bc47513052c559cc5ce86"
+     }
+    ]
+   },
+   {
+    "component": "openhands-tools",
+    "version": "1.60.1",
+    "declaredVersion": "1.60.1",
+    "licence": "MIT",
+    "method": "upstream-repository",
+    "repository": "https://github.com/OpenHands/software-agent-sdk",
+    "repositoryRef": "v1.60.1",
+    "repositoryRefKind": "tag",
+    "note": "no NOTICE file was published with this version",
+    "sources": [
+     {
+      "url": "https://files.pythonhosted.org/packages/7c/9b/cc7fef51f43d6a33acdac8fdea42bea47b9b4eef4c5151f92c26384bd529/openhands_tools-1.60.1.tar.gz",
+      "filename": "openhands_tools-1.60.1.tar.gz",
+      "archiveSha256": "df2f00296875b91911803673db1944040f62afd23ce7207d73143d05961b0135",
+      "bytes": 162920
+     },
+     {
+      "url": "https://files.pythonhosted.org/packages/54/47/5791ae0eea921a361dac8d871ae2c05a7ee67f8f4e8c7c804f126ffdfaed/openhands_tools-1.60.1-py3-none-any.whl",
+      "filename": "openhands_tools-1.60.1-py3-none-any.whl",
+      "archiveSha256": "fc84a55630b46a88cd4b617b00c6511c0cadae5cfb0eeed6b6639e8ac67da93b",
+      "bytes": 211763
+     },
+     {
+      "url": "https://raw.githubusercontent.com/OpenHands/software-agent-sdk/v1.60.1/",
+      "ref": "v1.60.1",
+      "refKind": "tag"
+     }
+    ],
+    "files": [
+     {
+      "file": "LICENSE",
+      "bytes": 1079,
+      "sha256": "14a9b631c658eee682c6c2973525fbdf808c3457176bc47513052c559cc5ce86",
+      "recordedSha256": "14a9b631c658eee682c6c2973525fbdf808c3457176bc47513052c559cc5ce86"
+     }
+    ]
+   },
+   {
+    "component": "opentelemetry-semantic-conventions-ai",
+    "version": "0.4.13",
+    "declaredVersion": "0.4.13",
+    "licence": "Apache-2.0",
+    "method": "upstream-repository",
+    "repository": "https://github.com/traceloop/openllmetry",
+    "repositoryRef": "main",
+    "repositoryRefKind": "branch",
+    "note": "no tag matched version 0.4.13; text taken from branch main and must be re-checked against the release tarball before distribution; no NOTICE file was published with this version",
+    "sources": [
+     {
+      "url": "https://files.pythonhosted.org/packages/ba/e6/40b59eda51ac47009fb47afcdf37c6938594a0bd7f3b9fadcbc6058248e3/opentelemetry_semantic_conventions_ai-0.4.13.tar.gz",
+      "filename": "opentelemetry_semantic_conventions_ai-0.4.13.tar.gz",
+      "archiveSha256": "94efa9fb4ffac18c45f54a3a338ffeb7eedb7e1bb4d147786e77202e159f0036",
+      "bytes": 5368
+     },
+     {
+      "url": "https://files.pythonhosted.org/packages/35/b5/cf25da2218910f0d6cdf7f876a06bed118c4969eacaf60a887cbaef44f44/opentelemetry_semantic_conventions_ai-0.4.13-py3-none-any.whl",
+      "filename": "opentelemetry_semantic_conventions_ai-0.4.13-py3-none-any.whl",
+      "archiveSha256": "883a30a6bb5deaec0d646912b5f9f6dcbb9f6f72557b73d0f2560bf25d13e2d5",
+      "bytes": 6080
+     },
+     {
+      "url": "https://raw.githubusercontent.com/traceloop/openllmetry/main/",
+      "ref": "main",
+      "refKind": "branch"
+     }
+    ],
+    "files": [
+     {
+      "file": "LICENSE",
+      "bytes": 11357,
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "recordedSha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+     }
+    ]
+   },
+   {
+    "component": "sqlite-vec",
+    "version": "0.1.9",
+    "declaredVersion": "0.1.9",
+    "licence": "MIT OR Apache-2.0",
+    "method": "upstream-repository",
+    "repository": "https://github.com/asg017/sqlite-vec",
+    "repositoryRef": "v0.1.9",
+    "repositoryRefKind": "tag",
+    "note": "no NOTICE file was published with this version",
+    "sources": [
+     {
+      "url": "https://files.pythonhosted.org/packages/68/85/9fad0045d8e7c8df3e0fa5a56c630e8e15ad6e5ca2e6106fceb666aa6638/sqlite_vec-0.1.9-py3-none-macosx_10_6_x86_64.whl",
+      "filename": "sqlite_vec-0.1.9-py3-none-macosx_10_6_x86_64.whl",
+      "archiveSha256": "1b62a7f0a060d9475575d4e599bbf94a13d85af896bc1ce86ee80d1b5b48e5fb",
+      "bytes": 131171
+     },
+     {
+      "url": "https://files.pythonhosted.org/packages/a4/3d/3677e0cd2f92e5ebc43cd29fbf565b75582bff1ccfa0b8327c7508e1084f/sqlite_vec-0.1.9-py3-none-macosx_11_0_arm64.whl",
+      "filename": "sqlite_vec-0.1.9-py3-none-macosx_11_0_arm64.whl",
+      "archiveSha256": "1d52e30513bae4cc9778ddbf6145610434081be4c3afe57cd877893bad9f6b6c",
+      "bytes": 165434
+     },
+     {
+      "url": "https://files.pythonhosted.org/packages/00/d4/f2b936d3bdc38eadcbd2a87875815db36430fab0363182ba5d12cd8e0b51/sqlite_vec-0.1.9-py3-none-manylinux_2_17_aarch64.manylinux2014_aarch64.whl",
+      "filename": "sqlite_vec-0.1.9-py3-none-manylinux_2_17_aarch64.manylinux2014_aarch64.whl",
+      "archiveSha256": "4e921e592f24a5f9a18f590b6ddd530eb637e2d474e3b1972f9bbeb773aa3cb9",
+      "bytes": 160076
+     },
+     {
+      "url": "https://files.pythonhosted.org/packages/6f/ad/6afd073b0f817b3e03f9e37ad626ae341805891f23c74b5292818f49ac63/sqlite_vec-0.1.9-py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.manylinux1_x86_64.whl",
+      "filename": "sqlite_vec-0.1.9-py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.manylinux1_x86_64.whl",
+      "archiveSha256": "1515727990b49e79bcaf75fdee2ffc7d461f8b66905013231251f1c8938e7786",
+      "bytes": 163388
+     },
+     {
+      "url": "https://files.pythonhosted.org/packages/42/89/81b2907cda14e566b9bf215e2ad82fc9b349edf07d2010756ffdb902f328/sqlite_vec-0.1.9-py3-none-win_amd64.whl",
+      "filename": "sqlite_vec-0.1.9-py3-none-win_amd64.whl",
+      "archiveSha256": "4a28dc12fa4b53d7b1dced22da2488fade444e96b5d16fd2d698cd670675cf32",
+      "bytes": 292804
+     },
+     {
+      "url": "https://raw.githubusercontent.com/asg017/sqlite-vec/v0.1.9/",
+      "ref": "v0.1.9",
+      "refKind": "tag"
+     }
+    ],
+    "files": [
+     {
+      "file": "LICENSE-APACHE",
+      "bytes": 10931,
+      "sha256": "a38070a94d4afd9cd710e3ce67bd1de78097cfe1784c1f0109ac95d3c196bfdc",
+      "recordedSha256": "a38070a94d4afd9cd710e3ce67bd1de78097cfe1784c1f0109ac95d3c196bfdc"
+     },
+     {
+      "file": "LICENSE-MIT",
+      "bytes": 1068,
+      "sha256": "6ce72bbe12d975bd5286e5ab0a064c069693300c47bccbc57bec18485f1621ea",
+      "recordedSha256": "6ce72bbe12d975bd5286e5ab0a064c069693300c47bccbc57bec18485f1621ea"
+     }
+    ]
+   },
+   {
+    "component": "tokenizers",
+    "version": "0.23.3",
+    "declaredVersion": "0.23.3",
+    "licence": "Apache-2.0",
+    "method": "pypi-archive",
+    "repository": "https://github.com/huggingface/tokenizers",
+    "repositoryRef": null,
+    "repositoryRefKind": null,
+    "note": "no NOTICE file was published with this version",
+    "sources": [
+     {
+      "url": "https://files.pythonhosted.org/packages/e0/7c/2cabb2174e772636683008f2c5621949b645da7d303c596589e84516a184/tokenizers-0.23.3.tar.gz",
+      "filename": "tokenizers-0.23.3.tar.gz",
+      "archiveSha256": "cded33237c77caeef62944d32aa9a7ef42bdce2b3497e18d137e072a8c4be438",
+      "bytes": 385286
+     }
+    ],
+    "files": [
+     {
+      "file": "LICENSE",
+      "bytes": 11357,
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "recordedSha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+     }
+    ]
+   },
+   {
+    "component": "tom-swe",
+    "version": "1.0.3",
+    "declaredVersion": "1.0.3",
+    "licence": "MIT",
+    "method": "spdx-canonical",
+    "repository": "https://github.com/All-Hands-AI/ToM-SWE",
+    "repositoryRef": null,
+    "repositoryRefKind": null,
+    "note": "tom-swe 1.0.3 publishes no licence file in its archive or its tagged tree; the MIT text here is the canonical licence text from SPDX and the copyright line is NOT established - the rights holder must confirm it before distribution; no NOTICE file was published with this version",
+    "sources": [
+     {
+      "url": "https://files.pythonhosted.org/packages/f7/61/418dc04c9657a77b5b79d7238974ace8616709cbf4109b3ffff3f883ff49/tom_swe-1.0.3.tar.gz",
+      "filename": "tom_swe-1.0.3.tar.gz",
+      "archiveSha256": "57c97d0104e563f15bd39edaf2aa6ac4c3e9444afd437fb92458700d22c6c0f5",
+      "bytes": 44509
+     },
+     {
+      "url": "https://files.pythonhosted.org/packages/0f/c6/112d1fbfa40fa86140ff02a648931710488993b73caf214dee4e2bf07179/tom_swe-1.0.3-py3-none-any.whl",
+      "filename": "tom_swe-1.0.3-py3-none-any.whl",
+      "archiveSha256": "7b1172b29eb5c8fb7f1975016e7b6a238511b9ac2a7a980bd400dcb4e29773f2",
+      "bytes": 54772
+     },
+     {
+      "url": "https://raw.githubusercontent.com/spdx/license-list-data/main/text/MIT.txt",
+      "note": "SPDX canonical text"
+     }
+    ],
+    "files": [
+     {
+      "file": "MIT.TXT",
+      "bytes": 1078,
+      "sha256": "b05785f9f18e6716bab63424b11454513b9943a222595b70411009202fc592b5",
+      "recordedSha256": "b05785f9f18e6716bab63424b11454513b9943a222595b70411009202fc592b5"
+     }
+    ]
+   }
+  ],
+  "package": {
+   "folder": "E:\\ResearchForge\\dist\\ResearchForge-0.1.0-win-x64",
+   "archive": "E:\\ResearchForge\\dist\\ResearchForge-0.1.0-win-x64.zip",
+   "archiveBytes": 2667099,
+   "archiveSha16": "69e1e442685bf9a0",
+   "fileCount": 23,
+   "setupSha256": "00620f5fd93a77cbfba4b79519d0c8921b32a5f032df71dd27981cc860979980",
+   "licenceTexts": [
+    "licences/third-party/browser-use-sdk/MIT.TXT",
+    "licences/third-party/fastmcp-slim/LICENSE",
+    "licences/third-party/func_timeout/LICENSE",
+    "licences/third-party/openhands-sdk/LICENSE",
+    "licences/third-party/openhands-tools/LICENSE",
+    "licences/third-party/opentelemetry-semantic-conventions-ai/LICENSE",
+    "licences/third-party/sqlite-vec/LICENSE-APACHE",
+    "licences/third-party/sqlite-vec/LICENSE-MIT",
+    "licences/third-party/tokenizers/LICENSE",
+    "licences/third-party/tom-swe/MIT.TXT"
+   ]
+  },
+  "install": {
+   "dir": "E:\\ResearchForge\\.work\\rf-install-we5n77kn\\app",
+   "exitCode": 0,
+   "stdoutTail": "copied 2 file(s) to E:\\ResearchForge\\.work\\rf-install-we5n77kn\\app\nregistry entry was refused: 对注册表项“HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\ResearchForge”的访问被拒绝。\nwrote E:\\ResearchForge\\.work\\rf-install-we5n77kn\\app\\uninstall.cmd\nwrote E:\\ResearchForge\\.work\\rf-install-we5n77kn\\app\\install-manifest.json\ninstall complete: 0.1.0",
+   "stderrTail": "",
+   "logTail": "copied 2 file(s) to E:\\ResearchForge\\.work\\rf-install-we5n77kn\\app\nregistry entry was refused: 对注册表项“HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\ResearchForge”的访问被拒绝。\nwrote E:\\ResearchForge\\.work\\rf-install-we5n77kn\\app\\uninstall.cmd\nwrote E:\\ResearchForge\\.work\\rf-install-we5n77kn\\app\\install-manifest.json\ninstall complete: 0.1.0\n",
+   "texts": [
+    {
+     "component": "browser-use-sdk",
+     "file": "MIT.TXT",
+     "identical": true
+    },
+    {
+     "component": "fastmcp-slim",
+     "file": "LICENSE",
+     "identical": true
+    },
+    {
+     "component": "func_timeout",
+     "file": "LICENSE",
+     "identical": true
+    },
+    {
+     "component": "openhands-sdk",
+     "file": "LICENSE",
+     "identical": true
+    },
+    {
+     "component": "openhands-tools",
+     "file": "LICENSE",
+     "identical": true
+    },
+    {
+     "component": "opentelemetry-semantic-conventions-ai",
+     "file": "LICENSE",
+     "identical": true
+    },
+    {
+     "component": "sqlite-vec",
+     "file": "LICENSE-APACHE",
+     "identical": true
+    },
+    {
+     "component": "sqlite-vec",
+     "file": "LICENSE-MIT",
+     "identical": true
+    },
+    {
+     "component": "tokenizers",
+     "file": "LICENSE",
+     "identical": true
+    },
+    {
+     "component": "tom-swe",
+     "file": "MIT.TXT",
+     "identical": true
+    }
+   ]
+  }
+ },
+ "notes": [
+  "licence texts are copied from the upstream archive, the tagged source tree or, when neither ships one, from the SPDX licence list; PROVENANCE.json records which",
+  "func_timeout 4.3.5 declares LGPLv2 in metadata but its sdist ships the LGPL v3 text; the file is shipped verbatim and the discrepancy is reported, not corrected",
+  "browser-use-sdk 3.12.1 and tom-swe 1.0.3 publish no licence file at all: their MIT text is the SPDX canonical one and the copyright line still needs the rights holder"
+ ]
+}

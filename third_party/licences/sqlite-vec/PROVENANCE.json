@@ -1,0 +1,68 @@
+{
+ "component": "sqlite-vec",
+ "version": "0.1.9",
+ "licence": "MIT OR Apache-2.0",
+ "repository": "https://github.com/asg017/sqlite-vec",
+ "method": "upstream-repository",
+ "sources": [
+  {
+   "url": "https://files.pythonhosted.org/packages/68/85/9fad0045d8e7c8df3e0fa5a56c630e8e15ad6e5ca2e6106fceb666aa6638/sqlite_vec-0.1.9-py3-none-macosx_10_6_x86_64.whl",
+   "filename": "sqlite_vec-0.1.9-py3-none-macosx_10_6_x86_64.whl",
+   "archiveSha256": "1b62a7f0a060d9475575d4e599bbf94a13d85af896bc1ce86ee80d1b5b48e5fb",
+   "bytes": 131171
+  },
+  {
+   "url": "https://files.pythonhosted.org/packages/a4/3d/3677e0cd2f92e5ebc43cd29fbf565b75582bff1ccfa0b8327c7508e1084f/sqlite_vec-0.1.9-py3-none-macosx_11_0_arm64.whl",
+   "filename": "sqlite_vec-0.1.9-py3-none-macosx_11_0_arm64.whl",
+   "archiveSha256": "1d52e30513bae4cc9778ddbf6145610434081be4c3afe57cd877893bad9f6b6c",
+   "bytes": 165434
+  },
+  {
+   "url": "https://files.pythonhosted.org/packages/00/d4/f2b936d3bdc38eadcbd2a87875815db36430fab0363182ba5d12cd8e0b51/sqlite_vec-0.1.9-py3-none-manylinux_2_17_aarch64.manylinux2014_aarch64.whl",
+   "filename": "sqlite_vec-0.1.9-py3-none-manylinux_2_17_aarch64.manylinux2014_aarch64.whl",
+   "archiveSha256": "4e921e592f24a5f9a18f590b6ddd530eb637e2d474e3b1972f9bbeb773aa3cb9",
+   "bytes": 160076
+  },
+  {
+   "url": "https://files.pythonhosted.org/packages/6f/ad/6afd073b0f817b3e03f9e37ad626ae341805891f23c74b5292818f49ac63/sqlite_vec-0.1.9-py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.manylinux1_x86_64.whl",
+   "filename": "sqlite_vec-0.1.9-py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.manylinux1_x86_64.whl",
+   "archiveSha256": "1515727990b49e79bcaf75fdee2ffc7d461f8b66905013231251f1c8938e7786",
+   "bytes": 163388
+  },
+  {
+   "url": "https://files.pythonhosted.org/packages/42/89/81b2907cda14e566b9bf215e2ad82fc9b349edf07d2010756ffdb902f328/sqlite_vec-0.1.9-py3-none-win_amd64.whl",
+   "filename": "sqlite_vec-0.1.9-py3-none-win_amd64.whl",
+   "archiveSha256": "4a28dc12fa4b53d7b1dced22da2488fade444e96b5d16fd2d698cd670675cf32",
+   "bytes": 292804
+  },
+  {
+   "url": "https://raw.githubusercontent.com/asg017/sqlite-vec/v0.1.9/",
+   "ref": "v0.1.9",
+   "refKind": "tag"
+  }
+ ],
+ "files": [
+  {
+   "file": "LICENSE-APACHE",
+   "origin": "LICENSE-APACHE",
+   "archive": "asg017/sqlite-vec@v0.1.9",
+   "archiveSha256": "a38070a94d4afd9cd710e3ce67bd1de78097cfe1784c1f0109ac95d3c196bfdc",
+   "sha256": "a38070a94d4afd9cd710e3ce67bd1de78097cfe1784c1f0109ac95d3c196bfdc",
+   "bytes": 10931,
+   "url": "https://raw.githubusercontent.com/asg017/sqlite-vec/v0.1.9/LICENSE-APACHE"
+  },
+  {
+   "file": "LICENSE-MIT",
+   "origin": "LICENSE-MIT",
+   "archive": "asg017/sqlite-vec@v0.1.9",
+   "archiveSha256": "6ce72bbe12d975bd5286e5ab0a064c069693300c47bccbc57bec18485f1621ea",
+   "sha256": "6ce72bbe12d975bd5286e5ab0a064c069693300c47bccbc57bec18485f1621ea",
+   "bytes": 1068,
+   "url": "https://raw.githubusercontent.com/asg017/sqlite-vec/v0.1.9/LICENSE-MIT"
+  }
+ ],
+ "ok": true,
+ "note": "no NOTICE file was published with this version",
+ "repositoryRef": "v0.1.9",
+ "repositoryRefKind": "tag"
+}

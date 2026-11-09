@@ -1,0 +1,41 @@
+{
+ "component": "fastmcp-slim",
+ "version": "3.4.11",
+ "licence": "Apache-2.0",
+ "repository": "https://github.com/PrefectHQ/fastmcp",
+ "method": "upstream-repository",
+ "sources": [
+  {
+   "url": "https://files.pythonhosted.org/packages/9d/35/5f61dc70141df213eddff40bb2b8ccf68b02ecd666da6a1efab7c55b5694/fastmcp_slim-3.4.11.tar.gz",
+   "filename": "fastmcp_slim-3.4.11.tar.gz",
+   "archiveSha256": "50e29b0830fb216aba437f35cfc7dd4bce7451f2f85f8786d6fff3da78d79386",
+   "bytes": 610380
+  },
+  {
+   "url": "https://files.pythonhosted.org/packages/ff/71/614669d0a0d8dea87dc0dc684650bb36793027fc409197526532f587fcab/fastmcp_slim-3.4.11-py3-none-any.whl",
+   "filename": "fastmcp_slim-3.4.11-py3-none-any.whl",
+   "archiveSha256": "24535dd843b3dcb3272b86c88fdf6ada5026c39ec5b56e2426557223c4d2c8bf",
+   "bytes": 785938
+  },
+  {
+   "url": "https://raw.githubusercontent.com/PrefectHQ/fastmcp/v3.4.11/",
+   "ref": "v3.4.11",
+   "refKind": "tag"
+  }
+ ],
+ "files": [
+  {
+   "file": "LICENSE",
+   "origin": "LICENSE",
+   "archive": "PrefectHQ/fastmcp@v3.4.11",
+   "archiveSha256": "43070e2d4e532684de521b885f385d0841030efa2b1a20bafb76133a5e1379c1",
+   "sha256": "43070e2d4e532684de521b885f385d0841030efa2b1a20bafb76133a5e1379c1",
+   "bytes": 11356,
+   "url": "https://raw.githubusercontent.com/PrefectHQ/fastmcp/v3.4.11/LICENSE"
+  }
+ ],
+ "ok": true,
+ "note": "no NOTICE file was published with this version",
+ "repositoryRef": "v3.4.11",
+ "repositoryRefKind": "tag"
+}

@@ -1,0 +1,27 @@
+{
+ "component": "func_timeout",
+ "version": "4.3.5",
+ "licence": "LGPL-2.0-only",
+ "repository": "https://github.com/kata198/func_timeout",
+ "method": "pypi-archive",
+ "sources": [
+  {
+   "url": "https://files.pythonhosted.org/packages/b3/0d/bf0567477f7281d9a3926c582bfef21bff7498fc0ffd3e9de21811896a0b/func_timeout-4.3.5.tar.gz",
+   "filename": "func_timeout-4.3.5.tar.gz",
+   "archiveSha256": "74cd3c428ec94f4edfba81f9b2f14904846d5ffccc27c92433b8b5939b5575dd",
+   "bytes": 44264
+  }
+ ],
+ "files": [
+  {
+   "file": "LICENSE",
+   "origin": "func_timeout-4.3.5/LICENSE",
+   "archive": "func_timeout-4.3.5.tar.gz",
+   "archiveSha256": "74cd3c428ec94f4edfba81f9b2f14904846d5ffccc27c92433b8b5939b5575dd",
+   "sha256": "da7eabb7bafdf7d3ae5e9f223aa5bdc1eece45ac569dc21b3b037520b4464768",
+   "bytes": 7651
+  }
+ ],
+ "ok": true,
+ "note": "no NOTICE file was published with this version"
+}

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-08T07:29:13.158039+00:00",
+  "generatedAt": "2026-11-09T10:01:55.953645+00:00",
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
   "serialNumber": "urn:uuid:ad1a792aa809a08f8911dbdcf190ae6d",
@@ -14,6 +14,9 @@
       "licenceTextFiles": [
         "agent_client_protocol-0.12.1.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -32,6 +35,9 @@
         "aiofile-3.12.3.dist-info/licenses/LICENCE",
         "aiofile-3.12.3.dist-info/licenses/LICENCE.md"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -50,6 +56,9 @@
         "aiofiles-25.1.0.dist-info/licenses/LICENSE",
         "aiofiles-25.1.0.dist-info/licenses/NOTICE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -67,6 +76,9 @@
       "licenceTextFiles": [
         "aiohappyeyeballs-2.7.1.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -83,6 +95,9 @@
         "aiohttp-3.14.5.dist-info/licenses/LICENSE.txt",
         "aiohttp-3.14.5.dist-info/licenses/vendor/llhttp/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -100,6 +115,9 @@
       "licenceTextFiles": [
         "aiosignal-1.4.0.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "https://github.com/aio-libs/aiosignal",
       "constraint": "permissive",
@@ -117,6 +135,9 @@
       "licenceTextFiles": [
         "aiosqlite-0.22.1.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -132,6 +153,9 @@
       "licenceTextFiles": [
         "annotated_doc-0.0.5.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -149,6 +173,9 @@
       "licenceTextFiles": [
         "annotated_types-0.8.0.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -166,6 +193,9 @@
       "licenceTextFiles": [
         "anthropic-0.125.0.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -181,6 +211,9 @@
       "licenceTextFiles": [
         "anyio-4.16.0.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -196,6 +229,9 @@
       "licenceTextFiles": [
         "attrs-26.1.0.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -213,6 +249,9 @@
       "licenceTextFiles": [
         "authlib-1.9.5.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -230,6 +269,9 @@
       "licenceTextFiles": [
         "backoff-2.2.1.dist-info/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "https://github.com/litl/backoff",
       "constraint": "permissive",
@@ -247,6 +289,9 @@
       "licenceTextFiles": [
         "beartype-0.23.1.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -264,6 +309,9 @@
       "licenceTextFiles": [
         "beautifulsoup4-4.15.0.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -281,6 +329,9 @@
       "licenceTextFiles": [
         "binaryornot-0.6.0.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -296,6 +347,9 @@
       "licenceTextFiles": [
         "blake3-1.0.11.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "https://github.com/oconnor663/blake3-py",
       "constraint": "permissive",
@@ -312,6 +366,9 @@
         "boto3-1.43.125.dist-info/LICENSE",
         "boto3-1.43.125.dist-info/NOTICE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "https://github.com/boto/boto3",
       "constraint": "permissive",
@@ -328,6 +385,9 @@
         "botocore-1.43.125.dist-info/LICENSE.txt",
         "botocore-1.43.125.dist-info/NOTICE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "https://github.com/boto/botocore",
       "constraint": "permissive",
@@ -345,6 +405,9 @@
       "licenceTextFiles": [
         "browser_use-0.11.13.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -358,7 +421,12 @@
       "licence": "MIT",
       "licenceClassifiers": [],
       "licenceTextFiles": [],
-      "hasLicenceText": false,
+      "curatedTextFiles": [
+        "browser-use-sdk/MIT.TXT"
+      ],
+      "licenceTextSource": "curated",
+      "licenceTextMethod": "spdx-canonical",
+      "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
       "constraintNote": "no redistribution constraint detected"
@@ -375,6 +443,9 @@
       "licenceTextFiles": [
         "bubus-1.6.0.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -390,6 +461,9 @@
       "licenceTextFiles": [
         "cachetools-7.3.0.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -405,6 +479,9 @@
       "licenceTextFiles": [
         "caio-0.12.10.dist-info/licenses/COPYING"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -422,6 +499,9 @@
       "licenceTextFiles": [
         "cdp_use-1.4.5.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -439,6 +519,9 @@
       "licenceTextFiles": [
         "certifi-2026.10.23.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "https://github.com/certifi/python-certifi",
       "constraint": "file-copyleft",
@@ -454,6 +537,9 @@
       "licenceTextFiles": [
         "cffi-2.1.1.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -469,6 +555,9 @@
       "licenceTextFiles": [
         "charset_normalizer-3.5.2.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -484,6 +573,9 @@
       "licenceTextFiles": [
         "click-8.5.0.dist-info/licenses/LICENSE.txt"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -501,6 +593,9 @@
       "licenceTextFiles": [
         "cloudpickle-3.1.2.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "https://github.com/cloudpipe/cloudpickle",
       "constraint": "permissive",
@@ -518,6 +613,9 @@
       "licenceTextFiles": [
         "colorama-0.4.6.dist-info/licenses/LICENSE.txt"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -533,6 +631,9 @@
       "licenceTextFiles": [
         "contourpy-1.4.0.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -550,6 +651,9 @@
         "cryptography-50.0.2.dist-info/licenses/LICENSE.APACHE",
         "cryptography-50.0.2.dist-info/licenses/LICENSE.BSD"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -567,6 +671,9 @@
       "licenceTextFiles": [
         "cycler-0.12.1.dist-info/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -584,6 +691,9 @@
       "licenceTextFiles": [
         "cyclopts-5.3.3.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -601,6 +711,9 @@
       "licenceTextFiles": [
         "deprecation-2.1.0.dist-info/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "http://deprecation.readthedocs.io/",
       "constraint": "permissive",
@@ -618,6 +731,9 @@
       "licenceTextFiles": [
         "distro-1.9.0.dist-info/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "https://github.com/python-distro/distro",
       "constraint": "permissive",
@@ -633,6 +749,9 @@
       "licenceTextFiles": [
         "dnspython-2.9.2.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -650,6 +769,9 @@
       "licenceTextFiles": [
         "docstring_parser-0.18.0.dist-info/licenses/LICENSE.md"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -667,6 +789,9 @@
       "licenceTextFiles": [
         "email_validator-2.3.0.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "https://github.com/JoshData/python-email-validator",
       "constraint": "permissive",
@@ -684,6 +809,9 @@
       "licenceTextFiles": [
         "exceptiongroup-1.3.1.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -702,6 +830,9 @@
         "fakeredis-2.40.0.dist-info/licenses/LICENSE",
         "fakeredis/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -717,6 +848,9 @@
       "licenceTextFiles": [
         "fastapi-0.135.0.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -732,6 +866,9 @@
       "licenceTextFiles": [
         "fasteners-0.20.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -749,6 +886,9 @@
       "licenceTextFiles": [
         "fastmcp-3.4.11.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -764,7 +904,12 @@
         "License :: OSI Approved :: Apache Software License"
       ],
       "licenceTextFiles": [],
-      "hasLicenceText": false,
+      "curatedTextFiles": [
+        "fastmcp-slim/LICENSE"
+      ],
+      "licenceTextSource": "curated",
+      "licenceTextMethod": "upstream-repository",
+      "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
       "constraintNote": "no redistribution constraint detected"
@@ -781,6 +926,9 @@
       "licenceTextFiles": [
         "fastuuid-0.14.0.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -796,6 +944,9 @@
       "licenceTextFiles": [
         "filelock-4.2.9.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -812,6 +963,9 @@
         "fonttools-4.68.0.dist-info/licenses/LICENSE",
         "fonttools-4.68.0.dist-info/licenses/LICENSE.external"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "http://github.com/fonttools/fonttools",
       "constraint": "permissive",
@@ -827,6 +981,9 @@
       "licenceTextFiles": [
         "frozenlist-1.8.0.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "https://github.com/aio-libs/frozenlist",
       "constraint": "permissive",
@@ -842,6 +999,9 @@
       "licenceTextFiles": [
         "fsspec-2026.9.0.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -857,7 +1017,12 @@
         "License :: OSI Approved :: GNU Lesser General Public License v2 (LGPLv2)"
       ],
       "licenceTextFiles": [],
-      "hasLicenceText": false,
+      "curatedTextFiles": [
+        "func_timeout/LICENSE"
+      ],
+      "licenceTextSource": "curated",
+      "licenceTextMethod": "pypi-archive",
+      "hasLicenceText": true,
       "homePage": "https://github.com/kata198/func_timeout",
       "constraint": "weak-copyleft",
       "constraintNote": "LGPL: dynamic linking is acceptable, static linking carries obligations"
@@ -874,6 +1039,9 @@
       "licenceTextFiles": [
         "google_api_core-2.44.0.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -891,6 +1059,9 @@
       "licenceTextFiles": [
         "google_api_python_client-2.201.0.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "https://github.com/googleapis/google-api-python-client/",
       "constraint": "permissive",
@@ -908,6 +1079,9 @@
       "licenceTextFiles": [
         "google_auth-2.62.1.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "https://github.com/googleapis/google-cloud-python/tree/main/packages/google-auth",
       "constraint": "permissive",
@@ -925,6 +1099,9 @@
       "licenceTextFiles": [
         "google_auth_httplib2-0.4.4.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "https://github.com/googleapis/google-cloud-python/tree/main/packages/google-auth-httplib2",
       "constraint": "permissive",
@@ -942,6 +1119,9 @@
       "licenceTextFiles": [
         "google_auth_oauthlib-1.5.0.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "https://github.com/googleapis/google-cloud-python/tree/main/packages/google-auth-oauthlib",
       "constraint": "permissive",
@@ -957,6 +1137,9 @@
       "licenceTextFiles": [
         "google_genai-1.75.0.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -972,6 +1155,9 @@
       "licenceTextFiles": [
         "googleapis_common_protos-1.76.0.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -988,6 +1174,9 @@
         "greenlet-3.5.6.dist-info/licenses/LICENSE",
         "greenlet-3.5.6.dist-info/licenses/LICENSE.PSF"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -1003,6 +1192,9 @@
       "licenceTextFiles": [
         "griffelib-2.4.1.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -1020,6 +1212,9 @@
       "licenceTextFiles": [
         "groq-1.7.0.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -1035,6 +1230,9 @@
       "licenceTextFiles": [
         "grpcio-1.85.1.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -1052,6 +1250,9 @@
       "licenceTextFiles": [
         "h11-0.16.0.dist-info/licenses/LICENSE.txt"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "https://github.com/python-hyper/h11",
       "constraint": "permissive",
@@ -1067,6 +1268,9 @@
       "licenceTextFiles": [
         "h2-4.4.1.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -1084,6 +1288,9 @@
       "licenceTextFiles": [
         "hf_xet-1.8.0.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -1099,6 +1306,9 @@
       "licenceTextFiles": [
         "hpack-4.2.0.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -1116,6 +1326,9 @@
       "licenceTextFiles": [
         "httpcore-1.0.9.dist-info/licenses/LICENSE.md"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -1133,6 +1346,9 @@
       "licenceTextFiles": [
         "httpcore2-2.16.0.dist-info/licenses/LICENSE.md"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -1150,6 +1366,9 @@
       "licenceTextFiles": [
         "httplib2-0.32.1.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "https://github.com/httplib2/httplib2",
       "constraint": "permissive",
@@ -1167,6 +1386,9 @@
       "licenceTextFiles": [
         "httpx-0.28.1.dist-info/licenses/LICENSE.md"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -1182,6 +1404,9 @@
       "licenceTextFiles": [
         "httpx_sse-0.4.3.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -1199,6 +1424,9 @@
       "licenceTextFiles": [
         "httpx2-2.16.0.dist-info/licenses/LICENSE.md"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -1216,6 +1444,9 @@
       "licenceTextFiles": [
         "huggingface_hub-1.33.0.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "https://github.com/huggingface/huggingface_hub",
       "constraint": "permissive",
@@ -1233,6 +1464,9 @@
       "licenceTextFiles": [
         "hyperframe-6.1.0.dist-info/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -1248,6 +1482,9 @@
       "licenceTextFiles": [
         "idna-3.20.dist-info/licenses/LICENSE.md"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -1263,6 +1500,9 @@
       "licenceTextFiles": [
         "importlib_metadata-8.9.0.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -1278,6 +1518,9 @@
       "licenceTextFiles": [
         "iniconfig-2.3.1.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -1295,6 +1538,9 @@
       "licenceTextFiles": [
         "inquirerpy-0.3.4.dist-info/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "https://github.com/kazhala/InquirerPy",
       "constraint": "permissive",
@@ -1312,6 +1558,9 @@
       "licenceTextFiles": [
         "itsdangerous-2.2.0.dist-info/LICENSE.txt"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -1329,6 +1578,9 @@
       "licenceTextFiles": [
         "jaraco.classes-3.4.0.dist-info/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "https://github.com/jaraco/jaraco.classes",
       "constraint": "permissive",
@@ -1344,6 +1596,9 @@
       "licenceTextFiles": [
         "jaraco_context-6.1.2.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -1359,6 +1614,9 @@
       "licenceTextFiles": [
         "jaraco_functools-4.6.0.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -1376,6 +1634,9 @@
       "licenceTextFiles": [
         "jinja2-3.1.6.dist-info/licenses/LICENSE.txt"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -1391,6 +1652,9 @@
       "licenceTextFiles": [
         "jiter-0.18.0.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "https://github.com/pydantic/jiter/",
       "constraint": "permissive",
@@ -1408,6 +1672,9 @@
       "licenceTextFiles": [
         "jmespath-1.1.0.dist-info/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "https://github.com/jmespath/jmespath.py",
       "constraint": "permissive",
@@ -1423,6 +1690,9 @@
       "licenceTextFiles": [
         "joblib-1.6.0.dist-info/licenses/LICENSE.txt"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -1440,6 +1710,9 @@
       "licenceTextFiles": [
         "joserfc-1.8.0.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -1455,6 +1728,9 @@
       "licenceTextFiles": [
         "json_repair-0.64.5.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -1470,6 +1746,9 @@
       "licenceTextFiles": [
         "jsonpatch-1.44.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "https://github.com/stefankoegl/python-json-patch",
       "constraint": "permissive",
@@ -1487,6 +1766,9 @@
       "licenceTextFiles": [
         "jsonpointer-3.10.dist-info/licenses/LICENSE.txt"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "https://github.com/stefankoegl/python-json-pointer",
       "constraint": "permissive",
@@ -1502,6 +1784,9 @@
       "licenceTextFiles": [
         "jsonref-1.1.0.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -1517,6 +1802,9 @@
       "licenceTextFiles": [
         "jsonschema-4.26.0.dist-info/licenses/COPYING"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -1534,6 +1822,9 @@
       "licenceTextFiles": [
         "jsonschema_path-0.5.0.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -1549,6 +1840,9 @@
       "licenceTextFiles": [
         "jsonschema_specifications-2025.9.1.dist-info/licenses/COPYING"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -1564,6 +1858,9 @@
       "licenceTextFiles": [
         "keyring-25.7.0.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -1581,6 +1878,9 @@
       "licenceTextFiles": [
         "kiwisolver-1.5.1.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -1598,6 +1898,9 @@
       "licenceTextFiles": [
         "langchain_core-1.7.6.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -1615,6 +1918,9 @@
       "licenceTextFiles": [
         "langchain_protocol-0.0.21.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -1630,6 +1936,9 @@
       "licenceTextFiles": [
         "langgraph-1.2.20.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -1645,6 +1954,9 @@
       "licenceTextFiles": [
         "langgraph_checkpoint-4.3.1.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -1660,6 +1972,9 @@
       "licenceTextFiles": [
         "langgraph_checkpoint_sqlite-3.1.3.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -1675,6 +1990,9 @@
       "licenceTextFiles": [
         "langgraph_prebuilt-1.1.1.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -1690,6 +2008,9 @@
       "licenceTextFiles": [
         "langgraph_sdk-0.4.14.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -1707,6 +2028,9 @@
       "licenceTextFiles": [
         "langsmith-0.14.17.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -1724,6 +2048,9 @@
       "licenceTextFiles": [
         "libtmux-0.62.0.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -1739,6 +2066,9 @@
       "licenceTextFiles": [
         "litellm-1.105.7.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -1754,6 +2084,9 @@
       "licenceTextFiles": [
         "lmnr-0.7.67.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -1769,6 +2102,9 @@
       "licenceTextFiles": [
         "lmnr_claude_code_proxy-0.2.0.dist-info/licenses/LICENSE.md"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "proprietary",
@@ -1784,6 +2120,9 @@
       "licenceTextFiles": [
         "lupa-2.8.dist-info/licenses/LICENSE.txt"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "https://github.com/scoder/lupa",
       "constraint": "permissive",
@@ -1800,6 +2139,9 @@
         "lxml-6.1.3.dist-info/licenses/LICENSE.txt",
         "lxml-6.1.3.dist-info/licenses/LICENSES.txt"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "https://lxml.de/",
       "constraint": "permissive",
@@ -1818,6 +2160,9 @@
         "markdown_it_py-4.2.0.dist-info/licenses/LICENSE",
         "markdown_it_py-4.2.0.dist-info/licenses/LICENSE.markdown-it"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -1835,6 +2180,9 @@
       "licenceTextFiles": [
         "markdownify-1.2.3.dist-info/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -1850,6 +2198,9 @@
       "licenceTextFiles": [
         "markupsafe-3.0.4.dist-info/licenses/LICENSE.txt"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -1869,6 +2220,9 @@
         "matplotlib/mpl-data/fonts/ttf/LICENSE_DEJAVU",
         "matplotlib/mpl-data/fonts/ttf/LICENSE_STIX"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -1886,6 +2240,9 @@
       "licenceTextFiles": [
         "mcp-1.30.0.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -1903,6 +2260,9 @@
       "licenceTextFiles": [
         "mdurl-0.1.2.dist-info/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -1918,6 +2278,9 @@
       "licenceTextFiles": [
         "more_itertools-11.2.1.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -1933,6 +2296,9 @@
       "licenceTextFiles": [
         "multidict-7.2.1.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -1948,6 +2314,9 @@
       "licenceTextFiles": [
         "narwhals-2.28.0.dist-info/licenses/LICENSE.md"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -1968,6 +2337,9 @@
         "numpy-2.5.4.dist-info/licenses/numpy/_core/src/npysort/x86-simd-sort/LICENSE.md",
         "numpy-2.5.4.dist-info/licenses/numpy/_core/src/umath/svml/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -1983,6 +2355,9 @@
       "licenceTextFiles": [
         "oauthlib-4.0.1.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "https://github.com/oauthlib/oauthlib",
       "constraint": "permissive",
@@ -1998,6 +2373,9 @@
       "licenceTextFiles": [
         "ollama-0.6.3.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -2015,6 +2393,9 @@
       "licenceTextFiles": [
         "openai-2.54.0.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -2036,6 +2417,9 @@
         "openapi_pydantic/v3/v3_1/__pycache__/license.cpython-312.pyc",
         "openapi_pydantic/v3/v3_1/license.py"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -2049,7 +2433,12 @@
       "licence": "MIT",
       "licenceClassifiers": [],
       "licenceTextFiles": [],
-      "hasLicenceText": false,
+      "curatedTextFiles": [
+        "openhands-sdk/LICENSE"
+      ],
+      "licenceTextSource": "curated",
+      "licenceTextMethod": "upstream-repository",
+      "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
       "constraintNote": "no redistribution constraint detected"
@@ -2062,7 +2451,12 @@
       "licence": "MIT",
       "licenceClassifiers": [],
       "licenceTextFiles": [],
-      "hasLicenceText": false,
+      "curatedTextFiles": [
+        "openhands-tools/LICENSE"
+      ],
+      "licenceTextSource": "curated",
+      "licenceTextMethod": "upstream-repository",
+      "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
       "constraintNote": "no redistribution constraint detected"
@@ -2077,6 +2471,9 @@
       "licenceTextFiles": [
         "opentelemetry_api-1.45.2.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -2092,6 +2489,9 @@
       "licenceTextFiles": [
         "opentelemetry_exporter_http_transport-0.66b2.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -2107,6 +2507,9 @@
       "licenceTextFiles": [
         "opentelemetry_exporter_otlp_common-0.66b2.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -2122,6 +2525,9 @@
       "licenceTextFiles": [
         "opentelemetry_exporter_otlp_proto_common-1.45.2.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -2137,6 +2543,9 @@
       "licenceTextFiles": [
         "opentelemetry_exporter_otlp_proto_grpc-1.45.2.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -2152,6 +2561,9 @@
       "licenceTextFiles": [
         "opentelemetry_exporter_otlp_proto_http-1.45.2.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -2169,6 +2581,9 @@
       "licenceTextFiles": [
         "opentelemetry_instrumentation-0.66b2.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -2186,6 +2601,9 @@
       "licenceTextFiles": [
         "opentelemetry_instrumentation_threading-0.66b2.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -2201,6 +2619,9 @@
       "licenceTextFiles": [
         "opentelemetry_proto-1.45.2.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -2216,6 +2637,9 @@
       "licenceTextFiles": [
         "opentelemetry_sdk-1.45.2.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -2231,6 +2655,9 @@
       "licenceTextFiles": [
         "opentelemetry_semantic_conventions-0.66b2.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -2246,7 +2673,12 @@
         "License :: OSI Approved :: Apache Software License"
       ],
       "licenceTextFiles": [],
-      "hasLicenceText": false,
+      "curatedTextFiles": [
+        "opentelemetry-semantic-conventions-ai/LICENSE"
+      ],
+      "licenceTextSource": "curated",
+      "licenceTextMethod": "upstream-repository",
+      "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
       "constraintNote": "no redistribution constraint detected"
@@ -2267,6 +2699,9 @@
         "orjson-3.13.0.dist-info/licenses/LICENSE-MIT",
         "orjson-3.13.0.dist-info/licenses/LICENSE-MPL-2.0"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "file-copyleft",
@@ -2286,6 +2721,9 @@
         "ormsgpack-1.13.0.dist-info/licenses/LICENSE-APACHE",
         "ormsgpack-1.13.0.dist-info/licenses/LICENSE-MIT"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -2303,6 +2741,9 @@
         "packaging-26.3.dist-info/licenses/LICENSE.APACHE",
         "packaging-26.3.dist-info/licenses/LICENSE.BSD"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -2321,6 +2762,9 @@
         "pandas-3.1.1.dist-info/licenses/subprojects/fast_float-8.2.10/LICENSE-BOOST",
         "pandas-3.1.1.dist-info/licenses/subprojects/fast_float-8.2.10/LICENSE-MIT"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -2338,6 +2782,9 @@
       "licenceTextFiles": [
         "pathable-0.6.0.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -2355,6 +2802,9 @@
       "licenceTextFiles": [
         "pfzy-0.3.4.dist-info/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "https://github.com/kazhala/pfzy",
       "constraint": "permissive",
@@ -2370,6 +2820,9 @@
       "licenceTextFiles": [
         "pgserver-0.1.4.dist-info/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "unknown",
@@ -2385,6 +2838,9 @@
       "licenceTextFiles": [
         "pillow-13.0.0.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -2405,6 +2861,9 @@
         "pip-26.3.dist-info/licenses/src/pip/_vendor/distro/LICENSE",
         "pip-26.3.dist-info/licenses/src/pip/_vendor/idna/LICENSE.md"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -2420,6 +2879,9 @@
       "licenceTextFiles": [
         "platformdirs-4.14.5.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -2437,6 +2899,9 @@
       "licenceTextFiles": [
         "pluggy-1.7.0.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -2454,6 +2919,9 @@
       "licenceTextFiles": [
         "portalocker-2.10.1.dist-info/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -2469,6 +2937,9 @@
       "licenceTextFiles": [
         "posthog-7.84.2.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "https://github.com/posthog/posthog-python",
       "constraint": "permissive",
@@ -2486,6 +2957,9 @@
       "licenceTextFiles": [
         "prompt_toolkit-3.0.53.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -2502,6 +2976,9 @@
         "propcache-0.5.4.dist-info/licenses/LICENSE",
         "propcache-0.5.4.dist-info/licenses/NOTICE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "https://github.com/aio-libs/propcache",
       "constraint": "permissive",
@@ -2519,6 +2996,9 @@
       "licenceTextFiles": [
         "proto_plus-1.29.0.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -2534,6 +3014,9 @@
       "licenceTextFiles": [
         "protobuf-7.36.2.dist-info/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "https://developers.google.com/protocol-buffers/",
       "constraint": "permissive",
@@ -2549,6 +3032,9 @@
       "licenceTextFiles": [
         "psutil-7.2.2.dist-info/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "https://github.com/giampaolo/psutil",
       "constraint": "permissive",
@@ -2564,6 +3050,9 @@
       "licenceTextFiles": [
         "psycopg-3.2.12.dist-info/licenses/LICENSE.txt"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "https://psycopg.org/psycopg3/",
       "constraint": "weak-copyleft",
@@ -2579,6 +3068,9 @@
       "licenceTextFiles": [
         "psycopg_binary-3.2.12.dist-info/licenses/LICENSE.txt"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "https://psycopg.org/psycopg3/",
       "constraint": "weak-copyleft",
@@ -2594,6 +3086,9 @@
       "licenceTextFiles": [
         "py_key_value_aio-0.4.6.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -2609,6 +3104,9 @@
       "licenceTextFiles": [
         "pyasn1-0.6.5.dist-info/licenses/LICENSE.rst"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -2626,6 +3124,9 @@
       "licenceTextFiles": [
         "pyasn1_modules-0.4.2.dist-info/licenses/LICENSE.txt"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "https://github.com/pyasn1/pyasn1-modules",
       "constraint": "permissive",
@@ -2641,6 +3142,9 @@
       "licenceTextFiles": [
         "pycparser-3.12.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -2656,6 +3160,9 @@
       "licenceTextFiles": [
         "pydantic-2.14.3.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -2673,6 +3180,9 @@
       "licenceTextFiles": [
         "pydantic_settings-2.16.2.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -2688,6 +3198,9 @@
       "licenceTextFiles": [
         "pydantic_core-2.50.4.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "https://github.com/pydantic/pydantic",
       "constraint": "permissive",
@@ -2703,6 +3216,9 @@
       "licenceTextFiles": [
         "pygments-2.21.0.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -2718,6 +3234,9 @@
       "licenceTextFiles": [
         "pyjwt-2.15.1.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -2733,6 +3252,9 @@
       "licenceTextFiles": [
         "pyotp-2.10.0.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -2748,6 +3270,9 @@
       "licenceTextFiles": [
         "pyparsing-3.3.3.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -2763,6 +3288,9 @@
       "licenceTextFiles": [
         "pypdf-6.21.4.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -2780,6 +3308,9 @@
       "licenceTextFiles": [
         "pyperclip-1.11.0.dist-info/licenses/LICENSE.txt"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -2797,6 +3328,9 @@
       "licenceTextFiles": [
         "pytest-8.4.2.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -2815,6 +3349,9 @@
       "licenceTextFiles": [
         "python_dateutil-2.9.0.post0.dist-info/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "https://github.com/dateutil/dateutil",
       "constraint": "permissive",
@@ -2832,6 +3369,9 @@
       "licenceTextFiles": [
         "python_docx-1.2.0.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -2847,6 +3387,9 @@
       "licenceTextFiles": [
         "python_dotenv-1.2.4.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -2862,6 +3405,9 @@
       "licenceTextFiles": [
         "python_frontmatter-1.3.0.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -2877,6 +3423,9 @@
       "licenceTextFiles": [
         "python_json_logger-4.2.0.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -2894,6 +3443,9 @@
       "licenceTextFiles": [
         "python_multipart-0.0.33.dist-info/licenses/LICENSE.txt"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -2916,6 +3468,9 @@
         "pywin32-312.dist-info/licenses/com/License.txt",
         "pywin32-312.dist-info/licenses/com/win32comext/mapi/src/MAPIStubLibrary/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -2931,6 +3486,9 @@
       "licenceTextFiles": [
         "pywin32_ctypes-0.2.3.dist-info/LICENSE.txt"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "https://github.com/enthought/pywin32-ctypes",
       "constraint": "permissive",
@@ -2948,6 +3506,9 @@
       "licenceTextFiles": [
         "pyyaml-6.0.3.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "https://pyyaml.org/",
       "constraint": "permissive",
@@ -2965,6 +3526,9 @@
       "licenceTextFiles": [
         "redis-8.1.0.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -2980,6 +3544,9 @@
       "licenceTextFiles": [
         "referencing-0.37.0.dist-info/licenses/COPYING"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -2995,6 +3562,9 @@
       "licenceTextFiles": [
         "regex-2026.9.29.dist-info/licenses/LICENSE.txt"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -3013,6 +3583,9 @@
         "reportlab-5.1.0.dist-info/licenses/LICENSE",
         "reportlab/license.txt"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "https://www.reportlab.com/",
       "constraint": "permissive",
@@ -3031,6 +3604,9 @@
         "requests-2.34.2.dist-info/licenses/LICENSE",
         "requests-2.34.2.dist-info/licenses/NOTICE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -3048,6 +3624,9 @@
       "licenceTextFiles": [
         "requests_oauthlib-2.0.0.dist-info/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "https://github.com/requests/requests-oauthlib",
       "constraint": "permissive",
@@ -3065,6 +3644,9 @@
       "licenceTextFiles": [
         "requests_toolbelt-1.0.0.dist-info/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "https://toolbelt.readthedocs.io/",
       "constraint": "permissive",
@@ -3082,6 +3664,9 @@
       "licenceTextFiles": [
         "rich-15.0.0.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -3099,6 +3684,9 @@
         "rich_rst-2.2.0.dist-info/licenses/rich_rst/_vendor/LICENSES.txt",
         "rich_rst/_vendor/LICENSES.txt"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -3114,6 +3702,9 @@
       "licenceTextFiles": [
         "rpds_py-2026.9.1.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -3132,6 +3723,9 @@
         "s3transfer-0.19.3.dist-info/LICENSE.txt",
         "s3transfer-0.19.3.dist-info/NOTICE.txt"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "https://github.com/boto/s3transfer",
       "constraint": "permissive",
@@ -3149,6 +3743,9 @@
         "sklearn/externals/array_api_compat/LICENSE",
         "sklearn/externals/array_api_extra/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -3170,6 +3767,9 @@
         "scipy/integrate/LICENSE_DOP",
         "scipy/spatial/qhull_src/COPYING_QHULL.txt"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -3187,6 +3787,9 @@
       "licenceTextFiles": [
         "screeninfo-0.8.1.dist-info/LICENSE.md"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "https://github.com/rr-/screeninfo",
       "constraint": "permissive",
@@ -3204,6 +3807,9 @@
       "licenceTextFiles": [
         "six-1.17.0.dist-info/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "https://github.com/benjaminp/six",
       "constraint": "permissive",
@@ -3224,6 +3830,9 @@
         "sniffio-1.3.1.dist-info/LICENSE.APACHE2",
         "sniffio-1.3.1.dist-info/LICENSE.MIT"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -3241,6 +3850,9 @@
       "licenceTextFiles": [
         "socksio-1.0.0.dist-info/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "https://github.com/sethmlarson/socksio",
       "constraint": "permissive",
@@ -3258,6 +3870,9 @@
       "licenceTextFiles": [
         "sortedcontainers-2.4.0.dist-info/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "http://www.grantjenks.com/docs/sortedcontainers/",
       "constraint": "permissive",
@@ -3275,6 +3890,9 @@
       "licenceTextFiles": [
         "soupsieve-4.0.1.dist-info/licenses/LICENSE.md"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -3290,6 +3908,9 @@
       "licenceTextFiles": [
         "sqlalchemy-2.0.44.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "https://www.sqlalchemy.org",
       "constraint": "permissive",
@@ -3303,7 +3924,13 @@
       "licence": "MIT License, Apache License, Version 2.0",
       "licenceClassifiers": [],
       "licenceTextFiles": [],
-      "hasLicenceText": false,
+      "curatedTextFiles": [
+        "sqlite-vec/LICENSE-APACHE",
+        "sqlite-vec/LICENSE-MIT"
+      ],
+      "licenceTextSource": "curated",
+      "licenceTextMethod": "upstream-repository",
+      "hasLicenceText": true,
       "homePage": "https://TODO.com",
       "constraint": "permissive",
       "constraintNote": "no redistribution constraint detected"
@@ -3318,6 +3945,9 @@
       "licenceTextFiles": [
         "sse_starlette-3.6.0.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -3333,6 +3963,9 @@
       "licenceTextFiles": [
         "starlette-1.10.0.dist-info/licenses/LICENSE.md"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -3350,6 +3983,9 @@
       "licenceTextFiles": [
         "tenacity-9.1.4.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "https://github.com/jd/tenacity",
       "constraint": "permissive",
@@ -3365,6 +4001,9 @@
       "licenceTextFiles": [
         "threadpoolctl-3.8.0.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -3380,6 +4019,9 @@
       "licenceTextFiles": [
         "tiktoken-0.14.0.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -3395,7 +4037,12 @@
         "License :: OSI Approved :: Apache Software License"
       ],
       "licenceTextFiles": [],
-      "hasLicenceText": false,
+      "curatedTextFiles": [
+        "tokenizers/LICENSE"
+      ],
+      "licenceTextSource": "curated",
+      "licenceTextMethod": "pypi-archive",
+      "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
       "constraintNote": "no redistribution constraint detected"
@@ -3410,7 +4057,12 @@
         "License :: OSI Approved :: MIT License"
       ],
       "licenceTextFiles": [],
-      "hasLicenceText": false,
+      "curatedTextFiles": [
+        "tom-swe/MIT.TXT"
+      ],
+      "licenceTextSource": "curated",
+      "licenceTextMethod": "spdx-canonical",
+      "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
       "constraintNote": "no redistribution constraint detected"
@@ -3425,6 +4077,9 @@
       "licenceTextFiles": [
         "tqdm-4.70.1.dist-info/licenses/LICENCE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "file-copyleft",
@@ -3442,6 +4097,9 @@
       "licenceTextFiles": [
         "tree_sitter-0.26.0.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -3459,6 +4117,9 @@
       "licenceTextFiles": [
         "tree_sitter_bash-0.25.1.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -3474,6 +4135,9 @@
       "licenceTextFiles": [
         "truststore-0.10.5.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -3489,6 +4153,9 @@
       "licenceTextFiles": [
         "typing_inspection-0.4.5.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -3504,6 +4171,9 @@
       "licenceTextFiles": [
         "typing_extensions-4.16.0.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -3520,6 +4190,9 @@
         "tzdata-2026.6.dist-info/licenses/LICENSE",
         "tzdata-2026.6.dist-info/licenses/licenses/LICENSE_APACHE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "https://github.com/python/tzdata",
       "constraint": "permissive",
@@ -3537,6 +4210,9 @@
       "licenceTextFiles": [
         "uncalled_for-0.6.0.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -3552,6 +4228,9 @@
       "licenceTextFiles": [
         "uritemplate-4.2.0.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "https://uritemplate.readthedocs.org",
       "constraint": "permissive",
@@ -3567,6 +4246,9 @@
       "licenceTextFiles": [
         "urllib3-2.8.0.dist-info/licenses/LICENSE.txt"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -3584,6 +4266,9 @@
       "licenceTextFiles": [
         "uuid7-0.1.0.dist-info/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "https://github.com/stevesimmons/uuid7",
       "constraint": "permissive",
@@ -3599,6 +4284,9 @@
       "licenceTextFiles": [
         "uuid_utils-0.19.0.dist-info/licenses/LICENSE.md"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -3614,6 +4302,9 @@
       "licenceTextFiles": [
         "uvicorn-0.40.0.dist-info/licenses/LICENSE.md"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -3631,6 +4322,9 @@
       "licenceTextFiles": [
         "watchfiles-1.3.0.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "https://github.com/samuelcolvin/watchfiles",
       "constraint": "permissive",
@@ -3648,6 +4342,9 @@
       "licenceTextFiles": [
         "wcwidth-0.9.4.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -3663,6 +4360,9 @@
       "licenceTextFiles": [
         "websockets-16.1.1.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -3680,6 +4380,9 @@
       "licenceTextFiles": [
         "wrapt-1.17.3.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "https://github.com/GrahamDumpleton/wrapt",
       "constraint": "permissive",
@@ -3695,6 +4398,9 @@
       "licenceTextFiles": [
         "xxhash-4.0.2.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "https://github.com/ifduyue/python-xxhash",
       "constraint": "permissive",
@@ -3711,6 +4417,9 @@
         "yarl-1.25.1.dist-info/licenses/LICENSE",
         "yarl-1.25.1.dist-info/licenses/NOTICE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "https://github.com/aio-libs/yarl",
       "constraint": "permissive",
@@ -3726,6 +4435,9 @@
       "licenceTextFiles": [
         "zipp-4.1.2.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -3741,6 +4453,9 @@
       "licenceTextFiles": [
         "zstandard-0.25.0.dist-info/licenses/LICENSE"
       ],
+      "curatedTextFiles": [],
+      "licenceTextSource": "distribution",
+      "licenceTextMethod": "",
       "hasLicenceText": true,
       "homePage": "",
       "constraint": "permissive",
@@ -8868,17 +9583,18 @@
       "pgserver@0.1.4",
       "researchforge-desktop@0.1.0"
     ],
-    "missingLicenceText": [
-      "browser-use-sdk@3.12.1",
-      "fastmcp-slim@3.4.11",
-      "func_timeout@4.3.5",
-      "openhands-sdk@1.60.1",
-      "openhands-tools@1.60.1",
-      "opentelemetry-semantic-conventions-ai@0.4.13",
-      "sqlite-vec@0.1.9",
-      "tokenizers@0.23.3",
-      "tom-swe@1.0.3"
-    ],
-    "note": "blocking lists components whose terms forbid shipping them inside a proprietary binary; unknown lists components whose licence could not be resolved and must be settled before a release build is published."
+    "missingLicenceText": [],
+    "curatedLicenceText": {
+      "browser-use-sdk": "spdx-canonical",
+      "fastmcp-slim": "upstream-repository",
+      "func_timeout": "pypi-archive",
+      "openhands-sdk": "upstream-repository",
+      "openhands-tools": "upstream-repository",
+      "opentelemetry-semantic-conventions-ai": "upstream-repository",
+      "sqlite-vec": "upstream-repository",
+      "tokenizers": "pypi-archive",
+      "tom-swe": "spdx-canonical"
+    },
+    "note": "blocking lists components whose terms forbid shipping them inside a proprietary binary; unknown lists components whose licence could not be resolved and must be settled before a release build is published. curatedLicenceText names the method used for each component whose own distribution ships no licence file."
   }
 }

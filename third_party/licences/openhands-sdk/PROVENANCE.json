@@ -1,0 +1,41 @@
+{
+ "component": "openhands-sdk",
+ "version": "1.60.1",
+ "licence": "MIT",
+ "repository": "https://github.com/OpenHands/software-agent-sdk",
+ "method": "upstream-repository",
+ "sources": [
+  {
+   "url": "https://files.pythonhosted.org/packages/6b/93/c51e2294612a33013595437cd0c0968803868c73971f70909f8313ed268f/openhands_sdk-1.60.1.tar.gz",
+   "filename": "openhands_sdk-1.60.1.tar.gz",
+   "archiveSha256": "9fed8b24997b083709347ec7a1927249090f3c1af4a28e9cbe06959ae48900fb",
+   "bytes": 828710
+  },
+  {
+   "url": "https://files.pythonhosted.org/packages/09/d9/6a69de6280027f76393201afc2659e8285ff8ae380a277cd1da8e9a88b7d/openhands_sdk-1.60.1-py3-none-any.whl",
+   "filename": "openhands_sdk-1.60.1-py3-none-any.whl",
+   "archiveSha256": "f6efa8f8428ccc8abebbcf4c424bf3008a66a46f9f2340d37b3b306fcb45eb6b",
+   "bytes": 980813
+  },
+  {
+   "url": "https://raw.githubusercontent.com/OpenHands/software-agent-sdk/v1.60.1/",
+   "ref": "v1.60.1",
+   "refKind": "tag"
+  }
+ ],
+ "files": [
+  {
+   "file": "LICENSE",
+   "origin": "LICENSE",
+   "archive": "OpenHands/software-agent-sdk@v1.60.1",
+   "archiveSha256": "14a9b631c658eee682c6c2973525fbdf808c3457176bc47513052c559cc5ce86",
+   "sha256": "14a9b631c658eee682c6c2973525fbdf808c3457176bc47513052c559cc5ce86",
+   "bytes": 1079,
+   "url": "https://raw.githubusercontent.com/OpenHands/software-agent-sdk/v1.60.1/LICENSE"
+  }
+ ],
+ "ok": true,
+ "note": "no NOTICE file was published with this version",
+ "repositoryRef": "v1.60.1",
+ "repositoryRefKind": "tag"
+}

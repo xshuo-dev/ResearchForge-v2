@@ -20,6 +20,7 @@ import hashlib
 import importlib.metadata as md
 import json
 import os
+import pathlib
 import re
 import subprocess
 import sys
@@ -76,6 +77,32 @@ def _licence_text_files(dist: md.Distribution) -> list[str]:
     return sorted(set(names))[:6]
 
 
+CURATED = pathlib.Path(__file__).resolve().parents[1] / "third_party" / "licences"
+
+
+def _curated_files(name: str) -> list[str]:
+    """Licence texts kept beside the payload for components whose wheel ships none."""
+
+    folder = CURATED / name
+    if not folder.is_dir():
+        return []
+    return sorted(
+        str(path.relative_to(CURATED)).replace("\\", "/")
+        for path in folder.iterdir()
+        if path.is_file() and path.name != "PROVENANCE.json"
+    )[:6]
+
+
+def _curated_method(name: str) -> str:
+    record = CURATED / name / "PROVENANCE.json"
+    if not record.is_file():
+        return ""
+    try:
+        return json.loads(record.read_text(encoding="utf-8")).get("method") or ""
+    except Exception:  # noqa: BLE001 - provenance is advisory, never fatal
+        return ""
+
+
 def _licence_from_classifier(classifiers: list[str]) -> str:
     for classifier in classifiers:
         tail = classifier.rsplit("::", 1)[-1].strip().lower()
@@ -110,6 +137,7 @@ def python_components() -> list[dict]:
             licence = UPSTREAM_OVERRIDES.get(name.lower(), "") or _licence_from_classifier(classifiers)
         kind, note = _classify(licence or "unknown")
         files = _licence_text_files(dist)
+        curated = _curated_files(name)
         components.append(
             {
                 "type": "library",
@@ -119,7 +147,10 @@ def python_components() -> list[dict]:
                 "licence": licence or "unknown",
                 "licenceClassifiers": classifiers,
                 "licenceTextFiles": files,
-                "hasLicenceText": bool(files),
+                "curatedTextFiles": curated,
+                "licenceTextSource": "distribution" if files else ("curated" if curated else "none"),
+                "licenceTextMethod": "" if files else _curated_method(name),
+                "hasLicenceText": bool(files or curated),
                 "homePage": meta.get("Home-page") or "",
                 "constraint": kind,
                 "constraintNote": note,
@@ -272,10 +303,14 @@ def main() -> int:
             "missingLicenceText": sorted(
                 f"{c['name']}@{c['version']}" for c in python if not c["hasLicenceText"]
             ),
+            "curatedLicenceText": {
+                c["name"]: c["licenceTextMethod"] for c in python if c["licenceTextSource"] == "curated"
+            },
             "note": (
                 "blocking lists components whose terms forbid shipping them inside a proprietary "
                 "binary; unknown lists components whose licence could not be resolved and must be "
-                "settled before a release build is published."
+                "settled before a release build is published. curatedLicenceText names the "
+                "method used for each component whose own distribution ships no licence file."
             ),
         },
     }
