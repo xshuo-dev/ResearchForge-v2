@@ -1,0 +1,11 @@
+[Unit]
+Description=Run the ResearchForge database backup every six hours
+
+[Timer]
+OnBootSec=15min
+OnUnitActiveSec=6h
+Persistent=true
+Unit=researchforge-backup.service
+
+[Install]
+WantedBy=timers.target

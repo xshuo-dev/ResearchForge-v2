@@ -1,0 +1,94 @@
+{
+ "ok": true,
+ "checks": {
+  "bash_is_available_to_run_the_scripts": true,
+  "every_script_parses": true,
+  "memory_budget_fits_a_2gb_host": true,
+  "api_has_a_memory_cap": true,
+  "postgres_listens_only_on_loopback": true,
+  "max_connections_is_sane": true,
+  "deploy_kit_contains_no_placeholder_config": true,
+  "psql_binary_found": true,
+  "api_started_in_production_mode": true,
+  "healthcheck_exits_zero": true,
+  "healthcheck_reports_a_table_count": true,
+  "backup_exits_zero": true,
+  "backup_wrote_a_dump": true,
+  "backup_wrote_a_checksum": true,
+  "restore_exits_zero": true,
+  "restore_reports_the_expected_tables": true,
+  "rollback_exits_zero": true,
+  "rollback_keeps_the_previous_database": true,
+  "monitor_emits_one_json_line": true,
+  "monitor_sees_a_healthy_api": true,
+  "monitor_exits_zero_when_healthy": true,
+  "measured_api_memory_below_the_cap": true,
+  "no_secret_material_in_the_deploy_kit": true
+ },
+ "scriptSyntax": {
+  "backup.sh": true,
+  "healthcheck.sh": true,
+  "monitor.sh": true,
+  "restore.sh": true,
+  "rollback.sh": true
+ },
+ "budget": {
+  "apiMemoryMaxMb": 512.0,
+  "sharedBuffersMb": 128.0,
+  "workMemMb": 4.0,
+  "maintenanceWorkMemMb": 32.0,
+  "maxConnections": 20,
+  "worstCaseMb": 752.0,
+  "hostMemoryMb": 2048,
+  "headroomMb": 1296.0
+ },
+ "measuredOnThisMachine": {
+  "apiRssMb": 80.8,
+  "apiRssMbCtypes": 4.3,
+  "apiRssMbProcessTree": 80.8,
+  "notACloudMeasurement": true,
+  "hostCpuCount": 24,
+  "note": "measured on the development machine, not on a 2 vCPU / 2 GB server; the tree figure includes the uvicorn supervisor and its worker"
+ },
+ "scripts": {
+  "healthcheck": "healthy: tables=29 url=http://127.0.0.1:65386",
+  "backup": "backup ok: E:/ResearchForge/.work/c/backups/researchforge-20261109T101629Z.dump bytes=61702 tables_with_data=29 sha256=8990022e9def731dae485983ac91d9fad88c00e26f74d5d81e88a8780bac50af",
+  "restore": "restore ok: db=rf_deploy_4824_restore tables=29 migrations=6 source=E:/ResearchForge/.work/c/backups/researchforge-20261109T101629Z.dump",
+  "rollback": "restore ok: db=rf_deploy_4824_rb_rollback_20261109T101633Z tables=29 migrations=6 source=E:/ResearchForge/.work/c/backups/researchforge-20261109T101629Z.dump\nrollback ok: live=rf_deploy_4824_rb previous=rf_deploy_4824_rb_pre_20261109T101633Z start the API and run healthcheck.sh",
+  "monitor": {
+   "ts": "2026-11-09T10:16:36Z",
+   "api_ok": true,
+   "api_rss_mb": null,
+   "db_ok": true,
+   "db_size_mb": 8,
+   "disk_free_gb": 129.5,
+   "backup_age_hours": 0,
+   "status": 0,
+   "notes": []
+  }
+ },
+ "files": [
+  "deploy/README.md",
+  "deploy/postgres/pg_hba.minimal.conf",
+  "deploy/postgres/tuning-2c2g.conf",
+  "deploy/scripts/backup.sh",
+  "deploy/scripts/healthcheck.sh",
+  "deploy/scripts/limits.env",
+  "deploy/scripts/monitor.sh",
+  "deploy/scripts/restore.sh",
+  "deploy/scripts/rollback.sh",
+  "deploy/systemd/researchforge-api.service"
+ ],
+ "blocked": [
+  {
+   "item": "the kit runs on a 2 vCPU / 2 GB Ubuntu 22.04 host",
+   "why": "no such host is available to this project, and deploying one is not authorised",
+   "evidence": ""
+  },
+  {
+   "item": "TLS termination, reverse proxy and a public hostname",
+   "why": "depends on the owner's hosting decision; nothing is exposed in this phase",
+   "evidence": ""
+  }
+ ]
+}

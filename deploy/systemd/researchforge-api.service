@@ -1,0 +1,49 @@
+[Unit]
+Description=ResearchForge cloud control plane (FastAPI)
+Documentation=file:///opt/researchforge/deploy/README.md
+After=network-online.target postgresql.service
+Wants=network-online.target postgresql.service
+RequiresMountsFor=/var/lib/researchforge
+
+[Service]
+Type=simple
+User=researchforge
+Group=researchforge
+WorkingDirectory=/opt/researchforge
+EnvironmentFile=/etc/researchforge/secrets.env
+EnvironmentFile=/opt/researchforge/deploy/scripts/limits.env
+ExecStart=/opt/researchforge/.venv/bin/uvicorn apps.api.main:app \
+    --host ${UVICORN_HOST} --port ${UVICORN_PORT} \
+    --workers ${UVICORN_WORKERS} --limit-concurrency ${UVICORN_LIMIT_CONCURRENCY} \
+    --timeout-keep-alive ${UVICORN_KEEPALIVE} --no-server-header --log-level warning
+
+# --- 2 GB host guard rails -------------------------------------------------
+MemoryHigh=384M
+MemoryMax=512M
+TasksMax=64
+LimitNOFILE=4096
+CPUQuota=150%
+
+# --- hardening ------------------------------------------------------------
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+ReadWritePaths=/var/lib/researchforge /var/log/researchforge
+
+Restart=on-failure
+RestartSec=3
+OOMScoreAdjust=-200
+
+[Install]
+WantedBy=multi-user.target

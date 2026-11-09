@@ -1,0 +1,22 @@
+[Unit]
+Description=ResearchForge database backup (one dump, verified, rotated)
+Documentation=file:///opt/researchforge/deploy/README.md
+After=postgresql.service
+Requires=postgresql.service
+
+[Service]
+Type=oneshot
+User=researchforge
+Group=researchforge
+EnvironmentFile=/etc/researchforge/database.env
+EnvironmentFile=/opt/researchforge/deploy/scripts/limits.env
+ExecStart=/opt/researchforge/deploy/scripts/backup.sh
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7
+MemoryMax=256M
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/backups/researchforge
