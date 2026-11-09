@@ -100,13 +100,32 @@ static class Setup
     {
         string source = Source();
         Directory.CreateDirectory(target);
-        int copied = 0;
+        string userData = Path.Combine(target, "user-data");
+        Directory.CreateDirectory(userData);
+
+        List<string> previous = ReadPayload(Path.Combine(target, "payload.txt"));
+        string previousVersion = "";
+        string previousManifest = Path.Combine(target, "install-manifest.json");
+        if (File.Exists(previousManifest))
+        {
+            foreach (string line in File.ReadAllLines(previousManifest))
+            {
+                string trimmed = line.Trim();
+                if (trimmed.StartsWith("\"version\""))
+                {
+                    int colon = trimmed.IndexOf(':');
+                    if (colon > 0) { previousVersion = trimmed.Substring(colon + 1).Trim().Trim('"', ','); }
+                }
+            }
+        }
+
+        List<string> payload = new List<string>();
         foreach (string file in Directory.GetFiles(source))
         {
             string name = Path.GetFileName(file);
             if (name.EndsWith(".pdb") || name.StartsWith("setup")) { continue; }
             File.Copy(file, Path.Combine(target, name), true);
-            copied++;
+            payload.Add(name);
         }
         foreach (string directory in Directory.GetDirectories(source))
         {
@@ -114,10 +133,30 @@ static class Setup
             if (name == "resources" || name == "licences")
             {
                 CopyTree(directory, Path.Combine(target, name));
+                foreach (string file in Directory.GetFiles(directory, "*", SearchOption.AllDirectories))
+                {
+                    payload.Add(Path.Combine(name, Relative(file, directory)));
+                }
             }
         }
-        Say("copied " + copied + " file(s) to " + target);
+        Say("copied " + payload.Count + " payload file(s) to " + target);
 
+        // An upgrade must not leave a previous version's files behind, and must never touch user data.
+        int removed = 0;
+        foreach (string stale in previous)
+        {
+            if (payload.Contains(stale)) { continue; }
+            if (stale.StartsWith("user-data")) { continue; }
+            string candidate = Path.Combine(target, stale);
+            if (File.Exists(candidate)) { File.Delete(candidate); removed++; }
+        }
+        if (removed > 0) { Say("removed " + removed + " file(s) from the previous version"); }
+        PruneEmpty(Path.Combine(target, "licences"));
+        PruneEmpty(Path.Combine(target, "resources"));
+
+        File.WriteAllLines(Path.Combine(target, "payload.txt"), payload.ToArray());
+
+        string registration = "written";
         try
         {
             using (RegistryKey key = Registry.CurrentUser.CreateSubKey(UninstallKey))
@@ -126,7 +165,7 @@ static class Setup
                 key.SetValue("DisplayVersion", Version);
                 key.SetValue("Publisher", Publisher);
                 key.SetValue("InstallLocation", target);
-                key.SetValue("UninstallString", "\"" + Path.Combine(target, "ResearchForgeSetup.exe") + "\" --uninstall --silent");
+                key.SetValue("UninstallString", "\"" + Path.Combine(target, "ResearchForgeSetup.exe") + "\" --uninstall --silent --dir \"" + target + "\"");
                 key.SetValue("NoModify", 1, RegistryValueKind.DWord);
                 key.SetValue("NoRepair", 1, RegistryValueKind.DWord);
             }
@@ -135,7 +174,9 @@ static class Setup
         catch (Exception error)
         {
             // A confined account may not be allowed to write HKCU at all: say so instead of lying.
+            registration = "skipped: " + error.Message;
             Say("registry entry was refused: " + error.Message);
+            Say("the product is still installed and uninstall.cmd in " + target + " removes it");
         }
 
         if (Options.ContainsKey("shortcuts") && Options["shortcuts"] != "none")
@@ -153,6 +194,7 @@ static class Setup
         {
             script.WriteLine("@echo off");
             script.WriteLine("rem Runs the setup program in uninstall mode for this installation.");
+            script.WriteLine("rem Add --purge to remove user-data as well.");
             script.WriteLine("\"" + Path.Combine(target, "ResearchForgeSetup.exe") + "\" --uninstall --silent --dir \"" + target + "\"");
         }
         Say("wrote " + uninstaller);
@@ -166,17 +208,60 @@ static class Setup
             receipt.WriteLine("  \"publisher\": \"" + Publisher + "\",");
             receipt.WriteLine("  \"installedTo\": \"" + target.Replace("\\", "\\\\") + "\",");
             receipt.WriteLine("  \"installedAt\": \"" + DateTime.UtcNow.ToString("o") + "\",");
-            receipt.WriteLine("  \"files\": [" + string.Join(", ", Directory.GetFiles(target, "*", SearchOption.AllDirectories).Length.ToString()) + "]");
+            receipt.WriteLine("  \"installMode\": \"per-user\",");
+            receipt.WriteLine("  \"elevationRequired\": false,");
+            receipt.WriteLine("  \"payloadFiles\": " + payload.Count + ",");
+            receipt.WriteLine("  \"previousVersion\": \"" + previousVersion + "\",");
+            receipt.WriteLine("  \"uninstallRegistration\": \"" + registration.Replace("\\", "\\\\").Replace("\"", "'") + "\",");
+            receipt.WriteLine("  \"userData\": \"" + userData.Replace("\\", "\\\\") + "\"");
             receipt.WriteLine("}");
         }
         Say("wrote " + manifest);
-
         Say("install complete: " + Version);
         return 0;
     }
 
+    static string Relative(string file, string root)
+    {
+        string prefix = root.EndsWith("\\") ? root : root + "\\";
+        return file.StartsWith(prefix) ? file.Substring(prefix.Length) : Path.GetFileName(file);
+    }
+
+    static List<string> ReadPayload(string path)
+    {
+        List<string> entries = new List<string>();
+        if (!File.Exists(path)) { return entries; }
+        foreach (string line in File.ReadAllLines(path))
+        {
+            if (line.Trim().Length > 0) { entries.Add(line.Trim()); }
+        }
+        return entries;
+    }
+
+    static void PruneEmpty(string directory)
+    {
+        if (!Directory.Exists(directory)) { return; }
+        foreach (string child in Directory.GetDirectories(directory))
+        {
+            PruneEmpty(child);
+            // the recursive call removes an empty child outright, so re-check before touching it again
+            if (!Directory.Exists(child)) { continue; }
+            if (Directory.GetFiles(child).Length == 0 && Directory.GetDirectories(child).Length == 0)
+            {
+                Directory.Delete(child);
+            }
+        }
+        if (Directory.Exists(directory)
+            && Directory.GetFiles(directory).Length == 0
+            && Directory.GetDirectories(directory).Length == 0)
+        {
+            Directory.Delete(directory);
+        }
+    }
+
     static int Uninstall(string target)
     {
+        bool purge = Options.ContainsKey("purge");
         try
         {
             Registry.CurrentUser.DeleteSubKeyTree(UninstallKey, false);
@@ -186,16 +271,57 @@ static class Setup
         {
             Say("registry entry could not be removed: " + error.Message);
         }
-        if (Options.ContainsKey("shortcut-dir"))
+        string shortcutDirectory = Options.ContainsKey("shortcut-dir")
+            ? Options["shortcut-dir"]
+            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), Product);
+        if (Directory.Exists(shortcutDirectory))
         {
-            string directory = Options["shortcut-dir"];
-            if (Directory.Exists(directory)) { Directory.Delete(directory, true); Say("removed the shortcut folder"); }
+            Directory.Delete(shortcutDirectory, true);
+            Say("removed the shortcut folder");
         }
-        if (Directory.Exists(target))
+        if (!Directory.Exists(target))
         {
-            // Only the program directory is ours: nothing outside it is touched.
-            Directory.Delete(target, true);
-            Say("removed " + target);
+            Say("nothing to remove at " + target);
+            Say("uninstall complete");
+            return 0;
+        }
+        int removed = 0;
+        foreach (string relative in ReadPayload(Path.Combine(target, "payload.txt")))
+        {
+            if (relative.StartsWith("user-data")) { continue; }
+            string file = Path.Combine(target, relative);
+            if (File.Exists(file)) { File.Delete(file); removed++; }
+        }
+        foreach (string name in new string[] { "uninstall.cmd", "install-manifest.json", "payload.txt" })
+        {
+            string file = Path.Combine(target, name);
+            if (File.Exists(file)) { File.Delete(file); removed++; }
+        }
+        PruneEmpty(Path.Combine(target, "licences"));
+        PruneEmpty(Path.Combine(target, "resources"));
+        Say("removed " + removed + " installed file(s)");
+
+        string userData = Path.Combine(target, "user-data");
+        if (purge)
+        {
+            if (Directory.Exists(target)) { Directory.Delete(target, true); Say("removed " + target + " including user data"); }
+        }
+        else if (Directory.Exists(userData) && Directory.GetFileSystemEntries(userData).Length > 0)
+        {
+            Say("kept user data in " + userData + " (pass --purge to delete it)");
+        }
+        else
+        {
+            // an empty user-data folder must not keep the install folder alive
+            if (Directory.Exists(userData) && Directory.GetFileSystemEntries(userData).Length == 0)
+            {
+                Directory.Delete(userData);
+            }
+            if (Directory.Exists(target) && Directory.GetFileSystemEntries(target).Length == 0)
+            {
+                Directory.Delete(target);
+                Say("removed the empty install folder " + target);
+            }
         }
         Say("uninstall complete");
         return 0;

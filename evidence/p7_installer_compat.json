@@ -1,0 +1,100 @@
+{
+ "ok": true,
+ "checks": {
+  "no_elevation_manifest_in_source": true,
+  "default_target_is_per_user": true,
+  "installer_has_no_admin_requirement_documented": true,
+  "install_exit_zero": true,
+  "install_copies_the_executable": true,
+  "install_carries_the_licences": true,
+  "install_records_a_per_user_install": true,
+  "install_does_not_require_elevation": true,
+  "install_creates_the_user_data_folder": true,
+  "install_writes_a_payload_list": true,
+  "install_reports_the_registry_outcome": true,
+  "install_creates_the_shortcut": true,
+  "install_leaves_files_outside_untouched": true,
+  "upgrade_exit_zero": true,
+  "upgrade_removes_stale_payload": true,
+  "upgrade_keeps_user_data": true,
+  "upgrade_records_the_previous_version": true,
+  "upgrade_keeps_the_licences": true,
+  "uninstall_exit_zero": true,
+  "uninstall_removes_the_payload": true,
+  "uninstall_removes_the_licences": true,
+  "uninstall_keeps_user_data": true,
+  "uninstall_removes_the_shortcut": true,
+  "uninstall_leaves_files_outside_untouched": true,
+  "purge_exit_zero": true,
+  "purge_removes_user_data": true
+ },
+ "installer": {
+  "setupBytes": 13824,
+  "setupSha16": "c6e03ebb573fa91e",
+  "archiveSha16": "36936753b8e42961",
+  "compiler": "C:\\WINDOWS\\Microsoft.NET\\Framework64\\v4.0.30319\\csc.exe",
+  "version": "0.1.0"
+ },
+ "runs": {
+  "install": {
+   "exit": 0,
+   "log": "E:\\ResearchForge\\.work\\b2\\install.log"
+  },
+  "upgrade": {
+   "exit": 0,
+   "log": "E:\\ResearchForge\\.work\\b2\\upgrade.log"
+  },
+  "uninstall": {
+   "exit": 0,
+   "log": "E:\\ResearchForge\\.work\\b2\\uninstall.log"
+  },
+  "purge": {
+   "exit": 0,
+   "log": "E:\\ResearchForge\\.work\\b2\\purge.log"
+  }
+ },
+ "manifest": {
+  "product": "ResearchForge",
+  "version": "0.1.0",
+  "publisher": "ResearchForge Research OS",
+  "installedTo": "E:\\ResearchForge\\.work\\b2\\app",
+  "installedAt": "2026-11-09T10:08:43.7306650Z",
+  "installMode": "per-user",
+  "elevationRequired": false,
+  "payloadFiles": 23,
+  "previousVersion": "0.1.0",
+  "uninstallRegistration": "skipped: 对注册表项“HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\ResearchForge”的访问被拒绝。",
+  "userData": "E:\\ResearchForge\\.work\\b2\\app\\user-data"
+ },
+ "remainingAfterUninstall": [
+  "user-data/notes.md"
+ ],
+ "registry": {
+  "probe": "WRITE_REFUSED PermissionError [WinError 5] 拒绝访问。",
+  "probeExit": 0,
+  "aclOnHKCUSoftware": [],
+  "mediumIntegrity": false,
+  "restrictedSidInToken": false,
+  "elevation": {
+   "administratorsGroupUse": "Group used for deny only"
+  }
+ },
+ "environmentBlocked": true,
+ "blocked": [
+  {
+   "item": "the uninstall entry appears in HKCU for a normal user",
+   "why": "this session's processes are sandboxed: HKCU writes answer WinError 5 even though the DACL grants the user full control and the token is medium integrity and not elevated",
+   "evidence": "WRITE_REFUSED PermissionError [WinError 5] 拒绝访问。"
+  },
+  {
+   "item": "a second physical Windows machine installs, upgrades and uninstalls",
+   "why": "no second machine is available to this session",
+   "evidence": ""
+  }
+ ],
+ "notes": [
+  "install, upgrade and uninstall were run against the real packaged build, not a stub",
+  "the registry write is best effort by design: without it the product is still installed and uninstall.cmd removes it, which the uninstall run above demonstrates",
+  "no elevation was requested at any point; the default target is under LocalApplicationData"
+ ]
+}

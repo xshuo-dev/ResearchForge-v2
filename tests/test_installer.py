@@ -148,3 +148,86 @@ def test_a_failed_build_is_reported_not_silently_skipped(scratch):
     missing = Path(scratch) / "no-such-exe.exe"
     with pytest.raises(installer.BuildError, match="release executable is missing"):
         installer.build(source=missing, workdir=Path(scratch) / "work")
+
+
+def test_the_installer_never_asks_for_elevation():
+    """Task B: a per-user install must not carry an elevation manifest or need admin rights."""
+
+    source = (Path(installer.__file__)).read_text(encoding="utf-8")
+    assert "requestedExecutionLevel" not in source, "no elevation manifest may be requested"
+    assert "LocalApplicationData" in source, "the default target is per-user, not Program Files"
+    assert "elevationRequired" in source, "the manifest must state that elevation is not required"
+
+
+def test_the_manifest_declares_a_per_user_install(built, scratch):
+    target = Path(scratch) / "per-user"
+    finished = run_setup(
+        built, "--silent", "--dir", str(target), "--source", built["payload"], "--shortcuts", "none"
+    )
+    assert finished.returncode == 0, finished.stdout + finished.stderr
+    try:
+        record = json.loads((target / "install-manifest.json").read_text(encoding="utf-8"))
+        assert record["installMode"] == "per-user"
+        assert record["elevationRequired"] is False
+        assert isinstance(record["payloadFiles"], int) and record["payloadFiles"] > 0
+        assert (target / "payload.txt").is_file(), "the payload list is what makes upgrades safe"
+        assert (target / "user-data").is_dir()
+        assert record["uninstallRegistration"], "the registry outcome must be recorded either way"
+    finally:
+        run_setup(built, "--silent", "--uninstall", "--purge", "--dir", str(target))
+
+
+def test_an_upgrade_replaces_the_payload_but_keeps_user_data(built, scratch):
+    target = Path(scratch) / "upgrade"
+    notes = target / "user-data" / "notes.md"
+    finished = run_setup(
+        built, "--silent", "--dir", str(target), "--source", built["payload"], "--shortcuts", "none"
+    )
+    assert finished.returncode == 0, finished.stdout + finished.stderr
+    try:
+        notes.parent.mkdir(parents=True, exist_ok=True)
+        notes.write_text("work that survives", encoding="utf-8")
+        stale = target / "stale-from-previous-version.txt"
+        stale.write_text("leftover\n", encoding="utf-8")
+        (target / "payload.txt").write_text(
+            (target / "payload.txt").read_text(encoding="utf-8") + "stale-from-previous-version.txt\n",
+            encoding="utf-8",
+        )
+
+        again = run_setup(
+            built, "--silent", "--dir", str(target), "--source", built["payload"], "--shortcuts", "none"
+        )
+        assert again.returncode == 0, again.stdout + again.stderr
+        assert not stale.exists(), "files the previous version shipped must go"
+        assert notes.read_text(encoding="utf-8") == "work that survives"
+        record = json.loads((target / "install-manifest.json").read_text(encoding="utf-8"))
+        assert record["previousVersion"] == installer.VERSION
+        assert (target / installer.EXE_NAME).is_file()
+    finally:
+        run_setup(built, "--silent", "--uninstall", "--purge", "--dir", str(target))
+
+
+def test_uninstall_keeps_user_data_and_purge_removes_it(built, scratch):
+    keep = Path(scratch) / "keep-data"
+    finished = run_setup(
+        built, "--silent", "--dir", str(keep), "--source", built["payload"], "--shortcuts", "none"
+    )
+    assert finished.returncode == 0, finished.stdout + finished.stderr
+    notes = keep / "user-data" / "notes.md"
+    notes.parent.mkdir(parents=True, exist_ok=True)
+    notes.write_text("keep\n", encoding="utf-8")
+
+    removed = run_setup(built, "--silent", "--uninstall", "--dir", str(keep))
+    assert removed.returncode == 0, removed.stdout + removed.stderr
+    assert not (keep / installer.EXE_NAME).exists()
+    assert notes.is_file(), "uninstall without --purge keeps user data"
+
+    gone = Path(scratch) / "purge-data"
+    finished = run_setup(
+        built, "--silent", "--dir", str(gone), "--source", built["payload"], "--shortcuts", "none"
+    )
+    assert finished.returncode == 0, finished.stdout + finished.stderr
+    (gone / "user-data" / "notes.md").write_text("gone\n", encoding="utf-8")
+    purged = run_setup(built, "--silent", "--uninstall", "--purge", "--dir", str(gone))
+    assert purged.returncode == 0, purged.stdout + purged.stderr
+    assert not gone.exists(), "--purge removes the whole install folder including user data"
