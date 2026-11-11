@@ -123,3 +123,23 @@ P5：Web 端与云服务能力（账号、设备、会话同步的边界设计�
 ## 12. External actions requiring authorisation
 
 无。本阶段未购买云资源、未部署服务、未使用真实支付、未申请新密钥；Crossref 未启用（门禁关闭），如需启用需确认对外请求与速率限制符合组织政策。
+
+---
+
+## Addendum 2026-11-11（任务 F 复核更正）
+
+本节修正上文关于 P4-04 的结论。原文记录「无可验证的 AutoResearchClaw 上游 → ARC 专项集成
+BLOCKED」，该判定**查错了目标**：`evidence/p4_arc_audit.json` 只查询了 PyPI 包名
+（`autoresearchclaw`、`auto-research-claw`、`cr-cli`、`arc-cli`、`researchclaw`）以及一个旧仓库，
+而设计文档指定的是 GitHub 仓库 `aiming-lab/AutoResearchClaw`。
+
+一手核对结果（`scripts/p7_arc_verify.py` → `evidence/p7_arc_verification.json`）：
+
+- 上游存在：`aiming-lab/AutoResearchClaw`，MIT，Python，`pyproject.toml` version `0.5.0`，`requires-python>=3.11`；
+- `researchclaw/pipeline/stages.py` 内定义 **23 个阶段**，阶段名与设计文档逐项一致；
+- 提供 CLI 入口 `researchclaw = "researchclaw.cli:main"`；
+- 本产品代码（`runtime/`、`apps/`、`packages/`）对 ARC 的引用数为 **0**。
+
+因此正确的表述是：**ARC 未被接入，且这是范围缺口，不是外部依赖阻塞。** P4 实际交付的是自研
+六阶段 LangGraph 流水线（`runtime/research/workflow.py`），与 ARC 的 23 阶段引擎不是同一实现；
+两者在对外材料中必须分开表述。完整对比与后续接入步骤见 `docs/execution/P7-F-product-integrity.md`。

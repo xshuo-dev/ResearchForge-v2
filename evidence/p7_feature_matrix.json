@@ -1,0 +1,813 @@
+{
+  "ok": true,
+  "generatedAt": "2026-11-11T12:47:54+00:00",
+  "counts": {
+    "implemented": 20,
+    "absent": 1,
+    "partial": 6
+  },
+  "rows": [
+    {
+      "id": "F-01",
+      "area": "\u684c\u9762\u5de5\u4f5c\u53f0",
+      "capability": "Tauri \u684c\u9762\u58f3 + \u672c\u5730 sidecar\uff0c\u5b9e\u65f6\u4e8b\u4ef6\u6d41\u4e0e\u5386\u53f2\u56de\u653e",
+      "status": "implemented",
+      "checksPassed": 3,
+      "checksTotal": 3,
+      "checks": [
+        {
+          "kind": "file",
+          "target": "apps/desktop/src-tauri/src/lib.rs",
+          "ok": true,
+          "detail": "45066 B"
+        },
+        {
+          "kind": "file",
+          "target": "runtime/sidecar/server.py",
+          "ok": true,
+          "detail": "60209 B"
+        },
+        {
+          "kind": "evidence",
+          "target": "evidence/p1_live_gate.json#sqlite",
+          "ok": true,
+          "detail": "value={'tasks': [['task_864ab238acde', 'completed'], ['task_6542256a1439', 'completed'], ['task_81dd2f3676ff', 'failed'], ['task_147f19b39c9e', 'failed'], ['task_abbf711a833e', 'completed'], ['task_08655017c02e', 'completed'], ['task_5a3f654d2bae', 'failed'], ['task_793ce30ef143', 'failed'], ['task_91c0378ec94a', 'failed'], ['task_91cf34572c40', 'completed'], ['task_71d2a6bc73f1', 'completed'], ['task_2e2f4eada88d', 'failed'], ['task_e363ad60bbb1', 'failed'], ['task_bc981ab37d11', 'completed'], ['task_47b90e49512e', 'completed'], ['task_e4c8573d3228', 'cancelled'], ['task_a64ac11e5e2d', 'completed'], ['task_82e05fd8db8d', 'completed'], ['task_51409e5fc39f', 'cancelled'], ['task_065687bb1575', 'completed'], ['task_c8d878ead671', 'completed'], ['task_8c3362ac440d', 'failed'], ['task_deb33b6486fd', 'completed'], ['task_1569577728f1', 'completed'], ['task_f1329425ba38', 'cancelled'], ['task_ff10568c4df9', 'completed'], ['task_cc2c3e08b5fc', 'completed'], ['task_fe32045b2285', 'cancelled'], ['task_e6e5cb4c4f31', 'completed'], ['task_63fc64889125', 'completed'], ['task_e88b0ee93911', 'cancelled'], ['task_81aa1153d8e1', 'completed'], ['task_c20d01460e5e', 'completed'], ['task_fc9e24d50a1d', 'cancelled'], ['task_0941476882bd', 'cancelled'], ['task_6a55ceb04641', 'cancelled'], ['task_d8da0f46a79b', 'completed'], ['task_ce9546f8c879', 'completed'], ['task_7e680357a889', 'cancelled']], 'runs': [['run_b309dc907695', 'completed'], ['run_b954b9f28237', 'completed'], ['run_e75bafab45c8', 'failed'], ['run_dab7e24ef53a', 'failed'], ['run_07c48255d4ac', 'completed'], ['run_44b620bf6d7f', 'completed'], ['run_ec05257fc282', 'failed'], ['run_0cc39d38aefa', 'failed'], ['run_03fc1feeb41e', 'failed'], ['run_9c67f05e9465', 'completed'], ['run_5c055234907c', 'completed'], ['run_6ba52f119ea8', 'failed'], ['run_882b634f1aff', 'failed'], ['run_b9256a676d42', 'completed'], ['run_438bd53834dd', 'completed'], ['run_e8a1a98ed62e', 'cancelled'], ['run_32ebd72f6826', 'completed'], ['run_2afa82a93ad1', 'completed'], ['run_6732eddea01a', 'cancelled'], ['run_036d2f817902', 'completed'], ['run_c76f06068cef', 'completed'], ['run_c0ffdb2bb32e', 'failed'], ['run_bb0d6961c4ac', 'completed'], ['run_31c5f7830db7', 'completed'], ['run_959c02fa8a81', 'cancelled'], ['run_68987dc84ccb', 'completed'], ['run_e878a37c152a', 'completed'], ['run_c38a57dfc010', 'cancelled'], ['run_8d8fd676137e', 'completed'], ['run_2f76d743cf58', 'completed'], ['run_8642957acbbb', 'cancelled'], ['run_f1144df27ec8', 'completed'], ['run_fd22eccb6d70', 'completed'], ['run_0410269b7da9', 'cancelled'], ['run_e45d94ef257b', 'cancelled'], ['run_e4bd955fb143', 'cancelled'], ['run_a87638adf3ab', 'completed'], ['run_21845969fa42', 'completed'], ['run_715119e1d96a', 'cancelled']], 'path': 'E:\\\\ResearchForge\\\\.tools\\\\p1-gate-state\\\\sidecar\\\\researchforge.db'}"
+        }
+      ],
+      "limits": [
+        "\u4e8b\u4ef6\u56de\u653e\u8bfb\u53d6 execution.log\uff0c\u4e0d\u662f\u91cd\u65b0\u6267\u884c Agent \u56de\u5408"
+      ]
+    },
+    {
+      "id": "F-02",
+      "area": "Agent \u6267\u884c",
+      "capability": "OpenHands SDK \u771f\u5b9e\u6a21\u578b\u56de\u5408\u3001\u5de5\u5177\u8c03\u7528\u4e0e\u4ea7\u7269\u843d\u76d8",
+      "status": "implemented",
+      "checksPassed": 3,
+      "checksTotal": 3,
+      "checks": [
+        {
+          "kind": "file",
+          "target": "runtime/harness/agent_runner.py",
+          "ok": true,
+          "detail": "21502 B"
+        },
+        {
+          "kind": "file",
+          "target": "runtime/adapters/openhands/adapter.py",
+          "ok": true,
+          "detail": "16212 B"
+        },
+        {
+          "kind": "evidence",
+          "target": "evidence/p1_agent_gate.json#ok",
+          "ok": true,
+          "detail": "value=True"
+        }
+      ],
+      "limits": [
+        "\u53ea\u5728 deepseek-flash \u8fd9\u4e00\u6761\u901a\u9053\u4e0a\u9a8c\u8bc1\u8fc7\uff08\u7528\u6237\u81ea\u5e26 API key\uff09",
+        "litellm \u6ca1\u6709\u8be5\u6a21\u578b\u4ef7\u683c\u6620\u5c04 \u2192 \u6210\u672c\u663e\u793a\u4e3a unknown \u800c\u4e0d\u662f 0"
+      ]
+    },
+    {
+      "id": "F-03",
+      "area": "Agent \u6267\u884c",
+      "capability": "\u547d\u4ee4\u5ba1\u6279\u95e8\uff08pending \u2192 approve/reject\uff09\u4e0e\u4e24\u9636\u6bb5\u53d6\u6d88\uff08survivors \u590d\u6838\uff09",
+      "status": "implemented",
+      "checksPassed": 3,
+      "checksTotal": 3,
+      "checks": [
+        {
+          "kind": "symbol",
+          "target": "runtime.harness.policy:split_command",
+          "ok": true,
+          "detail": "importable"
+        },
+        {
+          "kind": "evidence",
+          "target": "evidence/p1_deadline_probe.json#taskRowStateMatchesEvent",
+          "ok": true,
+          "detail": "value=True"
+        },
+        {
+          "kind": "tests",
+          "target": "tests/test_fault_injection.py",
+          "ok": true,
+          "detail": "1 file(s)"
+        }
+      ],
+      "limits": [
+        "\u53d6\u6d88\u662f\u8fdb\u7a0b\u7ea7\u51fb\u6740 + \u590d\u6838\uff0c\u4e0d\u662f\u5185\u6838\u7ea7\u4f5c\u4e1a\u5bf9\u8c61\u6c99\u7bb1"
+      ]
+    },
+    {
+      "id": "F-04",
+      "area": "\u6587\u4ef6\u4e0e\u9884\u89c8",
+      "capability": "\u9879\u76ee\u6587\u4ef6\u6d4f\u89c8\u3001Monaco \u7f16\u8f91\u3001\u5199\u5165\u5ba1\u6279\u3001CSV/\u56fe\u7247/PDF \u9884\u89c8",
+      "status": "implemented",
+      "checksPassed": 2,
+      "checksTotal": 2,
+      "checks": [
+        {
+          "kind": "file",
+          "target": "packages/workbench-ui/src/components/PreviewOverlay.tsx",
+          "ok": true,
+          "detail": "7027 B"
+        },
+        {
+          "kind": "evidence",
+          "target": "evidence/p1_files_gate.json#ok",
+          "ok": true,
+          "detail": "value=True"
+        }
+      ],
+      "limits": [
+        "PDF \u9884\u89c8\u4f9d\u8d56 pdfjs\uff0c\u6587\u672c\u5c42\u53ef\u590d\u5236\u4f46\u4e0d\u505a OCR"
+      ]
+    },
+    {
+      "id": "F-05",
+      "area": "\u6269\u5c55\u7cfb\u7edf",
+      "capability": "Skills \u89e3\u6790/\u5b89\u88c5/\u7d22\u5f15\uff0c\u5b89\u88c5\u2260\u6388\u6743\u2260\u542f\u7528",
+      "status": "implemented",
+      "checksPassed": 3,
+      "checksTotal": 3,
+      "checks": [
+        {
+          "kind": "symbol",
+          "target": "runtime.extensions.model:Extension",
+          "ok": true,
+          "detail": "importable"
+        },
+        {
+          "kind": "symbol",
+          "target": "runtime.extensions.skills:parse_front_matter",
+          "ok": true,
+          "detail": "importable"
+        },
+        {
+          "kind": "evidence",
+          "target": "evidence/p2_gate.json#ok",
+          "ok": true,
+          "detail": "value=True"
+        }
+      ],
+      "limits": [
+        "\u6280\u80fd\u811a\u672c\u9ed8\u8ba4\u88ab\u6c99\u7bb1\u7b56\u7565\u62d2\u7edd\u6267\u884c\uff08`.contained` \u4e3a false \u65f6\uff09"
+      ]
+    },
+    {
+      "id": "F-06",
+      "area": "\u6269\u5c55\u7cfb\u7edf",
+      "capability": "MCP stdio + Streamable HTTP\uff08\u534f\u8bae\u534f\u5546\u3001\u5de5\u5177\u7ea7\u6388\u6743\u3001SSRF \u9632\u62a4\uff09",
+      "status": "implemented",
+      "checksPassed": 3,
+      "checksTotal": 3,
+      "checks": [
+        {
+          "kind": "file",
+          "target": "runtime/mcp/protocol.py",
+          "ok": true,
+          "detail": "12113 B"
+        },
+        {
+          "kind": "file",
+          "target": "runtime/mcp/http_transport.py",
+          "ok": true,
+          "detail": "9372 B"
+        },
+        {
+          "kind": "tests",
+          "target": "tests/security/test_injection_redteam.py",
+          "ok": true,
+          "detail": "1 file(s)"
+        }
+      ],
+      "limits": [
+        "HTTP \u4f20\u8f93\u9ed8\u8ba4\u53ea\u5141\u8bb8 https\uff0cloopback http \u9700\u663e\u5f0f opt-in"
+      ]
+    },
+    {
+      "id": "F-07",
+      "area": "\u6269\u5c55\u7cfb\u7edf",
+      "capability": "\u63d2\u4ef6\u9ed8\u8ba4\u5173\u95ed + \u53ef\u6267\u884c\u4e8c\u8fdb\u5236\u767d\u540d\u5355/\u6458\u8981\u6821\u9a8c",
+      "status": "implemented",
+      "checksPassed": 2,
+      "checksTotal": 2,
+      "checks": [
+        {
+          "kind": "file",
+          "target": "runtime/extensions/installer.py",
+          "ok": true,
+          "detail": "11402 B"
+        },
+        {
+          "kind": "evidence",
+          "target": "evidence/p2_gate.json#skill_script.refusedBeforeApproval",
+          "ok": true,
+          "detail": "value='the script has not been approved'"
+        }
+      ],
+      "limits": [
+        "\u6ca1\u6709 Windows \u7ea7\u9694\u79bb\uff08AppContainer/Job Object\uff09\uff0c\u53ea\u505a\u7b56\u7565\u62d2\u7edd"
+      ]
+    },
+    {
+      "id": "F-08",
+      "area": "\u8bba\u6587\u5de5\u4f5c\u5ba4",
+      "capability": "\u7ae0\u8282\u7f16\u8f91\u3001\u6587\u732e\u68c0\u7d22\uff08Crossref\uff09\u3001\u8bc1\u636e\u767b\u8bb0\u3001\u4ea4\u53c9\u5f15\u7528\u4e0e Word \u5bfc\u51fa",
+      "status": "implemented",
+      "checksPassed": 3,
+      "checksTotal": 3,
+      "checks": [
+        {
+          "kind": "symbol",
+          "target": "runtime.thesis.service:ThesisService",
+          "ok": true,
+          "detail": "importable"
+        },
+        {
+          "kind": "evidence",
+          "target": "evidence/p3_gate.json#ok",
+          "ok": true,
+          "detail": "value=True"
+        },
+        {
+          "kind": "tests",
+          "target": "tests/test_academic_regression.py",
+          "ok": true,
+          "detail": "1 file(s)"
+        }
+      ],
+      "limits": [
+        "Word \u4fdd\u771f\u4e3a\u7ed3\u6784\u6027\uff08\u6837\u5f0f/\u7f16\u53f7/\u76ee\u5f55\u57df\uff09\uff0c\u4e0d\u662f\u50cf\u7d20\u7ea7\u6392\u7248\u4e00\u81f4",
+        "\u5f15\u7528\u6838\u9a8c\u4f9d\u8d56\u7b2c\u4e09\u65b9\u5143\u6570\u636e\uff08Crossref\uff09\uff0c\u4e0d\u5224\u65ad\u8bba\u6587\u771f\u4f2a"
+      ]
+    },
+    {
+      "id": "F-09",
+      "area": "\u6df1\u5ea6\u79d1\u7814",
+      "capability": "LangGraph \u516d\u9636\u6bb5\u79d1\u7814\u6d41\u6c34\u7ebf\uff08plan\u2192retrieve\u2192experiment\u2192verify\u2192review\u2192write\uff09",
+      "status": "implemented",
+      "checksPassed": 3,
+      "checksTotal": 3,
+      "checks": [
+        {
+          "kind": "symbol",
+          "target": "runtime.research.workflow:UNDERGRADUATE_STAGES",
+          "ok": true,
+          "detail": "importable"
+        },
+        {
+          "kind": "evidence",
+          "target": "evidence/p4_gate.json#ok",
+          "ok": true,
+          "detail": "value=True"
+        },
+        {
+          "kind": "tests",
+          "target": "tests/integration/test_research_e2e.py",
+          "ok": true,
+          "detail": "1 file(s)"
+        }
+      ],
+      "limits": [
+        "\u516d\u9636\u6bb5\u662f\u672c\u79d1/\u7855\u58eb\u9ed8\u8ba4\u56fe\uff1b\u9636\u6bb5\u5185\u5de5\u5177\u5faa\u73af\u7531 OpenHands \u5355\u8f6e\u9a71\u52a8",
+        "retrieve \u9636\u6bb5\u5728\u95e8\u7981\u91cc\u5173\u95ed\u4e86\u5916\u90e8\u6587\u732e\u6e90\uff08RF_RESEARCH_LITERATURE=off\uff09"
+      ]
+    },
+    {
+      "id": "F-10",
+      "area": "\u6df1\u5ea6\u79d1\u7814",
+      "capability": "AutoResearchClaw 23 \u9636\u6bb5\u7814\u7a76\u5f15\u64ce\u96c6\u6210",
+      "status": "absent",
+      "checksPassed": 3,
+      "checksTotal": 3,
+      "checks": [
+        {
+          "kind": "absent",
+          "target": "/autoresearchclaw|researchclaw/ under runtime, apps, packages",
+          "ok": true,
+          "detail": "no matches"
+        },
+        {
+          "kind": "evidence",
+          "target": "evidence/p7_arc_verification.json#detail.integrated",
+          "ok": true,
+          "detail": "value=False"
+        },
+        {
+          "kind": "evidence",
+          "target": "evidence/p7_arc_verification.json#checks.the_upstream_defines_23_stages_in_code",
+          "ok": true,
+          "detail": "value=True"
+        }
+      ],
+      "limits": [
+        "\u4e0a\u6e38\u786e\u5b9e\u5b58\u5728\uff08aiming-lab/AutoResearchClaw\uff0cMIT\uff0c\u4ee3\u7801\u5185 23 \u9636\u6bb5\uff09\uff0cP4-04 \u7684\u5ba1\u8ba1\u67e5\u9519\u4e86\u76ee\u6807 \u2192 **\u672a\u63a5\u5165**\u662f\u8303\u56f4\u7f3a\u53e3\uff0c\u4e0d\u662f\u5916\u90e8\u963b\u585e",
+        "\u63a5\u5165\u9700\u8981\uff1a\u62c9\u53d6\u6e90\u7801\u3001\u914d\u7f6e ACP/LLM \u540e\u7aef\u3001\u628a 5/9/20 \u5ba1\u6838\u95f8\u6620\u5c04\u5230\u672c\u4ea7\u54c1\u5ba1\u6279\u6a21\u578b\u3001\u505a\u771f\u5b9e\u8fd0\u884c\u4e0e\u6210\u672c\u6838\u7b97\uff1b\u672c\u6b21\u672a\u5c1d\u8bd5"
+      ]
+    },
+    {
+      "id": "F-11",
+      "area": "\u6df1\u5ea6\u79d1\u7814",
+      "capability": "ExperimentManifest\uff08\u79cd\u5b50/\u4f9d\u8d56\u9501/\u54c8\u5e0c\uff09+ MetricVerifier \u62a5\u544a\u6570\u5b57\u6838\u9a8c",
+      "status": "implemented",
+      "checksPassed": 3,
+      "checksTotal": 3,
+      "checks": [
+        {
+          "kind": "symbol",
+          "target": "runtime.research.manifest:build_manifest",
+          "ok": true,
+          "detail": "importable"
+        },
+        {
+          "kind": "symbol",
+          "target": "runtime.research.verifier:verify_report",
+          "ok": true,
+          "detail": "importable"
+        },
+        {
+          "kind": "evidence",
+          "target": "evidence/p4_gate.json#summary.metrics.n_control",
+          "ok": true,
+          "detail": "value=60.0"
+        }
+      ],
+      "limits": [
+        "\u6570\u5b57\u6838\u9a8c\u662f token \u76f8\u7b49\u5339\u914d + \u5bb9\u5dee\uff0c\u4e0d\u505a\u5355\u4f4d\u6362\u7b97\u8bed\u4e49\u63a8\u7406"
+      ]
+    },
+    {
+      "id": "F-12",
+      "area": "\u6df1\u5ea6\u79d1\u7814",
+      "capability": "GPU \u68c0\u6d4b\u4e0e\u964d\u7ea7\u5230 CPU",
+      "status": "partial",
+      "checksPassed": 1,
+      "checksTotal": 1,
+      "checks": [
+        {
+          "kind": "symbol",
+          "target": "runtime.research.gpu:probe_gpu",
+          "ok": true,
+          "detail": "importable"
+        }
+      ],
+      "limits": [
+        "\u672c\u673a\u672a\u5b89\u88c5 torch \u2192 \u53ea\u80fd\u8bc1\u660e\u68c0\u6d4b\u4e0e\u964d\u7ea7\u8def\u5f84\uff0c\u672a\u8bc1\u660e\u771f\u5b9e CUDA \u8bad\u7ec3"
+      ]
+    },
+    {
+      "id": "F-13",
+      "area": "\u4e91\u63a7\u5236\u9762",
+      "capability": "FastAPI + PostgreSQL \u63a7\u5236\u9762\uff1a\u8d26\u53f7/\u79df\u6237/\u8bbe\u5907/\u540c\u6b65/\u6a21\u578b\u7f51\u5173",
+      "status": "implemented",
+      "checksPassed": 3,
+      "checksTotal": 3,
+      "checks": [
+        {
+          "kind": "symbol",
+          "target": "runtime.cloud.app:create_app",
+          "ok": true,
+          "detail": "importable"
+        },
+        {
+          "kind": "evidence",
+          "target": "evidence/p5_load.json#ok",
+          "ok": true,
+          "detail": "value=True"
+        },
+        {
+          "kind": "tests",
+          "target": "tests/cloud/test_live_e2e.py",
+          "ok": true,
+          "detail": "1 file(s)"
+        }
+      ],
+      "limits": [
+        "\u53ea\u5728\u672c\u673a/\u9694\u79bb\u73af\u5883\u9a8c\u8bc1\uff0c\u672a\u5728\u771f\u5b9e\u4e91\u4e3b\u673a\u90e8\u7f72",
+        "2C2G \u538b\u6d4b\u4e3a\u672c\u5730\u6d4b\u91cf\uff0c\u975e\u4e91\u5b9e\u6d4b"
+      ]
+    },
+    {
+      "id": "F-14",
+      "area": "\u4e91\u63a7\u5236\u9762",
+      "capability": "\u8bbe\u5907\u914d\u5bf9\u3001\u64a4\u9500\u4e0e\u684c\u9762\u51fa\u7ad9 WSS\uff08\u4e0d\u5f00\u672c\u5730\u5165\u7ad9\u7aef\u53e3\uff09",
+      "status": "partial",
+      "checksPassed": 3,
+      "checksTotal": 3,
+      "checks": [
+        {
+          "kind": "symbol",
+          "target": "runtime.cloud.ws:register",
+          "ok": true,
+          "detail": "importable"
+        },
+        {
+          "kind": "symbol",
+          "target": "runtime.cloud.deskconn:DeviceConnector",
+          "ok": true,
+          "detail": "importable"
+        },
+        {
+          "kind": "evidence",
+          "target": "evidence/p7_pilot.json#ok",
+          "ok": true,
+          "detail": "value=True"
+        }
+      ],
+      "limits": [
+        "\u8bd5\u70b9\u4e2d\u7684\u4e24\u53f0\u8bbe\u5907\u5728\u540c\u4e00\u53f0\u673a\u5668\u4e0a\u4ee5\u903b\u8f91\u8bbe\u5907\u6a21\u62df\uff0c\u672a\u505a\u771f\u5b9e\u8de8\u673a"
+      ]
+    },
+    {
+      "id": "F-15",
+      "area": "\u4e91\u63a7\u5236\u9762",
+      "capability": "\u4e8b\u4ef6 seq \u91cd\u653e/ack\u3001\u51ed\u636e\u8131\u654f\u3001\u52a0\u5bc6\u5bf9\u8c61\u5b58\u50a8\u4e0e\u9009\u62e9\u6027\u6587\u4ef6\u540c\u6b65",
+      "status": "implemented",
+      "checksPassed": 2,
+      "checksTotal": 2,
+      "checks": [
+        {
+          "kind": "symbol",
+          "target": "runtime.cloud.sync:SyncService",
+          "ok": true,
+          "detail": "importable"
+        },
+        {
+          "kind": "tests",
+          "target": "tests/cloud/test_sync.py",
+          "ok": true,
+          "detail": "1 file(s)"
+        }
+      ],
+      "limits": [
+        "\u6587\u4ef6\u9ed8\u8ba4\u4e0d\u4e0a\u4f20\uff0c\u5fc5\u987b\u663e\u5f0f\u9009\u4e2d\uff1b\u52a0\u5bc6\u7528\u4e3b\u5bc6\u94a5 AES-GCM\uff0c\u672a\u505a KMS \u6258\u7ba1"
+      ]
+    },
+    {
+      "id": "F-16",
+      "area": "\u5546\u4e1a\u80fd\u529b",
+      "capability": "\u8ba1\u5212/\u8ba2\u9605/\u4fe1\u7528\u989d\u8d26\u672c/\u8ba1\u4ef7/\u7528\u91cf\u9884\u7559\u4e0e\u7ed3\u7b97",
+      "status": "implemented",
+      "checksPassed": 3,
+      "checksTotal": 3,
+      "checks": [
+        {
+          "kind": "symbol",
+          "target": "runtime.billing.service:BillingService",
+          "ok": true,
+          "detail": "importable"
+        },
+        {
+          "kind": "evidence",
+          "target": "evidence/p6_gate.json#ok",
+          "ok": true,
+          "detail": "value=True"
+        },
+        {
+          "kind": "tests",
+          "target": "tests/cloud/test_billing_core.py",
+          "ok": true,
+          "detail": "1 file(s)"
+        }
+      ],
+      "limits": [
+        "\u672a\u77e5\u6a21\u578b\u4ef7\u683c\u65f6\u6210\u672c\u4e3a null\uff0c\u4e0d\u663e\u793a 0",
+        "\u989d\u5ea6\u5355\u4f4d\u662f\u5185\u90e8 credit\uff0c\u4e0d\u662f\u8d27\u5e01"
+      ]
+    },
+    {
+      "id": "F-17",
+      "area": "\u5546\u4e1a\u80fd\u529b",
+      "capability": "\u6c99\u7bb1\u652f\u4ed8\uff08\u8ba2\u5355/webhook \u5e42\u7b49/\u9000\u6b3e\uff09\u4e0e\u771f\u5b9e\u652f\u4ed8\u62d2\u7edd",
+      "status": "implemented",
+      "checksPassed": 3,
+      "checksTotal": 3,
+      "checks": [
+        {
+          "kind": "symbol",
+          "target": "runtime.billing.payments:resolve_provider",
+          "ok": true,
+          "detail": "importable"
+        },
+        {
+          "kind": "evidence",
+          "target": "evidence/p6_gate.json#checks.livePaymentsRefused.ok",
+          "ok": true,
+          "detail": "value=True"
+        },
+        {
+          "kind": "tests",
+          "target": "tests/test_compliance_docs.py",
+          "ok": true,
+          "detail": "1 file(s)"
+        }
+      ],
+      "limits": [
+        "**\u771f\u5b9e\u652f\u4ed8\u88ab\u4ee3\u7801\u5f3a\u5236\u7981\u7528**\uff1b\u672a\u63a5\u4efb\u4f55\u771f\u5b9e\u652f\u4ed8\u6e20\u9053"
+      ]
+    },
+    {
+      "id": "F-18",
+      "area": "\u5e02\u573a",
+      "capability": "\u53d1\u5e03\u8005\u6ce8\u518c\u3001\u5ba1\u6838\u6d41\u6c34\u7ebf\u3001\u76ee\u5f55/\u66f4\u65b0/\u56de\u6eda\u3001\u4e3e\u62a5\u4e0e\u914d\u989d",
+      "status": "implemented",
+      "checksPassed": 3,
+      "checksTotal": 3,
+      "checks": [
+        {
+          "kind": "symbol",
+          "target": "runtime.market.reviews:ReviewPipeline",
+          "ok": true,
+          "detail": "importable"
+        },
+        {
+          "kind": "evidence",
+          "target": "evidence/p6_gate.json#ok",
+          "ok": true,
+          "detail": "value=True"
+        },
+        {
+          "kind": "tests",
+          "target": "tests/cloud/test_market.py",
+          "ok": true,
+          "detail": "1 file(s)"
+        }
+      ],
+      "limits": [
+        "\u5ba1\u6838\u662f\u89c4\u5219 + \u4eba\u5de5\u51b3\u5b9a\uff0c\u4e0d\u662f\u81ea\u52a8\u5316\u5b89\u5168\u8ba4\u8bc1",
+        "\u5e02\u573a\u65e0\u771f\u5b9e\u7b2c\u4e09\u65b9\u4e0a\u67b6"
+      ]
+    },
+    {
+      "id": "F-19",
+      "area": "\u9690\u79c1",
+      "capability": "\u6570\u636e\u5bfc\u51fa\u3001\u5220\u9664\uff08\u8f6c\u79fb/\u5220\u9664 workspace\uff09\u4e0e\u4fdd\u7559\u7b56\u7565",
+      "status": "implemented",
+      "checksPassed": 2,
+      "checksTotal": 2,
+      "checks": [
+        {
+          "kind": "symbol",
+          "target": "runtime.cloud.privacy:PrivacyPortal",
+          "ok": true,
+          "detail": "importable"
+        },
+        {
+          "kind": "tests",
+          "target": "tests/cloud/test_data_lifecycle.py",
+          "ok": true,
+          "detail": "1 file(s)"
+        }
+      ],
+      "limits": [
+        "\u5907\u4efd\u9ed8\u8ba4\u672a\u52a0\u5bc6\uff08runbook \u5df2\u6807\u98ce\u9669\uff09"
+      ]
+    },
+    {
+      "id": "F-20",
+      "area": "\u8fd0\u8425",
+      "capability": "\u8fd0\u8425\u540e\u53f0\uff08\u5ba1\u6838/\u53d1\u5e03\u8005/\u4e3e\u62a5/\u7528\u91cf/\u5bc6\u94a5\u8f6e\u6362 API\uff09",
+      "status": "partial",
+      "checksPassed": 2,
+      "checksTotal": 2,
+      "checks": [
+        {
+          "kind": "symbol",
+          "target": "runtime.cloud.admin:AdminConsole",
+          "ok": true,
+          "detail": "importable"
+        },
+        {
+          "kind": "file",
+          "target": "docs/execution/P6_REPORT.md",
+          "ok": true,
+          "detail": "12106 B"
+        }
+      ],
+      "limits": [
+        "\u53ea\u6709 API \u4e0e CLI \u89c6\u89d2\uff0c\u6ca1\u6709\u72ec\u7acb\u8fd0\u8425\u524d\u7aef\u9875\u9762"
+      ]
+    },
+    {
+      "id": "F-21",
+      "area": "Web \u63a7\u5236\u53f0",
+      "capability": "\u6d4f\u89c8\u5668\u4fa7\u8d26\u53f7/\u8bbe\u5907\u6279\u51c6/\u9884\u7b97/\u8ba2\u9605\u754c\u9762",
+      "status": "implemented",
+      "checksPassed": 2,
+      "checksTotal": 2,
+      "checks": [
+        {
+          "kind": "file",
+          "target": "packages/workbench-ui/src/cloud/CloudConsole.tsx",
+          "ok": true,
+          "detail": "16634 B"
+        },
+        {
+          "kind": "tests",
+          "target": "tests/cloud/test_web_console.py",
+          "ok": true,
+          "detail": "1 file(s)"
+        }
+      ],
+      "limits": [
+        "\u65e0 SSR/\u591a\u8bed\u8a00\uff1b\u53ea\u505a\u5fc5\u8981\u529f\u80fd\uff0c\u4e0d\u662f\u5b8c\u6574 SaaS \u524d\u53f0"
+      ]
+    },
+    {
+      "id": "F-22",
+      "area": "\u53d1\u5e03\u5de5\u7a0b",
+      "capability": "\u6309\u7528\u6237\u5b89\u88c5\uff08\u65e0\u9700\u7ba1\u7406\u5458\uff09\u3001\u5347\u7ea7\u6e05\u7406\u3001\u5378\u8f7d\u4e0e purge",
+      "status": "partial",
+      "checksPassed": 2,
+      "checksTotal": 2,
+      "checks": [
+        {
+          "kind": "file",
+          "target": "apps/desktop/scripts/p7_installer.py",
+          "ok": true,
+          "detail": "23672 B"
+        },
+        {
+          "kind": "evidence",
+          "target": "evidence/p7_installer_compat.json#ok",
+          "ok": true,
+          "detail": "value=True"
+        }
+      ],
+      "limits": [
+        "\u5b89\u88c5\u5305\u672a\u505a Authenticode \u7b7e\u540d\uff08\u65e0\u8bc1\u4e66\uff09",
+        "\u771f\u5b9e\u8de8\u673a\u5b89\u88c5\u672a\u9a8c\u8bc1"
+      ]
+    },
+    {
+      "id": "F-23",
+      "area": "\u53d1\u5e03\u5de5\u7a0b",
+      "capability": "\u66f4\u65b0\u6e05\u5355\u7b7e\u540d\u3001\u7be1\u6539\u62d2\u7edd\u4e0e\u591a\u516c\u94a5\u8f6e\u6362",
+      "status": "implemented",
+      "checksPassed": 3,
+      "checksTotal": 3,
+      "checks": [
+        {
+          "kind": "symbol",
+          "target": "runtime.updater:verify_update",
+          "ok": true,
+          "detail": "importable"
+        },
+        {
+          "kind": "evidence",
+          "target": "evidence/p7_update_signing.json#ok",
+          "ok": true,
+          "detail": "value=True"
+        },
+        {
+          "kind": "tests",
+          "target": "tests/test_update_signing.py",
+          "ok": true,
+          "detail": "1 file(s)"
+        }
+      ],
+      "limits": [
+        "\u771f\u5b9e\u79c1\u94a5\u5c1a\u672a\u751f\u6210\u4e0e\u6258\u7ba1\uff1b\u65e0\u5728\u7ebf\u540a\u9500\uff08CRL/OCSP\uff09"
+      ]
+    },
+    {
+      "id": "F-24",
+      "area": "\u53d1\u5e03\u5de5\u7a0b",
+      "capability": "\u7b2c\u4e09\u65b9\u8bb8\u53ef\u8bc1\u5168\u6587\u3001SBOM \u4e0e OSV \u6f0f\u6d1e\u5ba1\u8ba1",
+      "status": "implemented",
+      "checksPassed": 3,
+      "checksTotal": 3,
+      "checks": [
+        {
+          "kind": "evidence",
+          "target": "evidence/p7_sbom.json#redistribution.missingLicenceText",
+          "ok": true,
+          "detail": "value=[]"
+        },
+        {
+          "kind": "evidence",
+          "target": "evidence/p7_licences.json#ok",
+          "ok": true,
+          "detail": "value=True"
+        },
+        {
+          "kind": "evidence",
+          "target": "evidence/p7_osv_audit.json#counts",
+          "ok": true,
+          "detail": "value={'advisories': 6, 'distinctAdvisories': 6, 'pypi': 2, 'cargo': 3, 'npm': 1, 'packagesWithAdvisories': ['diff', 'glib', 'proc-macro-error', 'pytest']}"
+        }
+      ],
+      "limits": [
+        "\u4ecd\u6709 6 \u6761\u672a\u4fee\u6f0f\u6d1e\uff08dev/\u4f20\u9012/\u6784\u5efa\u671f\uff09\uff0c\u5df2\u8bb0\u5f55\u4e3a\u6b8b\u98ce\u9669"
+      ]
+    },
+    {
+      "id": "F-25",
+      "area": "\u90e8\u7f72",
+      "capability": "2 vCPU / 2 GB \u6700\u5c0f\u90e8\u7f72\u5957\u4ef6\uff08\u5185\u5b58\u4e0a\u9650\u3001\u5065\u5eb7\u68c0\u67e5\u3001\u5907\u4efd\u3001\u56de\u6eda\uff09",
+      "status": "partial",
+      "checksPassed": 3,
+      "checksTotal": 3,
+      "checks": [
+        {
+          "kind": "file",
+          "target": "deploy/systemd/researchforge-api.service",
+          "ok": true,
+          "detail": "1479 B"
+        },
+        {
+          "kind": "evidence",
+          "target": "evidence/p7_deploy.json#ok",
+          "ok": true,
+          "detail": "value=True"
+        },
+        {
+          "kind": "tests",
+          "target": "tests/test_deploy_kit.py",
+          "ok": true,
+          "detail": "1 file(s)"
+        }
+      ],
+      "limits": [
+        "\u5168\u90e8\u5728\u672c\u673a\u9694\u79bb\u73af\u5883\u9a8c\u8bc1\uff0c\u672a\u90e8\u7f72\u5230\u771f\u5b9e\u4e91\u4e3b\u673a"
+      ]
+    },
+    {
+      "id": "F-26",
+      "area": "\u53ef\u9760\u6027",
+      "capability": "\u5d29\u6e83\u6570\u636e\u5b8c\u6574\u6027\u3001\u635f\u574f\u5e93\u62d2\u7edd\u542f\u52a8\u3001\u65ad\u7f51\u964d\u7ea7\u3001\u53ef\u590d\u73b0\u6784\u5efa",
+      "status": "implemented",
+      "checksPassed": 3,
+      "checksTotal": 3,
+      "checks": [
+        {
+          "kind": "evidence",
+          "target": "evidence/p7_reproducible_build.json#ok",
+          "ok": true,
+          "detail": "value=True"
+        },
+        {
+          "kind": "evidence",
+          "target": "evidence/p7_restore_drill.json#ok",
+          "ok": true,
+          "detail": "value=True"
+        },
+        {
+          "kind": "tests",
+          "target": "tests/test_fault_injection.py",
+          "ok": true,
+          "detail": "1 file(s)"
+        }
+      ],
+      "limits": [
+        "\u65e0\u771f\u5b9e\u65ad\u7535\u6d4b\u8bd5\uff1b\u53ea\u6709\u8fdb\u7a0b\u7ea7 kill"
+      ]
+    },
+    {
+      "id": "F-27",
+      "area": "\u53ef\u7528\u6027",
+      "capability": "1280\u00d7720 \u4e0e 4K \u5e03\u5c40\u3001Escape \u5173\u95ed\u3001\u7126\u70b9\u53ef\u89c1\u4e0e\u53ef\u8bbf\u95ee\u540d\u79f0",
+      "status": "partial",
+      "checksPassed": 1,
+      "checksTotal": 1,
+      "checks": [
+        {
+          "kind": "evidence",
+          "target": "evidence/p7_ux.json#ok",
+          "ok": true,
+          "detail": "value=True"
+        }
+      ],
+      "limits": [
+        "\u672a\u505a\u5c4f\u5e55\u9605\u8bfb\u5668\u5b9e\u6d4b\uff1b\u53ea\u9a8c\u8bc1\u7ed3\u6784\u5c5e\u6027\u4e0e\u5e03\u5c40"
+      ]
+    }
+  ],
+  "engines": {
+    "langgraphPipeline": {
+      "stages": 6,
+      "stages_list": [
+        "plan",
+        "retrieve",
+        "experiment",
+        "verify",
+        "review",
+        "write"
+      ],
+      "status": "implemented",
+      "evidence": "runtime/research/workflow.py + evidence/p4_gate.json"
+    },
+    "autoresearchclaw": {
+      "stages": 23,
+      "status": "absent",
+      "integrated": false,
+      "evidence": "evidence/p7_arc_verification.json (upstream exists: aiming-lab/AutoResearchClaw, MIT, 23 stages in code)",
+      "note": "the upstream is real and was verified from primary sources; it is simply not integrated. The earlier P4-04 audit searched PyPI package names and a legacy repository instead of the repository named in the design documents, so its 'no verifiable upstream' verdict was wrong about existence. No product code under runtime/, apps/ or packages/ references ARC (regex probe)."
+    }
+  },
+  "caveat": "status reflects probes on this machine only; 'implemented' does not mean commercially mature, audited, or validated at scale"
+}

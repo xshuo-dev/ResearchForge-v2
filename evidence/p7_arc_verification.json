@@ -1,0 +1,97 @@
+{
+  "ok": true,
+  "generatedAt": "2026-11-11T12:47:39+00:00",
+  "checks": {
+    "the_named_upstream_repository_exists": true,
+    "the_upstream_is_mit_licensed": true,
+    "the_upstream_is_python": true,
+    "the_upstream_defines_23_stages_in_code": true,
+    "the_stage_names_match_the_design_document_engine": true,
+    "the_upstream_exposes_a_cli_entry_point": true,
+    "no_local_code_references_autoresearchclaw": true,
+    "the_local_pipeline_is_six_stages_and_not_arc": true
+  },
+  "detail": {
+    "repository": {
+      "fullName": "aiming-lab/AutoResearchClaw",
+      "description": "Fully autonomous & self-evolving research from idea to paper. Chat an Idea. Get a Paper. \ud83e\udd9e",
+      "licence": "MIT",
+      "language": "Python",
+      "defaultBranch": "main",
+      "stars": 14858,
+      "lastPush": "2026-08-19T03:35:13Z",
+      "createdAt": "2026-03-15T03:38:49Z",
+      "archived": false,
+      "url": "https://github.com/aiming-lab/AutoResearchClaw"
+    },
+    "upstreamStages": {
+      "count": 23,
+      "names": [
+        "TOPIC_INIT",
+        "PROBLEM_DECOMPOSE",
+        "SEARCH_STRATEGY",
+        "LITERATURE_COLLECT",
+        "LITERATURE_SCREEN",
+        "KNOWLEDGE_EXTRACT",
+        "SYNTHESIS",
+        "HYPOTHESIS_GEN",
+        "EXPERIMENT_DESIGN",
+        "CODE_GENERATION",
+        "RESOURCE_PLANNING",
+        "EXPERIMENT_RUN",
+        "ITERATIVE_REFINE",
+        "RESULT_ANALYSIS",
+        "RESEARCH_DECISION",
+        "PAPER_OUTLINE",
+        "PAPER_DRAFT",
+        "PEER_REVIEW",
+        "PAPER_REVISION",
+        "QUALITY_GATE",
+        "KNOWLEDGE_ARCHIVE",
+        "EXPORT_PUBLISH",
+        "CITATION_VERIFY"
+      ]
+    },
+    "upstreamStagesHeader": "\"\"\"23-stage ResearchClaw pipeline state machine.",
+    "upstreamPyproject": {
+      "version": "0.5.0",
+      "requiresPython": ">=3.11",
+      "consoleScript": true,
+      "dependencies": [
+        "pyyaml",
+        "rich",
+        "arxiv",
+        "numpy"
+      ]
+    },
+    "localReferences": [],
+    "p4Audit": {
+      "file": "evidence/p4_arc_audit.json",
+      "verdict": "No package named AutoResearchClaw (or auto-research-claw) exists on PyPI, and no research-related package under a similar name is installable (arc-cli is an unrelated CLI builder). The only closely named project, researchclaw 0.1.4, is a deprecation shim that requires cr-cli>=0.2.0, and cr-cli is not published on PyPI, so it cannot be installed. Conclusion: there is no verifiable upstream to bind to; ARC-specific integration stays BLOCKED and the runtime must refuse any stub in a production path.",
+      "installableUnderExpectedName": [],
+      "packagesQueried": [
+        "autoresearchclaw",
+        "auto-research-claw",
+        "arc-cli",
+        "researchclaw",
+        "cr-cli"
+      ]
+    },
+    "correction": "P4-04 searched PyPI for autoresearchclaw / auto-research-claw / cr-cli and a legacy repository, then concluded the upstream did not exist. The design documents name aiming-lab/AutoResearchClaw, which does exist (see repository above) and defines 23 stages in code. The integration was therefore never attempted; it was not blocked by an absent dependency.",
+    "localPipeline": {
+      "file": "runtime/research/workflow.py",
+      "stages": [
+        "plan",
+        "retrieve",
+        "experiment",
+        "verify",
+        "review",
+        "write"
+      ],
+      "stageCount": 6,
+      "engine": "langgraph"
+    },
+    "integrated": false,
+    "answer": "AutoResearchClaw is NOT integrated. The shipped research pipeline is a six-stage LangGraph graph."
+  }
+}
