@@ -1,0 +1,42 @@
+{
+  "ok": true,
+  "checks": {
+    "a_signed_manifest_is_accepted": true,
+    "an_edited_manifest_is_refused": true,
+    "a_signature_from_another_key_is_refused": true,
+    "a_package_that_does_not_match_the_digest_is_refused": true,
+    "a_downgrade_is_refused": true,
+    "an_unknown_future_manifest_is_refused": true,
+    "a_rotation_window_accepts_the_new_key": true,
+    "the_accepted_key_is_reported_as_a_fingerprint": true,
+    "an_old_key_only_build_still_accepts_old_signatures": true,
+    "a_retired_key_is_refused_after_the_window": true,
+    "an_empty_key_list_is_refused": true,
+    "the_cli_refuses_a_key_directory_inside_the_repository": true,
+    "the_cli_creates_a_git_ignored_ephemeral_key": true,
+    "the_cli_never_prints_the_private_key": true,
+    "a_second_generate_does_not_overwrite_the_key": true
+  },
+  "detail": {
+    "verdict": {
+      "ok": true,
+      "fromVersion": "0.1.0",
+      "toVersion": "0.2.0",
+      "channel": "stable",
+      "bytes": 19,
+      "digestSha256": "bcc0bb3ce599cde6de09587e2112421ce1bfd32bd87840f183c7b700be77e5b9",
+      "signingKeyFingerprint": "5ce6b07917559791",
+      "keyCount": 1
+    },
+    "ephemeralKey": {
+      "directory": ".work\\p7-signing-gate\\keys",
+      "fingerprint": "9679d61aaabd7a70e455b546ecdb0f2c4e785df73077ff6a299c7c3ee804500c",
+      "deletedAfterwards": true
+    },
+    "note": "throwaway keys only; the real signing key is generated offline by the owner and never enters this machine's repository, logs or evidence",
+    "blocked": [
+      "no Authenticode code-signing certificate was purchased, so the installer is still unsigned",
+      "a real key ceremony on the owner's offline media was not performed here"
+    ]
+  }
+}

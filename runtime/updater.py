@@ -8,9 +8,11 @@ a reason the UI can show, and nothing is written.
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import json
 from dataclasses import dataclass
+from collections.abc import Sequence
 from typing import Any, Mapping
 
 from .security.installer_signing import (
@@ -98,13 +100,28 @@ def verify_update(
     manifest: UpdateManifest,
     signature: str,
     *,
-    public_key: str,
+    public_key: str | None = None,
+    public_keys: Sequence[str] = (),
     current_version: str,
     payload: bytes | None = None,
 ) -> dict[str, Any]:
-    """Accept or refuse a signed manifest. Returns a verdict, never a side effect."""
+    """Accept or refuse a signed manifest. Returns a verdict, never a side effect.
 
-    if not signature_matches(public_key, canonical_manifest(manifest.describe()), signature):
+    ``public_keys`` exists so a key rotation does not brick installed copies: during a
+    rotation window a build ships the old and the new key, and either one may have signed
+    the release. A single ``public_key`` remains supported for the common case.
+    """
+
+    candidates = tuple(public_keys) or ((public_key,) if public_key else ())
+    if not candidates:
+        raise UpdateError("no signing key was supplied")
+    canonical = canonical_manifest(manifest.describe())
+    matched = None
+    for candidate in candidates:
+        if signature_matches(candidate, canonical, signature):
+            matched = candidate
+            break
+    if matched is None:
         raise UpdateError("the manifest signature does not verify against the shipped key")
     if manifest.manifest_version > MANIFEST_VERSION:
         raise UpdateError(
@@ -127,6 +144,8 @@ def verify_update(
         "channel": manifest.channel,
         "bytes": len(payload) if payload is not None else None,
         "digestSha256": manifest.digest_sha256,
+        "signingKeyFingerprint": hashlib.sha256(base64.b64decode(matched)).hexdigest()[:16],
+        "keyCount": len(candidates),
     }
 
 

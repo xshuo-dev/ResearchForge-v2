@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import pathlib
 
 import pytest
 
@@ -133,3 +134,67 @@ def test_version_comparison_orders_numerically():
 def test_a_public_key_derived_from_the_private_key_matches(keys):
     private, public = keys
     assert public_key_for(private) == public
+
+# --- key rotation (task E) -------------------------------------------------------------
+
+
+def test_a_rotation_window_accepts_a_signature_from_either_key(keys):
+    """During a rotation a build ships both keys; either one may have signed the release."""
+
+    old_private, old_public = keys
+    new_private, new_public = new_signing_key()
+    manifest = parse_manifest(manifest_payload())
+
+    old_signature = sign_manifest(manifest, old_private)
+    new_signature = sign_manifest(manifest, new_private)
+
+    first = verify_update(
+        manifest, old_signature, public_keys=(old_public, new_public), current_version="0.1.0", payload=PAYLOAD
+    )
+    second = verify_update(
+        manifest, new_signature, public_keys=(old_public, new_public), current_version="0.1.0", payload=PAYLOAD
+    )
+    assert first["ok"] and second["ok"]
+    assert first["keyCount"] == 2 and second["keyCount"] == 2
+    assert len(first["signingKeyFingerprint"]) == 16
+    assert first["signingKeyFingerprint"] != second["signingKeyFingerprint"]
+
+
+def test_a_retired_key_is_refused_once_it_leaves_the_build(keys):
+    old_private, old_public = keys
+    new_private, new_public = new_signing_key()
+    manifest = parse_manifest(manifest_payload())
+    old_signature = sign_manifest(manifest, old_private)
+
+    with pytest.raises(UpdateError):
+        verify_update(manifest, old_signature, public_keys=(new_public,), current_version="0.1.0", payload=PAYLOAD)
+
+    # and the new key still works, so the rotation did not brick anything
+    assert verify_update(
+        manifest, sign_manifest(manifest, new_private), public_keys=(new_public,), current_version="0.1.0", payload=PAYLOAD
+    )["ok"]
+
+
+def test_verifying_without_any_key_is_an_error():
+    with pytest.raises(UpdateError):
+        verify_update(parse_manifest(manifest_payload()), "sig", current_version="0.1.0", payload=PAYLOAD)
+
+
+def test_the_key_tool_refuses_to_write_inside_the_repository(scratch):
+    """A real signing key must never be created in the working tree."""
+
+    import subprocess
+    import sys
+
+    repo = pathlib.Path(__file__).resolve().parents[1]
+    result = subprocess.run(
+        [sys.executable, str(repo / "scripts" / "p7_signing_key.py"), "generate", "--out", str(repo / "docs" / "keys")],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        cwd=str(repo),
+    )
+    assert result.returncode != 0
+    assert "must not live inside the repository" in result.stdout + result.stderr
+    assert not (repo / "docs" / "keys").exists()
