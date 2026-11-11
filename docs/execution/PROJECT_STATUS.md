@@ -1,6 +1,6 @@
 # Project status — ResearchForge v6
 
-Updated: 2026-11-08 (after P7)
+Updated: 2026-11-11 (after the release-readiness remediation A-G)
 
 ## Where we are
 
@@ -128,3 +128,22 @@ entity, a privacy policy, and the custodian of the update signing key. See
 `docs/execution/P7-22-compliance-review.md`. Real payment gateways, cloud object storage,
 operator RBAC and orphan `usage_hold` reclamation stay out of scope until separately
 authorised.
+
+## Release-readiness remediation (2026-11-09 → 2026-11-11, tasks A-G)
+
+| Task | State | Deliverable | Commit |
+|---|---|---|---|
+| A missing licence texts | PASS — `missingLicenceText = 0`, 10/10 licence gate checks | `third_party/licences/**`, `docs/execution/P7-A-licences.md`, `evidence/p7_licences.json` | `34ababe` |
+| B installer compatibility | PASS with 2 BLOCKED (HKCU visibility, second machine) | `apps/desktop/scripts/p7_installer.py`, `evidence/p7_installer_compat.json` (26/26) | `e0d3524` |
+| C deployment kit | PASS (local / isolated only) | `deploy/**`, `docs/execution/P7-C-deployment.md`, `evidence/p7_deploy.json` (19/19) | `e037561` |
+| D legal drafts | PASS (all DRAFT, HUMAN REVIEW REQUIRED) | `docs/legal/**`, `tests/test_compliance_docs.py` | `9ace364` |
+| E update signing | PASS — multi-key rotation implemented; Authenticode certificate BLOCKED | `runtime/updater.py`, `scripts/p7_signing_key.py`, `docs/execution/P7-E-signing-runbook.md`, `evidence/p7_update_signing.json` (15/15) | `0d41eb9` |
+| F product integrity | PASS — ARC verified from source; **not integrated**; P4 record corrected | `scripts/p7_arc_verify.py`, `scripts/p7_feature_matrix.py`, `docs/execution/P7-F-product-integrity.md` | `4c7b578` |
+| G final delivery | PASS — 612 passed / 6 skipped, all gates green | `RELEASE_READINESS_REPORT.md` | this commit |
+
+GO/NO-GO (see `RELEASE_READINESS_REPORT.md`): internal testing **GO**, closed pilot **GO with conditions**,
+public release **NO-GO** (no code-signing certificate, legal texts unreviewed, business entity/payment/ICP/
+generative-AI registration outstanding, AutoResearchClaw not integrated, 6 residual advisories, no cloud or
+second-machine validation).
+
+Nothing was purchased, deployed to production, charged for, or publicly distributed in this remediation.

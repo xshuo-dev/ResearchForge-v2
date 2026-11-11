@@ -25,12 +25,12 @@
       "channel": "stable",
       "bytes": 19,
       "digestSha256": "bcc0bb3ce599cde6de09587e2112421ce1bfd32bd87840f183c7b700be77e5b9",
-      "signingKeyFingerprint": "5ce6b07917559791",
+      "signingKeyFingerprint": "9b796471b1c6e5c0",
       "keyCount": 1
     },
     "ephemeralKey": {
       "directory": ".work\\p7-signing-gate\\keys",
-      "fingerprint": "9679d61aaabd7a70e455b546ecdb0f2c4e785df73077ff6a299c7c3ee804500c",
+      "fingerprint": "89197f6a44e03fe6e113c5815491248137d9290e71ee11c2f318737da5a294fb",
       "deletedAfterwards": true
     },
     "note": "throwaway keys only; the real signing key is generated offline by the owner and never enters this machine's repository, logs or evidence",

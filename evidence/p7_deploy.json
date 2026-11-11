@@ -43,25 +43,25 @@
   "headroomMb": 1296.0
  },
  "measuredOnThisMachine": {
-  "apiRssMb": 80.8,
+  "apiRssMb": 80.9,
   "apiRssMbCtypes": 4.3,
-  "apiRssMbProcessTree": 80.8,
+  "apiRssMbProcessTree": 80.9,
   "notACloudMeasurement": true,
   "hostCpuCount": 24,
   "note": "measured on the development machine, not on a 2 vCPU / 2 GB server; the tree figure includes the uvicorn supervisor and its worker"
  },
  "scripts": {
-  "healthcheck": "healthy: tables=29 url=http://127.0.0.1:65386",
-  "backup": "backup ok: E:/ResearchForge/.work/c/backups/researchforge-20261109T101629Z.dump bytes=61702 tables_with_data=29 sha256=8990022e9def731dae485983ac91d9fad88c00e26f74d5d81e88a8780bac50af",
-  "restore": "restore ok: db=rf_deploy_4824_restore tables=29 migrations=6 source=E:/ResearchForge/.work/c/backups/researchforge-20261109T101629Z.dump",
-  "rollback": "restore ok: db=rf_deploy_4824_rb_rollback_20261109T101633Z tables=29 migrations=6 source=E:/ResearchForge/.work/c/backups/researchforge-20261109T101629Z.dump\nrollback ok: live=rf_deploy_4824_rb previous=rf_deploy_4824_rb_pre_20261109T101633Z start the API and run healthcheck.sh",
+  "healthcheck": "healthy: tables=29 url=http://127.0.0.1:52895",
+  "backup": "backup ok: E:/ResearchForge/.work/c/backups/researchforge-20261111T125452Z.dump bytes=61707 tables_with_data=29 sha256=b45adcc28b2a18e97f6caad2a7f18841b5ce793a029d4505f3c332e9bc225808",
+  "restore": "restore ok: db=rf_deploy_25652_restore tables=29 migrations=6 source=E:/ResearchForge/.work/c/backups/researchforge-20261111T125452Z.dump",
+  "rollback": "restore ok: db=rf_deploy_25652_rb_rollback_20261111T125458Z tables=29 migrations=6 source=E:/ResearchForge/.work/c/backups/researchforge-20261111T125452Z.dump\nrollback ok: live=rf_deploy_25652_rb previous=rf_deploy_25652_rb_pre_20261111T125458Z start the API and run healthcheck.sh",
   "monitor": {
-   "ts": "2026-11-09T10:16:36Z",
+   "ts": "2026-11-11T12:55:01Z",
    "api_ok": true,
    "api_rss_mb": null,
    "db_ok": true,
    "db_size_mb": 8,
-   "disk_free_gb": 129.5,
+   "disk_free_gb": 122.0,
    "backup_age_hours": 0,
    "status": 0,
    "notes": []
@@ -77,7 +77,10 @@
   "deploy/scripts/monitor.sh",
   "deploy/scripts/restore.sh",
   "deploy/scripts/rollback.sh",
-  "deploy/systemd/researchforge-api.service"
+  "deploy/systemd/README.md",
+  "deploy/systemd/researchforge-api.service",
+  "deploy/systemd/researchforge-backup.service",
+  "deploy/systemd/researchforge-backup.timer"
  ],
  "blocked": [
   {

@@ -375,10 +375,10 @@
   "package": {
    "folder": "E:\\ResearchForge\\dist\\ResearchForge-0.1.0-win-x64",
    "archive": "E:\\ResearchForge\\dist\\ResearchForge-0.1.0-win-x64.zip",
-   "archiveBytes": 2668488,
-   "archiveSha16": "8381d9e4efd8f6e5",
+   "archiveBytes": 2668489,
+   "archiveSha16": "cb992f722a96dd11",
    "fileCount": 23,
-   "setupSha256": "b9f3a8136f96d3d168cd99d8d8a3c775d03975cc45fb72505967bb0fe1ee4fe3",
+   "setupSha256": "c095102c8faa78b294c62afa5b1508337419cdbe57b8762b8767fa6da2b2a43a",
    "licenceTexts": [
     "licences/third-party/browser-use-sdk/MIT.TXT",
     "licences/third-party/fastmcp-slim/LICENSE",
@@ -393,11 +393,11 @@
    ]
   },
   "install": {
-   "dir": "E:\\ResearchForge\\.work\\rf-install-joadb4v9\\app",
+   "dir": "E:\\ResearchForge\\.work\\rf-install-zyyt9mxm\\app",
    "exitCode": 0,
-   "stdoutTail": "egistry entry was refused: 对注册表项“HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\ResearchForge”的访问被拒绝。\nthe product is still installed and uninstall.cmd in E:\\ResearchForge\\.work\\rf-install-joadb4v9\\app removes it\nwrote E:\\ResearchForge\\.work\\rf-install-joadb4v9\\app\\uninstall.cmd\nwrote E:\\ResearchForge\\.work\\rf-install-joadb4v9\\app\\install-manifest.json\ninstall complete: 0.1.0",
+   "stdoutTail": "egistry entry was refused: 对注册表项“HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\ResearchForge”的访问被拒绝。\nthe product is still installed and uninstall.cmd in E:\\ResearchForge\\.work\\rf-install-zyyt9mxm\\app removes it\nwrote E:\\ResearchForge\\.work\\rf-install-zyyt9mxm\\app\\uninstall.cmd\nwrote E:\\ResearchForge\\.work\\rf-install-zyyt9mxm\\app\\install-manifest.json\ninstall complete: 0.1.0",
    "stderrTail": "",
-   "logTail": "copied 23 payload file(s) to E:\\ResearchForge\\.work\\rf-install-joadb4v9\\app\nregistry entry was refused: 对注册表项“HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\ResearchForge”的访问被拒绝。\nthe product is still installed and uninstall.cmd in E:\\ResearchForge\\.work\\rf-install-joadb4v9\\app removes it\nwrote E:\\ResearchForge\\.work\\rf-install-joadb4v9\\app\\uninstall.cmd\nwrote E:\\ResearchForge\\.work\\rf-install-joadb4v9\\app\\install-manifest.json\ninstall complete: 0.1.0\n",
+   "logTail": "copied 23 payload file(s) to E:\\ResearchForge\\.work\\rf-install-zyyt9mxm\\app\nregistry entry was refused: 对注册表项“HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\ResearchForge”的访问被拒绝。\nthe product is still installed and uninstall.cmd in E:\\ResearchForge\\.work\\rf-install-zyyt9mxm\\app removes it\nwrote E:\\ResearchForge\\.work\\rf-install-zyyt9mxm\\app\\uninstall.cmd\nwrote E:\\ResearchForge\\.work\\rf-install-zyyt9mxm\\app\\install-manifest.json\ninstall complete: 0.1.0\n",
    "texts": [
     {
      "component": "browser-use-sdk",
