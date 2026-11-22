@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 
+import { BrandLogo, BrandMark } from "../components/Brand";
+
 /**
  * Cloud console (P5-09).
  *
@@ -266,7 +268,7 @@ export default function CloudConsole({ api, title = "ResearchForge Cloud" }: Pro
     <div className="app-shell cloud-shell">
       <header className="topbar">
         <div className="topbar-left">
-          <span className="brand-mark">RF</span>
+          <BrandMark variant="dark" size={22} className="brand-mark" />
           <strong>{title}</strong>
           <span className="topbar-sep">/</span>
           <span className="muted">浏览器控制台</span>
@@ -429,6 +431,7 @@ export default function CloudConsole({ api, title = "ResearchForge Cloud" }: Pro
           </>
         ) : (
           <section className="cloud-panel cloud-login">
+            <BrandLogo variant="dark" showWordmark size={40} />
             <h2>登录控制台</h2>
             <p className="muted">使用与桌面端相同的账号；密码只在本机校验后经 HTTPS 提交。</p>
             <form onSubmit={signIn}>

@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 
 import type { FileNode, History, RunInfo } from "../lib/types";
+import { BrandMark, BrandWordmark } from "./Brand";
 import { formatBytes, relativeTime, stateLabel, stateTone } from "../lib/format";
 
 interface Props {
@@ -43,9 +44,9 @@ export default function Sidebar({
   return (
     <aside className="sidebar">
       <div className="brand">
-        <div className="brand-mark">RF</div>
+        <BrandMark variant="dark" size={32} className="brand-mark" />
         <div className="brand-text">
-          <strong>ResearchForge</strong>
+          <BrandWordmark variant="dark" size={13.5} className="rf-brand-wordmark" />
           <span>RESEARCH OS · DESKTOP</span>
         </div>
       </div>

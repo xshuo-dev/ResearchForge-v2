@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1700 512" width="1700" height="512">
+  <g transform="scale(0.5)">
+    <path d="M512 812 L288 640 L288 472 L512 640 Z" fill="#172B4D" stroke="#F7F5EF" stroke-width="10" stroke-linejoin="round"/>
+    <path d="M512 812 L736 640 L736 472 L512 640 Z" fill="#172B4D" stroke="#F7F5EF" stroke-width="10" stroke-linejoin="round"/>
+    <path d="M512 640 L512 812" stroke="#F7F5EF" stroke-width="14" stroke-linecap="round"/>
+    <polygon points="512,196 642,266 642,438 512,510 382,438 382,266" fill="#C5A46D"/>
+    <polygon points="512,270 579,304 579,376 512,410 445,376 445,304" fill="#315C91"/>
+  </g>
+  <text x="592" y="256" dominant-baseline="central" font-family="'Segoe UI','Microsoft YaHei UI','Microsoft YaHei',sans-serif" font-size="150" font-weight="700" letter-spacing="1"><tspan fill="#172B4D">Research</tspan><tspan fill="#C5A46D">Forge</tspan></text>
+</svg>

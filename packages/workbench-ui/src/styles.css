@@ -96,17 +96,24 @@ code,
 }
 
 .brand-mark {
-  width: 32px;
-  height: 32px;
-  border-radius: 9px;
-  display: grid;
-  place-items: center;
-  font-weight: 700;
-  font-size: 12px;
-  letter-spacing: 0.5px;
-  color: #04120f;
-  background: linear-gradient(140deg, #5eead4, #2dd4bf 55%, #0f9e8c);
-  box-shadow: 0 0 0 1px rgba(45, 212, 191, 0.25), 0 6px 16px rgba(45, 212, 191, 0.14);
+  display: block;
+  flex: 0 0 auto;
+}
+
+.rf-brand {
+  display: inline-flex;
+  align-items: center;
+}
+
+.rf-brand-wordmark {
+  display: inline-flex;
+  align-items: baseline;
+}
+
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
 }
 
 .brand-text strong {
@@ -316,6 +323,8 @@ code,
 }
 
 .topbar-brand {
+  display: inline-flex;
+  align-items: center;
   color: var(--text);
   font-weight: 600;
 }

@@ -10,6 +10,7 @@ import type {
   StopResult,
 } from "../../contracts/ts/index";
 import type { LiveClient, WorkbenchClient } from "../../contracts/ts/index";
+import { BrandLogo } from "./components/Brand";
 import { stateLabel } from "./lib/format";
 import LivePanel from "./components/LivePanel";
 import MarketPanel from "./components/MarketPanel";
@@ -263,7 +264,7 @@ export default function Workbench({ client: api, live }: WorkbenchProps) {
       <main className="app-main">
         <div className="topbar">
           <div className="topbar-left">
-            <span className="topbar-brand">ResearchForge Desktop</span>
+            <BrandLogo variant="dark" showWordmark className="topbar-brand" />
             <span className="topbar-sep">/</span>
             <span className="topbar-page">科研工作台</span>
           </div>

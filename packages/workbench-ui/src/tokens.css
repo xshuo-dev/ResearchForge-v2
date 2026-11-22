@@ -44,5 +44,12 @@
   --inspector-w: 344px;
   --radius: 10px;
 
+  /* brand (Scheme D - Academic Publishing) */
+  --rf-navy: #172b4d;
+  --rf-blue: #315c91;
+  --rf-ivory: #f7f5ef;
+  --rf-gold: #c5a46d;
+  --rf-gray: #293447;
+
   color-scheme: dark;
 }

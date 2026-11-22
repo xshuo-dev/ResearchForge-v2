@@ -28,6 +28,7 @@ export { default as RawLog } from "./components/RawLog";
 export { default as RunView } from "./components/RunView";
 export { default as RuntimePanel } from "./components/RuntimePanel";
 export { default as Sidebar, artifactSummary, shortPath } from "./components/Sidebar";
+export { BrandLogo, BrandMark, BrandWordmark, type BrandVariant } from "./components/Brand";
 export { default as Timeline } from "./components/Timeline";
 export { default as ToolCalls } from "./components/ToolCalls";
 export * from "./lib/format";

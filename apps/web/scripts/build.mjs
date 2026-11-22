@@ -27,6 +27,7 @@ const root = path.resolve(here, "..");
 const repo = path.resolve(root, "..", "..");
 const dist = path.join(root, "dist");
 const ui = path.join(repo, "packages", "workbench-ui", "src");
+const brand = path.join(ui, "assets", "brand");
 
 /** Workspace package aliases -> source entry files. */
 const ALIASES = {
@@ -63,6 +64,10 @@ function html(scriptName, styleName, title) {
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>${title}</title>
+    <link rel="icon" href="./favicon.ico" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="./favicon-16.png" />
     <link rel="stylesheet" href="./${styleName}" />
   </head>
   <body>
@@ -164,6 +169,12 @@ async function build() {
   const notice = path.join(root, "THIRD_PARTY_NOTICES.md");
   if (await stat(notice).then(() => true, () => false)) {
     await copyFile(notice, path.join(dist, "THIRD_PARTY_NOTICES.md"));
+  }
+
+  // Brand favicons (Scheme D) - copied next to index.html so the
+  // <link rel="icon"> tags resolve in the built app.
+  for (const asset of ["favicon.ico", "favicon.svg", "favicon-32.png", "favicon-16.png"]) {
+    await copyFile(path.join(brand, asset), path.join(dist, asset));
   }
 
   const js = await stat(path.join(dist, "app.js"));
