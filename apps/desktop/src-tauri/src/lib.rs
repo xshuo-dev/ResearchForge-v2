@@ -668,6 +668,53 @@ fn thesis_diff(
 }
 
 #[tauri::command]
+fn thesis_outline(state: tauri::State<'_, AppState>, project_id: String, requirement: String) -> R<Value> {
+    let route = format!("/v1/thesis/{}/outline", urlencode(&project_id));
+    let payload = json!({ "requirement": requirement });
+    thesis_call(
+        &state,
+        "POST",
+        &route,
+        Some(payload),
+        "thesis_outline",
+        json!({"projectId": project_id}),
+    )
+}
+
+#[tauri::command]
+fn thesis_write_chapter(
+    state: tauri::State<'_, AppState>,
+    project_id: String,
+    chapter_id: String,
+    requirement: String,
+    mode: String,
+    instruction: String,
+    use_literature: bool,
+    save: bool,
+) -> R<Value> {
+    let route = format!(
+        "/v1/thesis/{}/chapters/{}/write",
+        urlencode(&project_id),
+        urlencode(&chapter_id)
+    );
+    let payload = json!({
+        "requirement": requirement,
+        "mode": mode,
+        "instruction": instruction,
+        "useLiterature": use_literature,
+        "save": save,
+    });
+    thesis_call(
+        &state,
+        "POST",
+        &route,
+        Some(payload),
+        "thesis_write_chapter",
+        json!({"projectId": project_id, "chapterId": chapter_id, "mode": mode}),
+    )
+}
+
+#[tauri::command]
 fn project_pdf(state: tauri::State<'_, AppState>, project_id: String, rel: String) -> R<Value> {
     let route = format!("/v1/projects/{}/pdf?rel={}", urlencode(&project_id), urlencode(&rel));
     thesis_call(&state, "GET", &route, None, "project_pdf", json!({"projectId": project_id, "rel": rel}))
@@ -1327,6 +1374,8 @@ pub fn run() {
             run_research_command,
             cancel_research_command,
             thesis_diff,
+            thesis_outline,
+            thesis_write_chapter,
             project_pdf,
             list_approvals,
             decide_approval,

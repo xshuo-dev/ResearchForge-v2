@@ -1935,6 +1935,11 @@ code,
 
 .thesis-plain.small { min-height: 120px; }
 
+.thesis-ai { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.thesis-ai .thesis-plain.small { margin: 8px 0 0; white-space: pre-wrap; word-break: break-word; }
+.thesis-ai-block { margin-top: 10px; }
+.thesis-ai-error { color: var(--bad); }
+
 .tiptap-holder {
   min-height: 300px;
   padding: 14px 16px;

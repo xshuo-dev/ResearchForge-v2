@@ -171,6 +171,12 @@ export function ThesisPanel({
   const [templatePath, setTemplatePath] = useState("");
   const [exported, setExported] = useState<any | null>(null);
   const [view, setView] = useState<"rich" | "markdown">("rich");
+  const [aiReq, setAiReq] = useState("");
+  const [aiInstruction, setAiInstruction] = useState("");
+  const [aiUseLit, setAiUseLit] = useState(false);
+  const [aiError, setAiError] = useState<string | null>(null);
+  const [aiOutline, setAiOutline] = useState<any | null>(null);
+  const [aiPreview, setAiPreview] = useState<any | null>(null);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -317,6 +323,71 @@ export function ThesisPanel({
       setNotice({ tone: "ok", text: `已读取模板样式：${(payload.styleKeys || []).length} 个样式，正文 ${payload.bodyStyle || "—"}` });
     });
 
+  const WRITE_MODES: { id: "draft" | "rewrite" | "expand" | "polish"; label: string }[] = [
+    { id: "draft", label: "生成初稿" },
+    { id: "rewrite", label: "改写" },
+    { id: "expand", label: "扩写" },
+    { id: "polish", label: "润色" },
+  ];
+  const modeLabel = (mode: string) => WRITE_MODES.find((item) => item.id === mode)?.label || mode;
+
+  const runOutline = () =>
+    guard(async () => {
+      if (!projectId) {
+        setNotice({ tone: "bad", text: "先选择项目或新建工作区。" });
+        return;
+      }
+      setAiError(null);
+      setAiOutline(null);
+      try {
+        const payload = await live.thesisOutline(projectId, aiReq);
+        setAiOutline(payload);
+        setNotice({ tone: "ok", text: `大纲已生成（${payload.model}，${payload.totalTokens} tokens），并保存为大纲文档。` });
+      } catch (error) {
+        setAiError(live.errorMessage(error));
+      }
+    });
+
+  const runWrite = (mode: "draft" | "rewrite" | "expand" | "polish") =>
+    guard(async () => {
+      if (!current) {
+        setNotice({ tone: "bad", text: "先选择一个章节。" });
+        return;
+      }
+      setAiError(null);
+      setAiPreview(null);
+      try {
+        const payload = await live.thesisWriteChapter(projectId, current.chapterId, {
+          requirement: aiReq,
+          mode,
+          instruction: aiInstruction,
+          useLiterature: aiUseLit,
+          save: false,
+        });
+        setAiPreview(payload);
+        setNotice({
+          tone: "ok",
+          text: `${modeLabel(mode)}完成（${payload.model}，${payload.totalTokens} tokens）。确认后可覆盖当前章节。`,
+        });
+      } catch (error) {
+        setAiError(live.errorMessage(error));
+      }
+    });
+
+  const adoptAi = () =>
+    guard(async () => {
+      if (!current || !aiPreview) return;
+      const payload = await live.saveThesisChapter(projectId, current.chapterId, aiPreview.text);
+      setDraft(aiPreview.text);
+      setSpace((previous: any) => ({
+        ...previous,
+        chapters: previous.chapters.map((item: any) =>
+          item.chapterId === current.chapterId ? { ...item, body: aiPreview.text, version: payload.version } : item,
+        ),
+      }));
+      setNotice({ tone: "ok", text: `已采纳 AI 内容到《${current.title}》（v${payload.version}）。` });
+    });
+
   return (
     <div className="thesis-overlay" role="dialog" aria-modal="true" aria-label="论文工作室">
       <header className="thesis-head">
@@ -426,6 +497,68 @@ export function ThesisPanel({
                 <p className="thesis-hint">
                   章节以纯文本保存，Word 导出与交叉引用检查都基于同一份文本；行内“图 1: 说明”是图注。
                 </p>
+                <div className="thesis-ai">
+                  <div className="thesis-toolbar">
+                    <strong>AI 写作（DeepSeek）</strong>
+                    <button className="chip" onClick={runOutline} disabled={busy || !projectId}>生成大纲</button>
+                  </div>
+                  <div className="thesis-row">
+                    <input
+                      className="thesis-plain small"
+                      value={aiReq}
+                      placeholder="写作要求，例如：结合注意力机制，写本章研究背景"
+                      onChange={(event) => setAiReq(event.target.value)}
+                    />
+                  </div>
+                  <div className="thesis-row">
+                    <input
+                      value={aiInstruction}
+                      placeholder="附加指令（改写/扩写/润色时生效），例如：更偏理论推导"
+                      onChange={(event) => setAiInstruction(event.target.value)}
+                    />
+                  </div>
+                  <div className="thesis-row">
+                    <label className="thesis-meta">
+                      <input type="checkbox" checked={aiUseLit} onChange={(event) => setAiUseLit(event.target.checked)} />
+                      使用已保存文献辅助写作
+                    </label>
+                  </div>
+                  <div className="thesis-row">
+                    {WRITE_MODES.map((item) => (
+                      <button
+                        key={item.id}
+                        className="chip"
+                        onClick={() => runWrite(item.id)}
+                        disabled={busy || !current}
+                      >
+                        {item.label}
+                      </button>
+                    ))}
+                  </div>
+                  {aiError && <p className="thesis-hint thesis-ai-error">{aiError}</p>}
+                  {aiOutline && (
+                    <div className="thesis-ai-block">
+                      <div className="thesis-meta">大纲 · {aiOutline.model} · {aiOutline.totalTokens} tokens</div>
+                      <pre className="thesis-plain small">{aiOutline.text}</pre>
+                    </div>
+                  )}
+                  {aiPreview && (
+                    <div className="thesis-ai-block">
+                      <div className="thesis-toolbar">
+                        <span className="thesis-meta">
+                          {modeLabel(aiPreview.mode)} · {aiPreview.model} · {aiPreview.totalTokens} tokens · 尚未保存
+                        </span>
+                        <button className="chip primary" onClick={adoptAi} disabled={busy}>
+                          采纳并保存
+                        </button>
+                      </div>
+                      <pre className="thesis-plain small">{aiPreview.text}</pre>
+                    </div>
+                  )}
+                  <p className="thesis-hint">
+                    AI 写作复用共享的 DeepSeek Provider；生成结果先预览，点击“采纳并保存”才会覆盖章节正文。
+                  </p>
+                </div>
               </section>
             </div>
           )}

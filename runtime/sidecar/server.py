@@ -354,6 +354,22 @@ class Sidecar:
                 return HTTPStatus.OK, self.thesis.diff(
                     project_id, str(payload.get("chapterId", "")), str(payload.get("before") or "")
                 )
+            if rest == ["outline"] and method == "POST":
+                payload = self._json(body)
+                return HTTPStatus.OK, self.thesis.outline(
+                    project_id, str(payload.get("requirement") or "")
+                )
+            if len(rest) == 3 and rest[0] == "chapters" and rest[2] == "write" and method == "POST":
+                payload = self._json(body)
+                return HTTPStatus.OK, self.thesis.write_chapter(
+                    project_id,
+                    rest[1],
+                    str(payload.get("requirement") or ""),
+                    mode=str(payload.get("mode") or "draft"),
+                    instruction=str(payload.get("instruction") or ""),
+                    use_literature=bool(payload.get("useLiterature")),
+                    save=bool(payload.get("save")),
+                )
         except ThesisServiceError as error:
             return fail(error)
         except ValueError as error:

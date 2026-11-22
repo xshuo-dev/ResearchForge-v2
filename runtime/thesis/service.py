@@ -20,6 +20,7 @@ from runtime.thesis.docx import ExportResult, export as export_thesis, read_temp
 from runtime.thesis.evidence import Claim, EvidenceError, EvidenceLedger, Source
 from runtime.thesis.literature import LiteratureError, dedup, verify_all
 from runtime.thesis.model import ThesisError, ThesisProfile
+from runtime.thesis.writing import ThesisWritingError
 from runtime.thesis.numbering import collect as collect_numbering
 from runtime.thesis.review import (
     ReviewError,
@@ -33,6 +34,7 @@ KIND_WORK = "work"
 KIND_RECORD = "record"
 KIND_CLAIM = "claim"
 KIND_COMMENT = "comment"
+KIND_OUTLINE = "outline"
 MAX_QUERY = 200
 
 
@@ -45,9 +47,10 @@ def _now() -> str:
 
 
 class ThesisService:
-    def __init__(self, store: Any, *, search_factory: Any = None) -> None:
+    def __init__(self, store: Any, *, search_factory: Any = None, writer_factory: Any = None) -> None:
         self.store = store
         self._search_factory = search_factory
+        self._writer_factory = writer_factory
 
     # ---------------------------------------------------------------- projects
     def create(
@@ -427,6 +430,138 @@ class ThesisService:
         profile = self._profile(record)
         chapter = profile.chapter(chapter_id)
         return {"hunks": [hunk.describe() for hunk in diff_chapter(before or "", chapter.body)]}
+
+    # ---------------------------------------------------------------- AI writing (F6)
+    # The thesis studio reuses the shared DeepSeek provider (runtime.llm_provider)
+    # through ThesisWriter. Nothing here is a second model client; a missing key or
+    # a failed call raises ThesisServiceError with the real reason instead of
+    # falling back to a static template or a simulated response.
+
+    def _writer(self) -> "ThesisWriter":
+        if self._writer_factory is not None:
+            return self._writer_factory()
+        from runtime.thesis.writing import ThesisWriter
+
+        return ThesisWriter()
+
+    def _references(self, project_id: str, limit: int = 8) -> list[str]:
+        """Format the project's stored works as numbered reference lines for a prompt."""
+
+        works = [item["body"] for item in self.store.list_thesis_documents(project_id, KIND_WORK)]
+        lines: list[str] = []
+        for index, work in enumerate(works[:limit], start=1):
+            authors = ", ".join(work.get("authors") or []) or "佚名"
+            year = work.get("year") or ""
+            title = work.get("title") or ""
+            venue = work.get("venue") or ""
+            lines.append(f"[{index}] {authors} ({year}). {title}" + (f". {venue}." if venue else "."))
+        return lines
+
+    def outline(self, project_id: str, requirement: str) -> dict[str, Any]:
+        record = self.store.get_thesis_project(project_id)
+        if record is None:
+            raise ThesisServiceError(f"no thesis workspace for project {project_id}")
+        profile = self._profile(record)
+        writer = self._writer()
+        try:
+            result = writer.outline(
+                title=profile.title,
+                degree_label=profile.degree_label(),
+                discipline=profile.discipline,
+                requirement=requirement or "",
+                existing_chapters=[chapter.title for chapter in profile.chapters],
+            )
+        except ThesisWritingError as error:
+            raise ThesisServiceError(str(error)) from error
+        described = result.describe()
+        described["projectId"] = project_id
+        self.store.save_thesis_document(project_id, KIND_OUTLINE, "outline", described)
+        self.store.audit("thesis_outline_generated", {"projectId": project_id, "model": described["model"]})
+        return described
+
+    def write_chapter(
+        self,
+        project_id: str,
+        chapter_id: str,
+        requirement: str,
+        *,
+        mode: str = "draft",
+        instruction: str = "",
+        use_literature: bool = False,
+        save: bool = False,
+    ) -> dict[str, Any]:
+        """Generate chapter text with the model.
+
+        ``save`` is the user-confirmation gate: the default ``False`` returns the
+        generated text for preview without touching the stored chapter; only an
+        explicit ``save=True`` overwrites the chapter body (and bumps its version).
+        """
+
+        record = self.store.get_thesis_project(project_id)
+        if record is None:
+            raise ThesisServiceError(f"no thesis workspace for project {project_id}")
+        profile = self._profile(record)
+        chapter = profile.chapter(chapter_id)
+        references = self._references(project_id) if use_literature else []
+        writer = self._writer()
+        try:
+            if mode == "rewrite":
+                result = writer.rewrite(
+                    chapter_title=chapter.title,
+                    body=chapter.body,
+                    instruction=instruction or requirement or "",
+                    mode="rewrite",
+                    language=profile.language,
+                )
+            elif mode == "expand":
+                result = writer.rewrite(
+                    chapter_title=chapter.title,
+                    body=chapter.body,
+                    instruction=instruction or requirement or "",
+                    mode="expand",
+                    language=profile.language,
+                )
+            elif mode == "polish":
+                result = writer.rewrite(
+                    chapter_title=chapter.title,
+                    body=chapter.body,
+                    instruction=instruction or requirement or "",
+                    mode="polish",
+                    language=profile.language,
+                )
+            else:
+                result = writer.draft(
+                    title=profile.title,
+                    chapter_title=chapter.title,
+                    requirement=requirement or "",
+                    references=references,
+                    language=profile.language,
+                )
+        except ThesisWritingError as error:
+            raise ThesisServiceError(str(error)) from error
+        described = result.describe()
+        described["projectId"] = project_id
+        described["chapterId"] = chapter_id
+        described["mode"] = mode
+        described["saved"] = False
+        if save:
+            saved = self.store.save_thesis_chapter(
+                project_id,
+                {
+                    "chapter_id": chapter.chapter_id,
+                    "title": chapter.title,
+                    "body": result.text,
+                    "order_index": chapter.order_index,
+                    "version": chapter.version + 1,
+                },
+            )
+            described["saved"] = True
+            described["version"] = saved["version"]
+            self.store.audit(
+                "thesis_chapter_ai_saved",
+                {"projectId": project_id, "chapterId": chapter_id, "mode": mode, "model": described["model"]},
+            )
+        return described
 
 
 __all__ = ["ThesisService", "ThesisServiceError"]

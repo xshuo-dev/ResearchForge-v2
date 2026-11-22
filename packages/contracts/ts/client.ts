@@ -37,6 +37,7 @@ import type {
   ThesisClaimSource,
   ThesisComment,
   ThesisDiffHunk,
+  ThesisWritingResult,
   ThesisExportResult,
   ThesisTemplate,
   ThesisWork,
@@ -118,6 +119,8 @@ export interface LiveClient {
   thesisAddComment(projectId: string, comment: { chapter: string; anchor: string; body: string; author?: string }): Promise<ThesisComment>;
   thesisResolveComment(projectId: string, commentId: string, state: "addressed" | "dismissed"): Promise<ThesisComment>;
   thesisDiff(projectId: string, chapterId: string, body: string): Promise<{ hunks: ThesisDiffHunk[] }>;
+  thesisOutline(projectId: string, requirement: string): Promise<ThesisWritingResult>;
+  thesisWriteChapter(projectId: string, chapterId: string, request: { requirement: string; mode: "draft" | "rewrite" | "expand" | "polish"; instruction?: string; useLiterature?: boolean; save?: boolean }): Promise<ThesisWritingResult>;
   projectPdf(projectId: string, rel: string): Promise<PdfPageView>;
   listResearchRuns(): Promise<ResearchRun[]>;
   startResearchRun(request: { projectId: string; title: string; degree: string; dataset: string }): Promise<ResearchRun>;

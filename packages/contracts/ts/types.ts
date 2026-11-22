@@ -423,6 +423,22 @@ export interface ThesisDiffHunk {
   text: string;
 }
 
+export interface ThesisWritingResult {
+  projectId: string;
+  chapterId?: string;
+  mode: string;
+  text: string;
+  model: string;
+  provider: string;
+  promptTokens: number;
+  completionTokens: number;
+  totalTokens: number;
+  elapsedMs: number;
+  source: string;
+  saved: boolean;
+  version?: number;
+}
+
 export interface PdfAnchor {
   page: number;
   offset: number;

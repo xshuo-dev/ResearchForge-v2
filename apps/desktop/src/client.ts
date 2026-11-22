@@ -37,6 +37,7 @@ import type {
   ThesisComment,
   ThesisExportResult,
   ThesisTemplate,
+  ThesisWritingResult,
   ThesisWork,
   ThesisWorkspace,
   WorkbenchClient,
@@ -465,6 +466,24 @@ function normalizeComment(raw: Raw): ThesisComment {
   };
 }
 
+function normalizeWriting(raw: Raw, projectId: string, mode: string, chapterId?: string): ThesisWritingResult {
+  return {
+    projectId,
+    chapterId,
+    mode,
+    text: str(raw.text),
+    model: str(raw.model),
+    provider: str(raw.provider),
+    promptTokens: num(raw.promptTokens ?? raw.prompt_tokens),
+    completionTokens: num(raw.completionTokens ?? raw.completion_tokens),
+    totalTokens: num(raw.totalTokens ?? raw.total_tokens),
+    elapsedMs: num(raw.elapsedMs ?? raw.elapsed_ms),
+    source: str(raw.source, "deepseek"),
+    saved: Boolean(raw.saved),
+    version: raw.version === undefined || raw.version === null ? undefined : num(raw.version),
+  };
+}
+
 /** Every thesis call goes through the sidecar; the host adds auth, audit and path confinement. */
 export async function createThesis(request: { projectId: string; title: string; degree: string; discipline?: string }): Promise<ThesisWorkspace> {
   return normalizeWorkspace((await invoke<Raw>("thesis_create", {
@@ -586,6 +605,28 @@ export async function thesisDiff(projectId: string, chapterId: string, body: str
   };
 }
 
+export async function thesisOutline(projectId: string, requirement: string): Promise<ThesisWritingResult> {
+  const raw = (await invoke<Raw>("thesis_outline", { projectId, requirement })) as Raw;
+  return normalizeWriting(raw, projectId, "outline");
+}
+
+export async function thesisWriteChapter(
+  projectId: string,
+  chapterId: string,
+  request: { requirement: string; mode: "draft" | "rewrite" | "expand" | "polish"; instruction?: string; useLiterature?: boolean; save?: boolean },
+): Promise<ThesisWritingResult> {
+  const raw = (await invoke<Raw>("thesis_write_chapter", {
+    projectId,
+    chapterId,
+    requirement: request.requirement,
+    mode: request.mode,
+    instruction: request.instruction ?? "",
+    useLiterature: request.useLiterature ?? false,
+    save: request.save ?? false,
+  })) as Raw;
+  return normalizeWriting(raw, projectId, request.mode, chapterId);
+}
+
 export async function projectPdf(projectId: string, rel: string): Promise<PdfPageView> {
   const raw = (await invoke<Raw>("project_pdf", { projectId, rel })) as Raw;
   return {
@@ -698,6 +739,8 @@ export const liveClient: LiveClient = {
   thesisAddComment,
   thesisResolveComment,
   thesisDiff,
+  thesisOutline,
+  thesisWriteChapter,
   listResearchRuns: async () => {
     const raw = await invoke<unknown>("list_research_runs");
     return asArray<unknown>(raw, "runs").map(normalizeResearchRun);
