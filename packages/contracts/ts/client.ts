@@ -7,6 +7,8 @@
  * stays honest about where its data came from.
  */
 import type {
+  RuntimeInfo,
+  SidecarInfo,
   IntegrityFlag,
   MarketCatalog,
   MarketEntry,
@@ -54,6 +56,9 @@ export interface WorkbenchClient {
   clearHistory(): Promise<History>;
   requestStop(runId: string): Promise<StopResult>;
   errorMessage(error: unknown): string;
+  /** Optional: only a host that owns a local runtime can describe it. */
+  runtimeInfo?(): Promise<RuntimeInfo>;
+  retrySidecar?(): Promise<{ ok: boolean; already?: boolean; error?: string; sidecar?: SidecarInfo | null }>;
 }
 
 
@@ -67,6 +72,9 @@ export interface LiveClient {
   removeMarket(id: string): Promise<{ removed: boolean }>;
   setExtensionState(id: string, state: "enabled" | "disabled"): Promise<{ extension: Record<string, unknown> }>;
   listSkills(): Promise<{ skills: SkillSummary[] }>;
+  /** Diagnostics: resolved interpreter, sidecar state and last error (no secrets). */
+  runtimeInfo?(): Promise<RuntimeInfo>;
+  retrySidecar?(): Promise<{ ok: boolean; already?: boolean; error?: string; sidecar?: SidecarInfo | null }>;
 
   hostInfo(): Promise<HostInfo>;
   listProjects(): Promise<ProjectInfo[]>;

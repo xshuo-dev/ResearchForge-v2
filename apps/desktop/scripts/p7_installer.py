@@ -21,7 +21,17 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[3]
 EXE_NAME = "researchforge-desktop.exe"
 PRODUCT = "ResearchForge"
-VERSION = "0.1.0"
+def _version() -> str:
+    """The version comes from the Tauri config so the package cannot drift from the build."""
+
+    config = ROOT / "apps" / "desktop" / "src-tauri" / "tauri.conf.json"
+    try:
+        return str(json.loads(config.read_text(encoding="utf-8"))["version"])
+    except Exception:
+        return "0.0.0-unknown"
+
+
+VERSION = _version()
 PUBLISHER = "ResearchForge Research OS"
 UNINSTALL_KEY = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\ResearchForge"
 
@@ -371,8 +381,15 @@ def csc_path() -> Path | None:
     return None
 
 
-def stage(source: Path, destination: Path) -> Path:
-    """Collect what an install needs: the executable, its assets and the paperwork."""
+def stage(source: Path, destination: Path, runtime_payload: Path | None = None) -> Path:
+    """Collect what an install needs: the executable, its assets and the paperwork.
+
+    ``runtime_payload`` is the directory produced by ``scripts/rc1_build_runtime.py``
+    (a private CPython plus the pinned site-packages and ``runtime/``). When it is
+    supplied the installed product carries its own interpreter, which is the whole
+    point of F1: a user double-click must not depend on a developer virtualenv or on
+    whatever ``python`` happens to be on PATH.
+    """
 
     if not source.is_file():
         raise BuildError(f"the release executable is missing: {source}")
@@ -380,6 +397,8 @@ def stage(source: Path, destination: Path) -> Path:
         shutil.rmtree(destination)
     destination.mkdir(parents=True)
     shutil.copy2(source, destination / EXE_NAME)
+    if runtime_payload is not None:
+        stage_runtime(destination, runtime_payload)
     for name in ("LICENSE", "LICENSE-note.txt"):
         candidate = ROOT / name
         if candidate.is_file():
@@ -391,6 +410,30 @@ def stage(source: Path, destination: Path) -> Path:
         shutil.copy2(sbom, licences / "sbom.json")
     stage_third_party_licences(licences)
     return destination
+
+
+def stage_runtime(destination: Path, payload: Path) -> dict[str, object]:
+    """Copy the private interpreter and the Python package tree into the payload.
+
+    ``RUNTIME.json`` (written by the builder) is copied along so the installed tree
+    says which CPython version and lock file produced it.
+    """
+
+    if not (payload / "python").is_dir():
+        raise BuildError(f"the runtime payload has no python directory: {payload}")
+    if not (payload / "runtime" / "sidecar" / "__init__.py").is_file():
+        raise BuildError(f"the runtime payload has no runtime/sidecar package: {payload}")
+    for name in ("python", "runtime"):
+        target = destination / name
+        if target.exists():
+            shutil.rmtree(target)
+        shutil.copytree(payload / name, target, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+    receipt = payload / "RUNTIME.json"
+    if receipt.is_file():
+        shutil.copy2(receipt, destination / "RUNTIME.json")
+    files = sum(1 for item in destination.rglob("*") if item.is_file())
+    size = sum(item.stat().st_size for item in destination.rglob("*") if item.is_file())
+    return {"payloadFiles": files, "payloadBytes": size, "runtime": str(payload)}
 
 
 def stage_third_party_licences(licences: Path) -> Path | None:
@@ -445,7 +488,7 @@ def stage_third_party_licences(licences: Path) -> Path | None:
     return licences / "THIRD-PARTY-NOTICES.txt"
 
 
-def package(*, build_receipt: dict | None = None, workdir: Path | None = None) -> dict:
+def package(*, build_receipt: dict | None = None, workdir: Path | None = None, runtime_payload: Path | None = None) -> dict:
     """Assemble the distributable folder: setup program plus the payload it installs.
 
     The setup program copies from its own directory, so the folder (and the zip of it) is
@@ -453,7 +496,7 @@ def package(*, build_receipt: dict | None = None, workdir: Path | None = None) -
     """
 
     workdir = workdir or ROOT / ".work" / "installer"
-    receipt = build_receipt or build(workdir=workdir)
+    receipt = build_receipt or build(workdir=workdir, runtime_payload=runtime_payload)
     payload = workdir / "payload"
     folder_name = f"{PRODUCT.replace(' ', '')}-{VERSION}-win-x64"
     target = ROOT / "dist" / folder_name
@@ -489,7 +532,7 @@ def package(*, build_receipt: dict | None = None, workdir: Path | None = None) -
     }
 
 
-def build(*, source: Path | None = None, workdir: Path | None = None) -> dict:
+def build(*, source: Path | None = None, workdir: Path | None = None, runtime_payload: Path | None = None) -> dict:
     """Compile the setup program and return a receipt describing the artifact."""
 
     compiler = csc_path()
@@ -497,7 +540,7 @@ def build(*, source: Path | None = None, workdir: Path | None = None) -> dict:
         raise BuildError("csc.exe was not found: no .NET Framework compiler on this machine")
     source = source or ROOT / "apps" / "desktop" / "src-tauri" / "target" / "release" / EXE_NAME
     workdir = workdir or ROOT / ".work" / "installer"
-    payload = stage(source, workdir / "payload")
+    payload = stage(source, workdir / "payload", runtime_payload)
 
     source_file = workdir / "Setup.cs"
     source_file.write_text(
@@ -560,5 +603,20 @@ def build(*, source: Path | None = None, workdir: Path | None = None) -> dict:
 
 
 if __name__ == "__main__":  # pragma: no cover - manual entry point
-    receipt = build()
-    print(receipt)
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Build the ResearchForge Windows distribution.")
+    parser.add_argument(
+        "--runtime-payload",
+        default=None,
+        help="directory produced by scripts/rc1_build_runtime.py (python/ + runtime/ + RUNTIME.json)",
+    )
+    parser.add_argument("--workdir", default=None, help="scratch directory (default: .work/installer)")
+    parser.add_argument("--skip-package", action="store_true", help="only compile the setup program")
+    args = parser.parse_args()
+    payload = Path(args.runtime_payload) if args.runtime_payload else None
+    if args.skip_package:
+        receipt = build(runtime_payload=payload, workdir=Path(args.workdir) if args.workdir else None)
+    else:
+        receipt = package(runtime_payload=payload, workdir=Path(args.workdir) if args.workdir else None)
+    print(json.dumps(receipt, indent=2, ensure_ascii=False))

@@ -19,6 +19,28 @@
 
 ---
 
+## 0.1 验证层级与状态口径（F5 更新 · 2026-11-22）
+
+为避免把「环境里能跑」误写成「发行包能跑」，把「回放」误写成「实时」，本轮明确以下口径。
+**任何未完成的功能不得标记为 REAL，任何历史回放测试不得写成实时 Agent 测试。**
+
+| 验证层级 | 含义 | 本轮结论 | 证据 |
+| --- | --- | --- | --- |
+| 开发环境测试通过 | 在源码仓库与开发虚拟环境（`.venv`）中运行测试 / 门禁 | **PASS**：`pytest` 108 passed / 1 skipped；p3 / p4 / p7_ux 门禁 `ok:true`；Rust 9 passed / 0 failed；TypeScript 检查通过 | `evidence/p3_gate.json`、`evidence/p4_gate.json`、`evidence/p7_ux.json`、`docs/audit/STARTUP_RUNTIME_FIX_REPORT.md` |
+| 桌面发行包测试通过 | 脱离源码仓库与开发虚拟环境，双击发行包 EXE 实测 | **PASS（内部 RC1）**：`ResearchForge-0.1.1-rc1` 独立目录运行，sidecar 1.48 s 就绪，30 分钟稳定性观察通过，论文工作区/文献/DOCX 实测通过 | `evidence/rc1_acceptance.json`、`evidence/rc1_stability.json`、`docs/audit/RELEASE_0.1.1_RC1_ACCEPTANCE.md` |
+| 历史回放模式 | 不接实时执行器，仅回放历史事件 | **未启用**：仅当显式设置 `RF_REPLAY_MODE` 时才会出现；默认启动为实时，状态来自真实生命周期 | `docs/audit/STARTUP_RUNTIME_FIX_REPORT.md` §3 |
+| 真实 Agent 实时执行 | sidecar ready、本地执行器已连接、可跑真实 Agent 回合 | **部分可用**：sidecar 实时已连接、文献（Crossref）与 DOCX 真实可用；**Agent 回合需 `DEEPSEEK_API_KEY`，本轮未配置，未验证真实模型回合** | `evidence/rc1_acceptance.json` → `runtime_grid`（`DEEPSEEK_API_KEY: 未设置`） |
+| 内部测试版本 | 内部 / QA 用途，未签名、未对外分发 | **当前即此**：`0.1.1-rc1` 为内部测试候选，未签名、未公开分发 | 本报告 §3、§4.3 |
+| 正式发行版本 | 对外销售 / 公开下载 | **尚未达成**：无代码签名证书、法律文本未审、经营主体 / 支付 / 备案未办、ARC 未接入、6 条残余漏洞、无第二台机器验证（见 §4.3） | §4.3、§5 |
+
+**明确不做的事（本轮）**：
+
+- **未**把任何「历史回放」记录写成「实时 Agent 执行」；
+- 论文工作区的 **AI 写作尚未实现**（F6 审计为 **MISSING**），**不得**标记为 REAL，也不得在验收中宣称通过（见 `docs/audit/AI_WRITING_INTEGRATION_AUDIT.md`）；
+- 「内部测试版本」与「正式发行版本」严格区分：`0.1.1-rc1` 仅为内部测试候选，**未**公开分发、**未**覆盖 `0.1.0`。
+
+---
+
 ## 1. 测试与验证结果（本机真实执行）
 
 ```

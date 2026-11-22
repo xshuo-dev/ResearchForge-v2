@@ -1,0 +1,98 @@
+{
+  "ok": true,
+  "steps": {},
+  "env_rf_keys": [],
+  "runtime_grid_early": {
+    "状态": "实时执行已连接",
+    "Python 路径": "E:\\rf-rc1-accept\\ResearchForge-0.1.1-rc1-win-x64\\python\\python.exe",
+    "Python 版本": "3.12.14",
+    "解释器来源": "packaged（随发行包分发）",
+    "PYTHONPATH": "E:\\rf-rc1-accept\\ResearchForge-0.1.1-rc1-win-x64",
+    "Sidecar": "已就绪 pid 12968 · 127.0.0.1:59844 · 493 ms",
+    "API 健康": "loopback 接口已应答（每启动令牌）",
+    "工作区根": "E:\\rf-rc1-accept\\ResearchForge-0.1.1-rc1-win-x64\\workspaces",
+    "历史存储": "C:\\Users\\24866\\AppData\\Roaming\\com.researchforge.desktop",
+    "最近采集": "—",
+    "DEEPSEEK_API_KEY": "未设置：Agent 回合不可用",
+    "Shell 版本": "v0.1.1-rc1 · tauri2"
+  },
+  "topbar_chips": [
+    "正在初始化",
+    "执行器 正在启动",
+    "v0.1.0",
+    "Python —",
+    "rf.task.event.v1"
+  ],
+  "topbar_chips_after_live": [
+    "实时执行已连接",
+    "执行器已连接 :53279",
+    "v0.1.1-rc1",
+    "Python 3.12.14",
+    "rf.task.event.v1"
+  ],
+  "launch_to_live_s": 1.48,
+  "runtime_grid": {
+    "状态": "实时执行已连接",
+    "Python 路径": "E:\\rf-rc1-accept\\ResearchForge-0.1.1-rc1-win-x64\\python\\python.exe",
+    "Python 版本": "3.12.14",
+    "解释器来源": "packaged（随发行包分发）",
+    "PYTHONPATH": "E:\\rf-rc1-accept\\ResearchForge-0.1.1-rc1-win-x64",
+    "Sidecar": "已就绪 pid 12968 · 127.0.0.1:59844 · 493 ms",
+    "API 健康": "loopback 接口已应答（每启动令牌）",
+    "工作区根": "E:\\rf-rc1-accept\\ResearchForge-0.1.1-rc1-win-x64\\workspaces",
+    "历史存储": "C:\\Users\\24866\\AppData\\Roaming\\com.researchforge.desktop",
+    "最近采集": "—",
+    "DEEPSEEK_API_KEY": "未设置：Agent 回合不可用",
+    "Shell 版本": "v0.1.1-rc1 · tauri2"
+  },
+  "thesis_open_no_project": "",
+  "thesis_overlay_present": true,
+  "project_selected": "prj_9f4d03883f08",
+  "chapters": 10,
+  "save_notice": "已保存 摘要（版本 1）",
+  "works": [
+    {
+      "title": "Is Attention All You Need?",
+      "meta": "Patrick Mineault · 2025 · From Human Attention to Computational Attention",
+      "pill": "unverified",
+      "prov": "crossref · 921ms"
+    },
+    {
+      "title": "Attention Is All You Need: An Analysis Of The Valuation Of Artificial Intelligence Tokens",
+      "meta": "Mfon Akpan · 2024 · —",
+      "pill": "unverified",
+      "prov": "crossref · 921ms"
+    },
+    {
+      "title": "All You Need Is LSD",
+      "meta": "Leo Butler · 2018 · All You Need Is LSD",
+      "pill": "unverified",
+      "prov": "crossref · 921ms"
+    }
+  ],
+  "export": {
+    "head": "docx · 36.3 KB · 原生 docx",
+    "path": "C:\\Users\\24866\\AppData\\Roaming\\com.researchforge.desktop\\projects\\rc1-验收论文项目-163fb6\\thesis\\thesis.docx",
+    "sha": "sha256 8575340b2bdfe4749c55c79d943ffb6ab3be03867f6bc69b002874dd6d044c27"
+  },
+  "docx_exists": true,
+  "docx_bytes": 37200,
+  "docx_sha256": "8575340b2bdfe4749c55c79d943ffb6ab3be03867f6bc69b002874dd6d044c27",
+  "docx_path": "C:\\Users\\24866\\AppData\\Roaming\\com.researchforge.desktop\\projects\\rc1-验收论文项目-163fb6\\thesis\\thesis.docx",
+  "docx_opens": true,
+  "docx_paragraphs": 15,
+  "chapters_after_restart": 10,
+  "body_after_restart": "# 引言\n\n深度学习的注意力机制改变了序列建模的方式。本文检查它在小样本场景下的表现。\n\n如图 9 所示，训练曲线在第三轮出现拐点。\n\n图 1: 训练损失随轮次的变化\n\n我们还需要说明设备条件与随机种子，避免把未运行的结果当成结论。\n",
+  "body_persisted": true,
+  "db": {
+    "path": "C:\\Users\\24866\\AppData\\Roaming\\com.researchforge.desktop\\sidecar\\researchforge.db",
+    "present": true,
+    "thesis_projects": 1,
+    "thesis_chapters": 10,
+    "thesis_documents": 5
+  },
+  "ai_writing": {
+    "status": "BLOCKED",
+    "reason": "F6 audit found no real model call chain in the thesis path; not exercised."
+  }
+}

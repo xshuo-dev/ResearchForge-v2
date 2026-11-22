@@ -12,9 +12,9 @@
   },
   "detail": {
     "base": {
-      "buttonCount": 21,
+      "buttonCount": 22,
       "unnamedButtons": 0,
-      "focusableVisible": 21,
+      "focusableVisible": 22,
       "overlays": [],
       "docScrollHeight": 940,
       "docClientHeight": 940,
@@ -34,9 +34,9 @@
       }
     },
     "small": {
-      "buttonCount": 21,
+      "buttonCount": 22,
       "unnamedButtons": 0,
-      "focusableVisible": 21,
+      "focusableVisible": 22,
       "overlays": [],
       "docScrollHeight": 720,
       "docClientHeight": 720,
@@ -56,9 +56,9 @@
       }
     },
     "large": {
-      "buttonCount": 21,
+      "buttonCount": 22,
       "unnamedButtons": 0,
-      "focusableVisible": 21,
+      "focusableVisible": 22,
       "overlays": [],
       "docScrollHeight": 2160,
       "docClientHeight": 2160,
@@ -78,9 +78,9 @@
       }
     },
     "scaled": {
-      "buttonCount": 21,
+      "buttonCount": 22,
       "unnamedButtons": 0,
-      "focusableVisible": 21,
+      "focusableVisible": 22,
       "overlays": [],
       "docScrollHeight": 720,
       "docClientHeight": 720,
@@ -107,7 +107,14 @@
         "overlays": 0
       }
     },
-    "escape_论文工作室": "unavailable",
+    "escape_论文工作室": {
+      "before": {
+        "overlays": 1
+      },
+      "after": {
+        "overlays": 0
+      }
+    },
     "escape_深度科研": {
       "before": {
         "overlays": 1
@@ -126,6 +133,7 @@
     },
     "escape": {
       "本地执行": true,
+      "论文工作室": true,
       "深度科研": true,
       "扩展中心": true
     }

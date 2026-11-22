@@ -1,0 +1,14 @@
+﻿{
+    "duration_s":  1800,
+    "actually_ran_s":  1810.6,
+    "started_utc":  1795341467.5677974,
+    "pid":  34292,
+    "cdp_port":  51242,
+    "survived":  true,
+    "crash_seconds":  null,
+    "checks_total":  60,
+    "checks_probed":  30,
+    "checks_live":  30,
+    "log_out":  "E:\\ResearchForge\\evidence\\logs\\rc1_stability.out.log",
+    "log_err":  "E:\\ResearchForge\\evidence\\logs\\rc1_stability.err.log"
+}

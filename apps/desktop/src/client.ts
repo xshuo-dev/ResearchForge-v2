@@ -2,6 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 
 import type {
+  RuntimeInfo,
   ResearchCommand,
   ResearchRun,
   MarketEntry,
@@ -664,6 +665,16 @@ export const liveClient: LiveClient = {
     return { entry: normalizeMarket(raw.entry as Raw), receipt: (raw.receipt as Record<string, unknown>) ?? {} };
   },
   removeMarket: async (id: string) => ({ removed: bool((await invoke<Raw>("remove_market", { id })).removed) }),
+  runtimeInfo: async () => (await invoke<RuntimeInfo>("runtime_info")),
+  retrySidecar: async () => {
+    const raw = await invoke<Raw>("retry_sidecar");
+    return {
+      ok: bool(raw.ok),
+      already: bool(raw.already),
+      error: raw.error === undefined || raw.error === null ? undefined : str(raw.error, ""),
+      sidecar: (raw.sidecar as Raw | null) ?? null ? (raw.sidecar as never) : null,
+    };
+  },
   setExtensionState: async (id: string, state: "enabled" | "disabled") => {
     const raw = await invoke<Raw>("set_extension_state", { id, stateName: state });
     return { extension: (raw.extension as Record<string, unknown>) ?? {} };

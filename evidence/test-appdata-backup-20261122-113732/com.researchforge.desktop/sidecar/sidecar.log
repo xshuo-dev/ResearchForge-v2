@@ -1,0 +1,12 @@
+sidecar "GET /v1/runs HTTP/1.1" 200 -
+sidecar "GET /v1/history HTTP/1.1" 200 -
+sidecar "GET /v1/projects HTTP/1.1" 200 -
+sidecar "POST /v1/projects HTTP/1.1" 200 -
+sidecar "POST /v1/thesis HTTP/1.1" 200 -
+sidecar "PUT /v1/thesis/prj_8145ac3fe95c/chapter HTTP/1.1" 200 -
+sidecar "POST /v1/thesis/prj_8145ac3fe95c/search HTTP/1.1" 200 -
+sidecar "POST /v1/thesis/prj_8145ac3fe95c/export HTTP/1.1" 200 -
+sidecar "GET /v1/runs HTTP/1.1" 200 -
+sidecar "GET /v1/history HTTP/1.1" 200 -
+sidecar "GET /v1/projects HTTP/1.1" 200 -
+sidecar "GET /v1/thesis/prj_8145ac3fe95c HTTP/1.1" 200 -

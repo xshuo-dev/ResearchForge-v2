@@ -19,6 +19,8 @@ use std::time::{Duration, Instant};
 
 use serde_json::{json, Value};
 
+use crate::runtime::PythonRuntime;
+
 const READY_TIMEOUT: Duration = Duration::from_secs(25);
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(20);
 const MAX_RESPONSE: usize = 32 * 1024 * 1024;
@@ -28,6 +30,11 @@ pub struct Sidecar {
     pub port: u16,
     pub pid: u32,
     pub python: PathBuf,
+    pub python_version: String,
+    pub source: String,
+    pub packaged: bool,
+    pub repo: PathBuf,
+    pub ready_ms: u64,
     token: String,
 }
 
@@ -37,32 +44,12 @@ fn hex_token() -> Result<String, String> {
     Ok(bytes.iter().map(|byte| format!("{byte:02x}")).collect())
 }
 
-/// Find the interpreter to run the sidecar with.
-///
-/// Order: explicit override (`RF_PYTHON`), then the repository virtualenv that
-/// P0-B built, then whatever `python` resolves to. The venv matters because it is
-/// the only interpreter known to have the runtime dependencies installed.
-fn find_python(repo: &Path) -> PathBuf {
-    if let Ok(raw) = std::env::var("RF_PYTHON") {
-        if !raw.trim().is_empty() {
-            return PathBuf::from(raw);
-        }
-    }
-    let candidate = if cfg!(windows) {
-        repo.join(".venv").join("Scripts").join("python.exe")
-    } else {
-        repo.join(".venv").join("bin").join("python3")
-    };
-    if candidate.is_file() {
-        return candidate;
-    }
-    PathBuf::from(if cfg!(windows) { "python" } else { "python3" })
-}
-
 impl Sidecar {
-    pub fn spawn(workspaces: &Path, state_dir: &Path, repo: &Path) -> Result<Self, String> {
+    pub fn spawn(workspaces: &Path, state_dir: &Path, runtime: &PythonRuntime) -> Result<Self, String> {
         let token = hex_token()?;
-        let python = find_python(repo);
+        let python = runtime.python.clone();
+        let repo = runtime.repo.clone();
+        let started = Instant::now();
         std::fs::create_dir_all(state_dir)
             .map_err(|err| format!("cannot create sidecar state dir {state_dir:?}: {err}"))?;
 
@@ -76,9 +63,10 @@ impl Sidecar {
             .arg(state_dir)
             .arg("--parent-pid")
             .arg(std::process::id().to_string())
-            .current_dir(repo)
+            .current_dir(&repo)
             .env("RF_SIDECAR_TOKEN", &token)
-            .env("PYTHONPATH", repo)
+            .env("PYTHONPATH", &repo)
+            .env("PYTHONNOUSERSITE", "1")
             .env("PYTHONIOENCODING", "utf-8")
             .env("PYTHONUTF8", "1")
             .stdin(Stdio::null())
@@ -91,9 +79,14 @@ impl Sidecar {
             command.creation_flags(0x0800_0000);
         }
 
-        let mut child = command
-            .spawn()
-            .map_err(|err| format!("cannot start sidecar with {python:?}: {err}"))?;
+        let mut child = command.spawn().map_err(|err| {
+            format!(
+                "cannot start the sidecar with {} ({} {}): {err}",
+                python.display(),
+                runtime.source,
+                runtime.version
+            )
+        })?;
         let pid = child.id();
         let stdout = child.stdout.take().ok_or("sidecar stdout unavailable")?;
         let mut reader = BufReader::new(stdout);
@@ -115,7 +108,12 @@ impl Sidecar {
                         child,
                         port,
                         pid,
-                        python,
+                        python: python.clone(),
+                        python_version: runtime.version.clone(),
+                        source: runtime.source.to_string(),
+                        packaged: runtime.packaged,
+                        repo: repo.clone(),
+                        ready_ms: started.elapsed().as_millis() as u64,
                         token,
                     });
                 }
@@ -126,11 +124,27 @@ impl Sidecar {
         if let Some(mut handle) = child.stderr.take() {
             let _ = handle.read_to_string(&mut stderr);
         }
+        let exit = child.try_wait().ok().flatten();
         let _ = child.kill();
         let _ = child.wait();
+        let exit_note = match exit {
+            Some(status) => format!("exit code {status}"),
+            None => "still running when the ready timeout expired".to_string(),
+        };
+        // A launch failure has to name the interpreter, the missing module and the
+        // exit status: "startup failed" alone is what made the 0.1.0 report useless.
         Err(format!(
-            "sidecar did not become ready within {READY_TIMEOUT:?}; stderr: {}",
-            stderr.trim()
+            "sidecar did not become ready within {READY_TIMEOUT:?} ({exit_note}); python: {} ({} {}); \
+             PYTHONPATH: {}; stderr: {}",
+            python.display(),
+            runtime.source,
+            runtime.version,
+            repo.display(),
+            if stderr.trim().is_empty() {
+                "<empty: the process printed nothing>"
+            } else {
+                stderr.trim()
+            }
         ))
     }
 
@@ -197,6 +211,11 @@ impl Sidecar {
             "port": self.port,
             "pid": self.pid,
             "python": self.python.display().to_string(),
+            "pythonVersion": self.python_version,
+            "source": self.source,
+            "packaged": self.packaged,
+            "repo": self.repo.display().to_string(),
+            "readyMs": self.ready_ms,
             "endpoint": self.base(),
             "auth": "per-launch token (in memory only)",
         })

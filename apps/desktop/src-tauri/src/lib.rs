@@ -7,6 +7,7 @@
 //! (P0-C) no agent process exists at all, and `request_stop` says so instead of
 //! pretending to stop something.
 
+mod runtime;
 mod sidecar;
 mod store;
 mod workspace;
@@ -38,6 +39,9 @@ pub struct AppState {
     /// Why the sidecar is not running, surfaced in `bootstrap` so a degraded
     /// state is visible in the UI instead of silently changing behaviour.
     pub sidecar_error: Mutex<Option<String>>,
+    /// The interpreter the shell resolved (or why it could not). Diagnostics
+    /// read this instead of guessing from the process environment.
+    pub runtime: Mutex<Option<runtime::PythonRuntime>>,
 }
 
 type R<T> = Result<T, String>;
@@ -791,23 +795,120 @@ fn bootstrap(state: tauri::State<'_, AppState>) -> R<Value> {
         Some(Ok(value)) => value,
         _ => state.store.history(),
     };
+    // Status is derived from the real lifecycle, not from a constant: `live`
+    // means the sidecar answered the ready ticket, `failed` means startup was
+    // attempted and produced an error, `replay` only when the operator asked for
+    // a replay build, and `initializing` covers the window before either.
+    let sidecar_error = state.sidecar_error.lock().ok().and_then(|guard| guard.clone());
+    let forced_replay = std::env::var("RF_REPLAY_MODE")
+        .map(|value| !value.trim().is_empty() && value.trim() != "0")
+        .unwrap_or(false);
+    let (mode, mode_label) = if sidecar_info.is_some() {
+        ("live", "实时执行已连接")
+    } else if forced_replay {
+        ("replay", "历史事件回放")
+    } else if sidecar_error.is_some() {
+        ("failed", "运行时初始化失败")
+    } else {
+        ("initializing", "正在初始化")
+    };
+    let runtime_info = state
+        .runtime
+        .lock()
+        .ok()
+        .and_then(|guard| guard.as_ref().map(|runtime| runtime.describe()));
     Ok(json!({
         "app": {
             "name": "ResearchForge Desktop",
             "version": env!("CARGO_PKG_VERSION"),
-            "mode": "replay",
-            "modeLabel": "历史事件回放",
-            "liveRuntime": false,
+            "mode": mode,
+            "modeLabel": mode_label,
+            "liveRuntime": mode == "live",
             "shell": "tauri2",
+            "runtime": runtime_info,
         },
         "root": workspace::display_path(&root),
         "store": state.store.describe(),
         "history": history,
         "runs": runs,
         "sidecar": sidecar_info,
-        "sidecarError": state.sidecar_error.lock().ok().and_then(|guard| guard.clone()),
+        "sidecarError": sidecar_error,
         "contract": { "schema": "rf.task.event.v1", "runtime": "openhands" },
     }))
+}
+
+/// Everything the diagnostics panel needs, with no credential material.
+#[tauri::command]
+fn runtime_info(state: tauri::State<'_, AppState>) -> R<Value> {
+    let runtime = state
+        .runtime
+        .lock()
+        .ok()
+        .and_then(|guard| guard.as_ref().map(|runtime| runtime.describe()));
+    let sidecar = state
+        .sidecar
+        .lock()
+        .ok()
+        .and_then(|guard| guard.as_ref().map(|worker| worker.describe()));
+    let error = state.sidecar_error.lock().ok().and_then(|guard| guard.clone());
+    let root = root_of(&state)?;
+    let status = if sidecar.is_some() {
+        "live"
+    } else if error.is_some() {
+        "failed"
+    } else {
+        "initializing"
+    };
+    Ok(json!({
+        "status": status,
+        "runtime": runtime,
+        "sidecar": sidecar,
+        "error": error,
+        "workspaceRoot": workspace::display_path(&root),
+        "pythonFromEnv": std::env::var("RF_PYTHON").ok().filter(|value| !value.trim().is_empty()),
+        "apiKeyPresent": std::env::var("DEEPSEEK_API_KEY").map(|value| !value.trim().is_empty()).unwrap_or(false),
+        "processId": std::process::id(),
+        "capturedAtUnix": std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|delta| delta.as_secs()).unwrap_or(0),
+    }))
+}
+
+/// Ask the shell to try the sidecar again without restarting the window.
+#[tauri::command]
+fn retry_sidecar(state: tauri::State<'_, AppState>) -> R<Value> {
+    if state.sidecar.lock().map(|guard| guard.is_some()).unwrap_or(false) {
+        return Ok(json!({ "ok": true, "already": true, "sidecar": state.sidecar.lock().ok().and_then(|guard| guard.as_ref().map(|worker| worker.describe())) }));
+    }
+    let root = root_of(&state)?;
+    let exe_dir = std::env::current_exe()
+        .ok()
+        .and_then(|path| path.parent().map(std::path::Path::to_path_buf))
+        .unwrap_or_else(|| root.clone());
+    let cwd = std::env::current_dir().unwrap_or_else(|_| root.clone());
+    let python_runtime = runtime::locate(&exe_dir, &cwd)?;
+    state.store.audit("runtime_resolved", &python_runtime.describe());
+    if let Ok(mut guard) = state.runtime.lock() {
+        *guard = Some(python_runtime.clone());
+    }
+    match sidecar::Sidecar::spawn(&root, &state.store.path("sidecar"), &python_runtime) {
+        Ok(worker) => {
+            let info = worker.describe();
+            state.store.audit("sidecar_start", &info);
+            if let Ok(mut guard) = state.sidecar.lock() {
+                *guard = Some(worker);
+            }
+            if let Ok(mut guard) = state.sidecar_error.lock() {
+                *guard = None;
+            }
+            Ok(json!({ "ok": true, "already": false, "sidecar": info }))
+        }
+        Err(err) => {
+            state.store.audit("sidecar_start_failed", &json!({ "error": err, "retry": true }));
+            if let Ok(mut guard) = state.sidecar_error.lock() {
+                *guard = Some(err.clone());
+            }
+            Ok(json!({ "ok": false, "already": false, "error": err }))
+        }
+    }
 }
 
 #[tauri::command]
@@ -1011,6 +1112,7 @@ pub fn build_state(preferred_store_dir: PathBuf, configured_root: Option<String>
         live: Mutex::new(Vec::new()),
         sidecar: Mutex::new(None),
         sidecar_error: Mutex::new(None),
+        runtime: Mutex::new(None),
     })
 }
 
@@ -1077,6 +1179,7 @@ pub fn run() {
                 live: Mutex::new(Vec::new()),
                 sidecar: Mutex::new(None),
                 sidecar_error: Mutex::new(None),
+                runtime: Mutex::new(None),
             });
 
             // ---- Python sidecar -------------------------------------------
@@ -1085,20 +1188,50 @@ pub fn run() {
             // start we keep running on the in-process reader, but the reason is
             // surfaced in `bootstrap.sidecarError` rather than hidden.
             let state = app.state::<AppState>();
-            let repo = root
-                .parent()
-                .map(std::path::Path::to_path_buf)
+            // The interpreter is resolved explicitly: a shipping build runs the
+            // Python that travelled with it, never one inherited from PATH.
+            let exe_dir = std::env::current_exe()
+                .ok()
+                .and_then(|path| path.parent().map(std::path::Path::to_path_buf))
                 .unwrap_or_else(|| root.clone());
-            match sidecar::Sidecar::spawn(&root, &state.store.path("sidecar"), &repo) {
-                Ok(worker) => {
-                    let info = worker.describe();
-                    state.store.audit("sidecar_start", &info);
-                    if let Ok(mut guard) = state.sidecar.lock() {
-                        *guard = Some(worker);
+            let cwd = std::env::current_dir().unwrap_or_else(|_| root.clone());
+            match runtime::locate(&exe_dir, &cwd) {
+                Ok(python_runtime) => {
+                    let described = python_runtime.describe();
+                    state.store.audit("runtime_resolved", &described);
+                    let repo = python_runtime.repo.clone();
+                    if let Ok(mut guard) = state.runtime.lock() {
+                        *guard = Some(python_runtime.clone());
+                    }
+                    match sidecar::Sidecar::spawn(
+                        &root,
+                        &state.store.path("sidecar"),
+                        &python_runtime,
+                    ) {
+                        Ok(worker) => {
+                            let info = worker.describe();
+                            state.store.audit("sidecar_start", &info);
+                            if let Ok(mut guard) = state.sidecar.lock() {
+                                *guard = Some(worker);
+                            }
+                        }
+                        Err(err) => {
+                            state.store.audit(
+                                "sidecar_start_failed",
+                                &json!({
+                                    "error": err,
+                                    "python": described,
+                                    "repo": repo.display().to_string(),
+                                }),
+                            );
+                            if let Ok(mut guard) = state.sidecar_error.lock() {
+                                *guard = Some(err);
+                            }
+                        }
                     }
                 }
                 Err(err) => {
-                    state.store.audit("sidecar_start_failed", &json!({ "error": err }));
+                    state.store.audit("runtime_unavailable", &json!({ "error": err }));
                     if let Ok(mut guard) = state.sidecar_error.lock() {
                         *guard = Some(err);
                     }
@@ -1145,6 +1278,8 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             bootstrap,
+            runtime_info,
+            retry_sidecar,
             list_runs,
             read_events,
             list_files,

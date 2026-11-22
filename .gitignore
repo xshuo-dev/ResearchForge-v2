@@ -47,3 +47,8 @@ x.bib
 matplotlib-*/
 pip-*/
 evidence/p7_pilot/
+
+# --- RC1 acceptance scratch / bug artifacts (not committed) ---
+.probe/
+System.Collections.Specialized.OrderedDictionary
+docs/audit/*.lock

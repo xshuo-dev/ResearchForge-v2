@@ -88,20 +88,63 @@ export interface History {
   entries: HistoryEntry[];
 }
 
+export type RuntimeSource = "override" | "packaged" | "repository" | "path";
+
+export interface PythonRuntimeInfo {
+  pythonPath: string;
+  pythonVersion: string;
+  source: RuntimeSource;
+  packaged: boolean;
+  repo: string;
+  attempts: Array<Record<string, unknown>>;
+}
+
+export interface SidecarInfo {
+  port: number;
+  pid: number;
+  python: string;
+  pythonVersion?: string;
+  source?: string;
+  packaged?: boolean;
+  repo?: string;
+  readyMs?: number;
+  endpoint: string;
+  auth: string;
+}
+
+/** Lifecycle of the local runtime, as the shell actually observes it. */
+export type RuntimeMode = "initializing" | "live" | "failed" | "replay";
+
 export interface Bootstrap {
   app: {
     name: string;
     version: string;
-    mode: "replay";
+    mode: RuntimeMode;
     modeLabel: string;
     liveRuntime: boolean;
     shell: string;
+    runtime?: PythonRuntimeInfo | null;
   };
   root: string;
   store: { dir: string; degraded: boolean };
   history: History;
   runs: RunInfo[];
+  sidecar?: SidecarInfo | null;
+  sidecarError?: string | null;
   contract: { schema: string; runtime: string };
+}
+
+/** Diagnostics payload: no credential material is ever included. */
+export interface RuntimeInfo {
+  status: RuntimeMode;
+  runtime: PythonRuntimeInfo | null;
+  sidecar: SidecarInfo | null;
+  error: string | null;
+  workspaceRoot: string;
+  pythonFromEnv: string | null;
+  apiKeyPresent: boolean;
+  processId: number;
+  capturedAtUnix: number;
 }
 
 export interface StopResult {

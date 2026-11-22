@@ -141,13 +141,19 @@ type Claim = {
 
 export function ThesisPanel({
   live,
-  projectId,
+  projectId: initialProjectId,
+  onProjectChange,
   onClose,
 }: {
   live: LiveClient;
+  /** May be empty: the studio is reachable before any project exists (F2). */
   projectId: string;
+  onProjectChange?: (projectId: string) => void;
   onClose: () => void;
 }) {
+  const [projectId, setProjectId] = useState(initialProjectId);
+  const [projects, setProjects] = useState<Array<{ id: string; name: string }>>([]);
+  const [newProjectName, setNewProjectName] = useState("");
   const [tab, setTab] = useState<Tab>("chapters");
   const [space, setSpace] = useState<any | null>(null);
   const [active, setActive] = useState<string>("ch_intro");
@@ -174,6 +180,42 @@ export function ThesisPanel({
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const list = await live.listProjects();
+        if (!cancelled) setProjects(list.map((item: any) => ({ id: item.id, name: item.name })));
+      } catch {
+        // A dead runtime is reported by the diagnostics panel, not by this list.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [live]);
+
+  const pickProject = (next: string) => {
+    setProjectId(next);
+    setSpace(null);
+    onProjectChange?.(next);
+  };
+
+  const createProject = () =>
+    guard(async () => {
+      const name = newProjectName.trim();
+      if (!name) {
+        setNotice({ tone: "bad", text: "请先给项目起个名字。" });
+        return;
+      }
+      const created = await live.createProject(name);
+      setProjects((previous) => [...previous, { id: created.id, name: created.name }]);
+      setNewProjectName("");
+      pickProject(created.id);
+      setNotice({ tone: "ok", text: `已创建项目 ${created.name}` });
+    });
+
+
 
   const chapters = useMemo(() => (space?.chapters || []) as any[], [space]);
   const current = chapters.find((item) => item.chapterId === active) || chapters[0];
@@ -196,6 +238,10 @@ export function ThesisPanel({
 
   const create = () =>
     guard(async () => {
+      if (!projectId) {
+        setNotice({ tone: "bad", text: "先选择一个项目，或现场新建一个。" });
+        return;
+      }
       const payload = await live.createThesis({ projectId, title, degree });
       setSpace(payload);
       setNotice({ tone: "ok", text: `已创建${degree === "undergraduate" ? "本科" : "硕士"}工作区：${payload.chapters.length} 章` });
@@ -204,6 +250,10 @@ export function ThesisPanel({
 
   const load = () =>
     guard(async () => {
+      if (!projectId) {
+        setNotice({ tone: "bad", text: "先选择一个项目，或现场新建一个。" });
+        return;
+      }
       const payload = await live.loadThesis(projectId);
       setSpace(payload);
       setActive(payload.chapters[0]?.chapterId || "ch_intro");
@@ -277,7 +327,7 @@ export function ThesisPanel({
           </span>
         </div>
         <div className="thesis-actions">
-          <button className="chip" onClick={load} disabled={busy}>载入</button>
+          <button className="chip" onClick={load} disabled={busy || !projectId}>载入</button>
           <button className="chip" onClick={create} disabled={busy}>新建工作区</button>
           <button className="chip" onClick={onClose}>关闭</button>
         </div>
@@ -285,6 +335,26 @@ export function ThesisPanel({
 
       {!space && (
         <div className="thesis-setup">
+          <label>
+            项目
+            <select value={projectId} onChange={(event) => pickProject(event.target.value)}>
+              <option value="">（未选择）</option>
+              {projects.map((item) => (
+                <option key={item.id} value={item.id}>{item.name}</option>
+              ))}
+            </select>
+          </label>
+          <label>
+            新建项目
+            <span className="thesis-newproject">
+              <input
+                value={newProjectName}
+                placeholder="例如：注意力机制小样本复现"
+                onChange={(event) => setNewProjectName(event.target.value)}
+              />
+              <button className="chip" onClick={createProject} disabled={busy}>新建项目</button>
+            </span>
+          </label>
           <label>标题<input value={title} onChange={(event) => setTitle(event.target.value)} /></label>
           <label>
             学位
@@ -297,6 +367,13 @@ export function ThesisPanel({
           <p className="thesis-hint">新建后章节骨架来自 v6 规划：本科 10 章、硕士 11 章，切换学位时正文保留并报告丢弃章节。</p>
         </div>
       )}
+
+      {!space && !projectId && (
+        <p className="thesis-hint">
+          论文工作区不再需要先在「本地执行」里选项目：在上面挑一个项目，或现场新建一个。
+        </p>
+      )}
+
 
       {space && (
         <>

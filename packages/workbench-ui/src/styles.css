@@ -2166,3 +2166,72 @@ button:focus-visible,
     justify-content: center;
   }
 }
+
+/* ---------------------------------------------------------------- runtime diagnostics */
+.status-chip.ok {
+  color: #8ef0c8;
+  border-color: rgba(79, 209, 197, 0.45);
+}
+
+.status-chip.bad {
+  color: #ff9c9c;
+  border-color: rgba(255, 120, 120, 0.5);
+}
+
+.status-chip.diag {
+  cursor: pointer;
+  background: rgba(79, 209, 197, 0.08);
+}
+
+.status-chip.diag:hover {
+  filter: brightness(1.15);
+}
+
+.runtime-overlay .runtime-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow: auto;
+  padding: 14px 18px 18px;
+}
+
+.runtime-grid {
+  display: grid;
+  grid-template-columns: 160px minmax(0, 1fr);
+  gap: 6px 14px;
+  margin: 0;
+}
+
+.runtime-grid dt {
+  color: var(--muted, #9aa4b2);
+}
+
+.runtime-grid dd {
+  margin: 0;
+  word-break: break-all;
+}
+
+.runtime-attempts ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+}
+
+.runtime-attempts li {
+  word-break: break-all;
+}
+
+.runtime-error {
+  white-space: pre-wrap;
+  background: rgba(255, 120, 120, 0.08);
+  border: 1px solid rgba(255, 120, 120, 0.35);
+  border-radius: 8px;
+  padding: 10px 12px;
+  max-height: 220px;
+  overflow: auto;
+}
+
+.thesis-newproject {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}

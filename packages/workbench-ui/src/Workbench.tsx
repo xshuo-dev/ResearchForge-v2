@@ -15,6 +15,7 @@ import LivePanel from "./components/LivePanel";
 import MarketPanel from "./components/MarketPanel";
 import { ThesisPanel } from "./components/ThesisPanel";
 import { ResearchPanel } from "./components/ResearchPanel";
+import RuntimePanel from "./components/RuntimePanel";
 import PreviewOverlay from "./components/PreviewOverlay";
 import RunView, { type TabKey } from "./components/RunView";
 import Sidebar from "./components/Sidebar";
@@ -24,6 +25,20 @@ function normalizeHistory(value: History | { entries?: History["entries"] } | nu
   if (!value) return { version: 1, entries: [] };
   const entries = Array.isArray((value as History).entries) ? (value as History).entries : [];
   return { version: (value as History).version ?? 1, entries };
+}
+
+/** Colour the status chip by lifecycle state instead of by a fixed label. */
+function modeTone(mode: string | undefined): string {
+  switch (mode) {
+    case "live":
+      return "ok";
+    case "failed":
+      return "bad";
+    case "replay":
+      return "warn";
+    default:
+      return "mute";
+  }
 }
 
 interface Toast {
@@ -58,6 +73,7 @@ export default function Workbench({ client: api, live }: WorkbenchProps) {
   const [liveOpen, setLiveOpen] = useState(false);
   const [marketOpen, setMarketOpen] = useState(false);
   const [thesisOpen, setThesisOpen] = useState(false);
+  const [diagnosticsOpen, setDiagnosticsOpen] = useState(false);
   const [researchOpen, setResearchOpen] = useState(false);
   const [selectedProjectId, setSelectedProjectId] = useState<string>("");
 
@@ -86,6 +102,16 @@ export default function Workbench({ client: api, live }: WorkbenchProps) {
       setLoading(false);
     }
   }, []);
+
+  const refresh = useCallback(async () => {
+    try {
+      const payload = await api.bootstrap();
+      setBoot(payload);
+      setRuns(payload.runs);
+    } catch (failure) {
+      setFatal(api.errorMessage(failure));
+    }
+  }, [api]);
 
   useEffect(() => {
     let cancelled = false;
@@ -242,9 +268,25 @@ export default function Workbench({ client: api, live }: WorkbenchProps) {
             <span className="topbar-page">科研工作台</span>
           </div>
           <div className="topbar-right">
-            <span className="status-chip warn">历史事件回放 · 非实时执行</span>
-            <span className="status-chip mute">执行器 未连接</span>
+            <button
+              type="button"
+              className={`status-chip diag ${modeTone(boot?.app.mode)}`}
+              onClick={() => setDiagnosticsOpen(true)}
+              title="查看 Python 运行时、Sidecar 与工作区诊断（不含任何密钥）"
+            >
+              {boot?.app.modeLabel ?? "正在初始化"}
+            </button>
+            <span className={`status-chip ${boot?.app.mode === "live" ? "ok" : boot?.app.mode === "failed" ? "bad" : "mute"}`}>
+              {boot?.app.mode === "live"
+                ? `执行器已连接${boot?.sidecar ? ` :${boot.sidecar.port}` : ""}`
+                : boot?.app.mode === "failed"
+                  ? "执行器 启动失败"
+                  : boot?.app.mode === "replay"
+                    ? "执行器 未连接"
+                    : "执行器 正在启动"}
+            </span>
             <span className="status-chip mute">v{boot?.app.version ?? "0.1.0"}</span>
+            <span className="status-chip mute">Python {boot?.app.runtime?.pythonVersion ?? "—"}</span>
             <span className="status-chip info">{boot?.contract.schema ?? "rf.task.event.v1"}</span>
           </div>
         </div>
@@ -272,7 +314,7 @@ export default function Workbench({ client: api, live }: WorkbenchProps) {
             type="button"
             className="ghost-button"
             onClick={() => setThesisOpen(true)}
-            disabled={!live || !selectedProjectId}
+            disabled={!live}
             title={
               !live
                 ? "该宿主没有本地运行时"
@@ -325,8 +367,21 @@ export default function Workbench({ client: api, live }: WorkbenchProps) {
         {researchOpen && live && (
           <ResearchPanel live={live} projectId={selectedProjectId} onClose={() => setResearchOpen(false)} />
         )}
-      {thesisOpen && live && selectedProjectId && (
-        <ThesisPanel live={live} projectId={selectedProjectId} onClose={() => setThesisOpen(false)} />
+      {thesisOpen && live && (
+        <ThesisPanel
+          live={live}
+          projectId={selectedProjectId ?? ""}
+          onProjectChange={setSelectedProjectId}
+          onClose={() => setThesisOpen(false)}
+        />
+      )}
+      {diagnosticsOpen && (
+        <RuntimePanel
+          client={api}
+          boot={boot}
+          onClose={() => setDiagnosticsOpen(false)}
+          onRefresh={() => void refresh()}
+        />
       )}
         {liveOpen && live && (
         <LivePanel
