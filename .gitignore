@@ -52,3 +52,4 @@ evidence/p7_pilot/
 .probe/
 System.Collections.Specialized.OrderedDictionary
 docs/audit/*.lock
+codex-current-render.png
