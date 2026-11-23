@@ -126,6 +126,7 @@ async function build() {
       json({ preferConst: true }),
       typescript({
         tsconfig: path.join(root, "tsconfig.json"),
+        filterRoot: repo,
         compilerOptions: {
           outDir: undefined,
           declaration: false,
