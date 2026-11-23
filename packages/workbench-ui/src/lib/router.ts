@@ -1,0 +1,37 @@
+import { useCallback, useEffect, useState } from "react";
+
+/** Read the current hash route, always normalised to a leading `/`. */
+export function readHash(): string {
+  if (typeof window === "undefined") return "/";
+  const raw = window.location.hash.replace(/^#/, "").trim();
+  if (!raw) return "/";
+  return raw.startsWith("/") ? raw : `/${raw}`;
+}
+
+/** Programmatic navigation through the hash. */
+export function navigate(path: string): void {
+  if (typeof window === "undefined") return;
+  const clean = path.startsWith("/") ? path : `/${path}`;
+  if (readHash() === clean) return;
+  window.location.hash = clean;
+}
+
+/** Subscribe to hash changes; returns an unsubscribe hook. */
+export function subscribeRoute(onRoute: (path: string) => void): () => void {
+  const handler = () => onRoute(readHash());
+  window.addEventListener("hashchange", handler);
+  return () => window.removeEventListener("hashchange", handler);
+}
+
+/** React hook exposing the live route and a navigate function. */
+export function useRoute(): [string, (path: string) => void] {
+  const [path, setPath] = useState<string>(() => readHash());
+  useEffect(() => subscribeRoute(setPath), []);
+  const go = useCallback((next: string) => navigate(next), []);
+  return [path, go];
+}
+
+/** Split a route into its non-empty segments. */
+export function splitPath(path: string): string[] {
+  return path.split("/").filter(Boolean);
+}
