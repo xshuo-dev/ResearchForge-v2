@@ -1,0 +1,4 @@
+
+> researchforge-workspace@0.1.0 typecheck
+> tsc --noEmit -p apps/desktop/tsconfig.json && tsc --noEmit -p apps/web/tsconfig.json
+

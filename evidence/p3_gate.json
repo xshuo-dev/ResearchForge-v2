@@ -8,17 +8,17 @@
       {
         "title": "Is Attention All You Need?",
         "pill": "unverified",
-        "prov": "crossref · 969ms"
+        "prov": "crossref · 1000ms"
       },
       {
         "title": "Attention Is All You Need: An Analysis Of The Valuation Of Artificial Intelligence Tokens",
         "pill": "unverified",
-        "prov": "crossref · 969ms"
+        "prov": "crossref · 1000ms"
       },
       {
         "title": "All You Need Is LSD",
         "pill": "unverified",
-        "prov": "crossref · 969ms"
+        "prov": "crossref · 1000ms"
       }
     ],
     "claim": "unsupported",
@@ -28,12 +28,12 @@
     ],
     "export": {
       "head": "docx · 36.4 KB · 原生 docx",
-      "path": "E:\\ResearchForge\\.tools\\p3-gate-projects\\论文门禁项目-89a8b9\\thesis\\thesis.docx",
-      "sha": "sha256 cecb62a8a9d98c2fb2430172c6ddb3fc5be37c140b7f1279faf4bbb2beab9350"
+      "path": "E:\\ResearchForge\\.tools\\p3-gate-projects\\论文门禁项目-7af6a2\\thesis\\thesis.docx",
+      "sha": "sha256 5d668bc7e16f040c20c6df74e3dd7359d9fe09293a2d4eb787ebd32d4c51332e"
     }
   },
   "shots": {},
-  "app_pid": 35276,
+  "app_pid": 8116,
   "db": {
     "thesis_projects": 1,
     "thesis_chapters": 10,
@@ -44,6 +44,6 @@
     ]
   },
   "export_on_disk": true,
-  "export_sha16": "cecb62a8a9d98c2f",
+  "export_sha16": "5d668bc7e16f040c",
   "export_bytes": 37300
 }

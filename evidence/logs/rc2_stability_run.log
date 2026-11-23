@@ -1,0 +1,4 @@
+[stability] pid=35492 port=63406 duration=1800s
+True
+[stability] survived=True ran=1811.2s checks=60 live=30
+[stability] report = E:\ResearchForge\evidence\rc2_stability.json

@@ -1,0 +1,17 @@
+[orchestrator] robocopy dist -> isolated
+[orchestrator] isolated = E:\rf-rc2-accept\ResearchForge-0.1.2-rc1-win-x64
+[orchestrator] RF_* keys in this shell: 
+[orchestrator] phase 1 starting
+[orchestrator] phase 1 app pid=17880 port=63977
+{"phase": 1, "ok": true, "error": null}
+True
+[orchestrator] phase 1 driver exit=0
+[orchestrator] phase 2 starting
+[orchestrator] phase 2 app pid=19560 port=63034
+{"phase": 2, "ok": true, "error": null}
+True
+[orchestrator] phase 2 driver exit=0
+[orchestrator] finalize
+{"ok": true, "live_s": 4.9, "python": "E:\\rf-rc2-accept\\ResearchForge-0.1.2-rc1-win-x64\\python\\python.exe", "version": "3.12.14", "source": "packaged���淢�а��ַ���", "docx_sha256": "668ae03bbfecbbe340076cebd219442f40660d4249b4dbf878876276821d8b88", "error_phase1": null, "error_phase2": null}
+[orchestrator] finalize exit=0
+[orchestrator] evidence = E:\ResearchForge\evidence\rc2_acceptance.json

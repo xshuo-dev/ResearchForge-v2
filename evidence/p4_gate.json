@@ -32,10 +32,10 @@
         ]
       ],
       "stages": [
-        "plandone04:30:266 stages planned",
-        "retrievedone04:30:26no literature provider configured; the retrieve stage returned nothing",
-        "experimentdone04:30:29groups: 2",
-        "verifydone04:30:29"
+        "plandone02:55:156 stages planned",
+        "retrievedone02:55:15no literature provider configured; the retrieve stage returned nothing",
+        "experimentdone02:55:17groups: 2",
+        "verifydone02:55:17"
       ]
     },
     "approved": {
@@ -81,36 +81,36 @@
         "approved"
       ],
       "stages": [
-        "plandone04:30:266 stages planned",
-        "retrievedone04:30:26no literature provider configured; the retrieve stage returned nothing",
-        "experimentdone04:30:29groups: 2",
-        "verifydone04:30:29",
-        "reviewdone04:30:29",
-        "writedone04:30:29"
+        "plandone02:55:156 stages planned",
+        "retrievedone02:55:15no literature provider configured; the retrieve stage returned nothing",
+        "experimentdone02:55:17groups: 2",
+        "verifydone02:55:17",
+        "reviewdone02:55:17",
+        "writedone02:55:17"
       ],
       "artifacts": [
-        "E:\\ResearchForge\\.tools\\p4-gate-projects\\p4-门禁项目-86943f\\research\\metrics-rr_574682f1ecbe4ffd.json",
-        "E:\\ResearchForge\\.tools\\p4-gate-projects\\p4-门禁项目-86943f\\research\\result-rr_574682f1ecbe4ffd.png",
-        "E:\\ResearchForge\\.tools\\p4-gate-projects\\p4-门禁项目-86943f\\research\\report-rr_574682f1ecbe4ffd.md"
+        "E:\\ResearchForge\\.tools\\p4-gate-projects\\p4-门禁项目-ddea8f\\research\\metrics-rr_1d41fb498ffc4877.json",
+        "E:\\ResearchForge\\.tools\\p4-gate-projects\\p4-门禁项目-ddea8f\\research\\result-rr_1d41fb498ffc4877.png",
+        "E:\\ResearchForge\\.tools\\p4-gate-projects\\p4-门禁项目-ddea8f\\research\\report-rr_1d41fb498ffc4877.md"
       ],
-      "report": "报告：…/research/report-rr_574682f1ecbe4ffd.md"
+      "report": "报告：…/research/report-rr_1d41fb498ffc4877.md"
     },
     "command": [
-      "python -c print(6 * 7)exit 00.047s"
+      "python -c print(6 * 7)exit 00.062s"
     ]
   },
   "shots": {},
-  "app_pid": 23540,
-  "project": "prj_b1b54cde2cf1",
-  "project_root": "E:\\ResearchForge\\.tools\\p4-gate-projects\\p4-门禁项目-86943f",
+  "app_pid": 28524,
+  "project": "prj_dff76f7b7540",
+  "project_root": "E:\\ResearchForge\\.tools\\p4-gate-projects\\p4-门禁项目-ddea8f",
   "dataset": {
     "name": "dataset.csv",
     "bytes": 3835,
     "sha16": "6b29727839b9b39c"
   },
-  "run_dir": "rr_574682f1ecbe4ffd",
+  "run_dir": "rr_1d41fb498ffc4877",
   "summary": {
-    "runId": "rr_574682f1ecbe4ffd",
+    "runId": "rr_1d41fb498ffc4877",
     "decision": "approved",
     "waiting": false,
     "metrics": {
@@ -121,7 +121,7 @@
       "std_control": 2.6409645142724507,
       "std_treatment": 2.6238408309050567
     },
-    "reportPath": "E:\\ResearchForge\\.tools\\p4-gate-projects\\p4-门禁项目-86943f\\research\\report-rr_574682f1ecbe4ffd.md"
+    "reportPath": "E:\\ResearchForge\\.tools\\p4-gate-projects\\p4-门禁项目-ddea8f\\research\\report-rr_1d41fb498ffc4877.md"
   },
   "report": {
     "exists": true,
@@ -130,17 +130,17 @@
   },
   "artifacts": [
     {
-      "name": "metrics-rr_574682f1ecbe4ffd.json",
+      "name": "metrics-rr_1d41fb498ffc4877.json",
       "bytes": 290,
       "sha16": "ddb34ddd432a28e7"
     },
     {
-      "name": "result-rr_574682f1ecbe4ffd.png",
+      "name": "result-rr_1d41fb498ffc4877.png",
       "bytes": 47679,
       "sha16": "7e6cfafd31c542bb"
     },
     {
-      "name": "report-rr_574682f1ecbe4ffd.md",
+      "name": "report-rr_1d41fb498ffc4877.md",
       "bytes": 247,
       "sha16": "dc0a6faa77b7a61c"
     }
