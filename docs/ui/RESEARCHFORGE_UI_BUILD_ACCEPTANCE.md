@@ -167,10 +167,10 @@ WorkbenchContext}.tsx`, `lib/{icons,nav,router,useAsync}.tsx/.ts`.
 index.ts,styles.css,tokens.css}`, `packages/contracts/ts/{client.ts,types.ts}`,
 `apps/desktop/src/client.ts`, `apps/desktop/src-tauri/src/lib.rs`.
 
-**Untouched (intentionally):** `apps/desktop/src-tauri/Cargo.{toml,lock}`,
+**Out of scope for the Phase A commits:** `apps/desktop/src-tauri/Cargo.{toml,lock}`,
 `tauri.conf.json`, `evidence/*`, and the unrelated `rc2_*` scripts / `docs/audit`
-files remain as pre-existing working-tree changes and were **not** included in
-the Phase A commits.
+files are owned by the separate 0.1.2-rc1 acceptance work (commit `60d7b0c`)
+and were **not** included in the Phase A commits.
 
 ## 11. Acceptance summary
 
