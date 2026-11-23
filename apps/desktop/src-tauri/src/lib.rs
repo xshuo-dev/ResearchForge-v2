@@ -129,6 +129,11 @@ fn list_approvals(state: tauri::State<'_, AppState>, status: Option<String>) -> 
 }
 
 #[tauri::command]
+fn mcp_status(state: tauri::State<'_, AppState>) -> R<Value> {
+    via_sidecar(&state, "GET", "/v1/mcp", None).unwrap_or_else(|| Err("local sidecar is not running".into()))
+}
+
+#[tauri::command]
 fn decide_approval(
     state: tauri::State<'_, AppState>,
     approval_id: String,
@@ -1351,6 +1356,7 @@ pub fn run() {
             remove_market,
             set_extension_state,
             list_skills,
+            mcp_status,
             thesis_create,
             thesis_load,
             thesis_save_chapter,

@@ -298,6 +298,30 @@ export interface SkillSummary {
   enabled: boolean;
 }
 
+/* --- MCP integration ----------------------------------------------------------------------- */
+
+export interface McpToolSpec {
+  name: string;
+  description: string;
+  schema: Record<string, unknown>;
+  schemaHash: string;
+}
+
+export interface McpServerStatus {
+  id: string;
+  name: string;
+  transport: string;
+  running: boolean;
+  tools: McpToolSpec[];
+  approved: Record<string, string>;
+  handshake: Record<string, unknown> | null;
+}
+
+/** Read-only view of the configured MCP servers and their live sessions. */
+export interface McpStatus {
+  servers: McpServerStatus[];
+  live: string[];
+}
 /* --- Thesis studio (P3) -------------------------------------------------------------------- */
 
 export interface ThesisChapter {

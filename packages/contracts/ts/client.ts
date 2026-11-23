@@ -44,6 +44,7 @@ import type {
   ThesisWorkspace,
   ResearchRun,
   ResearchCommand,
+  McpStatus,
 } from "./types";
 
 export interface WorkbenchClient {
@@ -60,6 +61,8 @@ export interface WorkbenchClient {
   /** Optional: only a host that owns a local runtime can describe it. */
   runtimeInfo?(): Promise<RuntimeInfo>;
   retrySidecar?(): Promise<{ ok: boolean; already?: boolean; error?: string; sidecar?: SidecarInfo | null }>;
+  /** Read-only MCP server status; only a host with a local sidecar implements it. */
+  mcpStatus?(): Promise<McpStatus>;
 }
 
 

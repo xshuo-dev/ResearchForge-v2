@@ -41,6 +41,7 @@ import type {
   ThesisWork,
   ThesisWorkspace,
   WorkbenchClient,
+  McpStatus,
 } from "@rf/contracts";
 
 /**
@@ -76,6 +77,11 @@ export function errorMessage(error: unknown): string {
   return JSON.stringify(error);
 }
 
+export async function mcpStatus(): Promise<McpStatus> {
+  const raw = (await invoke<Raw>("mcp_status")) as Raw;
+  return normalizeMcpStatus(raw);
+}
+
 export const tauriClient: WorkbenchClient = {
   bootstrap,
   listRuns,
@@ -86,6 +92,7 @@ export const tauriClient: WorkbenchClient = {
   clearHistory,
   requestStop,
   errorMessage,
+  mcpStatus,
 };
 
 // ------------------------------------------------------------ live harness (P1)
@@ -797,6 +804,33 @@ function normalizeMarket(raw: Record<string, unknown>): MarketEntry {
     installed: bool(raw.installed),
     installedState: raw.installedState == null ? null : str(raw.installedState),
     installedVersion: raw.installedVersion == null ? null : str(raw.installedVersion),
+  };
+}
+
+function normalizeMcpStatus(raw: unknown): McpStatus {
+  const r = (raw ?? {}) as Raw;
+  return {
+    servers: asArray<Raw>(r.servers, "servers").map((item) => {
+      const s = (item ?? {}) as Raw;
+      return {
+        id: str(s.id),
+        name: str(s.name ?? s.id),
+        transport: str(s.transport),
+        running: bool(s.running),
+        tools: asArray<Raw>(s.tools, "tools").map((tool) => {
+          const t = (tool ?? {}) as Raw;
+          return {
+            name: str(t.name),
+            description: str(t.description),
+            schema: (t.schema as Record<string, unknown>) ?? {},
+            schemaHash: str(t.schemaHash ?? t.schema_hash),
+          };
+        }),
+        approved: (s.approved as Record<string, string>) ?? {},
+        handshake: (s.handshake as Record<string, unknown> | null) ?? null,
+      };
+    }),
+    live: asArray<string>(r.live, "live"),
   };
 }
 
