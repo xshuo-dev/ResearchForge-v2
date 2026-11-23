@@ -22,10 +22,9 @@ Python 619 passed / 6 skipped、Rust 9 passed、P3/P4/P7 门禁全部通过、�
 
 | 项 | 值 |
 | --- | --- |
-| 任务基线 HEAD | `97ba8357ddebf8d13fdb10c7a80f72f9a460be07` |
-| 验收最终 HEAD | `2e66503464e89155918a6d439f333e3082a65218` |
-| 分支 | `fix/thesis-workspace-delivery-rc1` |
-| 本轮实现提交 | `b0d8566 feat(thesis): real AI writing chain over the shared DeepSeek provider (F6)` |
+| 任务基线 HEAD | `97ba8357ddebf8d13fdb10c7a80f72f9a460be07`（本轮任务开始时） |
+| 验收落盘分支 | `fix/thesis-workspace-delivery-rc1`（tip 为本报告收尾文档提交） |
+| 本轮实现提交 | `b0d8566` F6 真实 AI 写作链路；`60d7b0c` 验收报告与 rc2 证据；`2e66503` UI 配套文档 |
 | 发行版本 | `0.1.2-rc1`（`Cargo.toml` / `tauri.conf.json` 由 `0.1.1-rc1` 提升） |
 | 保留版本 | `0.1.0`、`0.1.1-rc1` 发行包与全部历史证据**未覆盖、未删除** |
 
