@@ -1,55 +1,207 @@
 /*
- * ResearchForge design tokens (P0C-04).
+ * ResearchForge design tokens - Enterprise Academic SaaS (UI 2.0).
  *
- * Single source of truth for colour, type and density. `styles.css` consumes
- * these variables only - there are no literal colours in component rules, so a
- * future light theme or brand refresh is a change in this file alone.
- * The values follow the v6 UI spec (07_UI_PRODUCT_SPEC.md): near-black shell,
- * one mint accent, muted greys, 13-14px body text and 12-13px code.
+ * Single source of truth for colour, type, spacing and density. `styles.css`
+ * consumes these variables only, so a brand or theme refresh is a change in this
+ * file alone.
+ *
+ * Palette follows the Enterprise Academic SaaS spec:
+ *   primary   deep navy   #172B4D
+ *   secondary academic blue #315C91
+ *   surface   ivory      #F7F5EF
+ *   accent    champagne gold #C5A46D
+ *   text      grey-blue  #293447
+ *   success   #168568  warning #D69A36  error #D9534F
+ *
+ * The default surface is light. `[data-theme="dark"]` re-maps the same semantic
+ * tokens to a deep navy shell so every component stays readable without a second
+ * stylesheet.
  */
+
 :root {
-  /* surfaces */
-  --bg: #0a0c0f;
-  --bg-elev: #0e1116;
-  --panel: #111620;
-  --panel-2: #151b26;
-  --panel-3: #1a2130;
-
-  /* strokes */
-  --line: #1e2632;
-  --line-strong: #2a3442;
-
-  /* text */
-  --text: #e7ecf3;
-  --text-dim: #9aa6b6;
-  --text-mute: #65717f;
-
-  /* accent + semantic */
-  --accent: #2dd4bf;
-  --accent-dim: rgba(45, 212, 191, 0.14);
-  --ok: #34d399;
-  --warn: #f5b23d;
-  --bad: #f87171;
-  --info: #60a5fa;
-  --mute: #7c8899;
-
-  /* type */
-  --mono: "Cascadia Mono", "JetBrains Mono", "Consolas", monospace;
-  --sans: -apple-system, "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
-  --fs-body: 13px;
-  --fs-code: 12px;
-
-  /* layout */
-  --sidebar-w: 252px;
-  --inspector-w: 344px;
-  --radius: 10px;
-
-  /* brand (Scheme D - Academic Publishing) */
+  /* ------------------------------------------------------------------ brand */
   --rf-navy: #172b4d;
   --rf-blue: #315c91;
   --rf-ivory: #f7f5ef;
   --rf-gold: #c5a46d;
   --rf-gray: #293447;
 
+  --brand: #172b4d;
+  --brand-2: #315c91;
+  --brand-soft: rgba(23, 43, 77, 0.08);
+  --brand-soft-2: rgba(49, 92, 145, 0.12);
+  --brand-ink: #ffffff;
+  --gold: #c5a46d;
+  --gold-soft: rgba(197, 164, 109, 0.16);
+  --ivory: #f7f5ef;
+
+  /* ----------------------------------------------------------------- surfaces */
+  --bg: #f5f7fa;
+  --bg-elev: #ffffff;
+  --panel: #ffffff;
+  --panel-2: #f8fafc;
+  --panel-3: #eef2f7;
+  --panel-hover: #f1f5fa;
+  --inset: #f4f6f9;
+
+  /* ------------------------------------------------------------------- lines */
+  --line: #e3e8ef;
+  --line-strong: #cbd5e1;
+  --line-faint: #eef1f6;
+
+  /* -------------------------------------------------------------------- text */
+  --text: #293447;
+  --text-dim: #788497;
+  --text-mute: #9aa5b5;
+  --text-on-brand: #ffffff;
+  --text-inverse: #ffffff;
+
+  /* ------------------------------------------------------- accent + semantic */
+  --accent: #315c91;
+  --accent-hover: #274a78;
+  --accent-soft: rgba(49, 92, 145, 0.12);
+  --accent-dim: rgba(49, 92, 145, 0.14);
+
+  --ok: #168568;
+  --ok-soft: rgba(22, 133, 104, 0.13);
+  --warn: #d69a36;
+  --warn-soft: rgba(214, 154, 54, 0.15);
+  --bad: #d9534f;
+  --bad-soft: rgba(217, 83, 79, 0.13);
+  --info: #315c91;
+  --info-soft: rgba(49, 92, 145, 0.12);
+  --mute: #9aa5b5;
+  --mute-soft: rgba(120, 132, 151, 0.14);
+
+  /* ---------------------------------------------------------------------- type */
+  --sans: -apple-system, "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei",
+    "PingFang SC", "Hiragino Sans GB", sans-serif;
+  --mono: "Cascadia Mono", "JetBrains Mono", "Consolas", "SFMono-Regular", monospace;
+
+  --fs-xs: 11.5px;
+  --fs-sm: 12.5px;
+  --fs-md: 13.5px;
+  --fs-body: 13.5px;
+  --fs-lg: 15px;
+  --fs-xl: 18px;
+  --fs-2xl: 22px;
+  --fs-3xl: 28px;
+  --fs-code: 12.5px;
+  --lh-tight: 1.35;
+  --lh-body: 1.6;
+
+  /* ------------------------------------------------------------------ spacing */
+  --sp-1: 4px;
+  --sp-2: 6px;
+  --sp-3: 8px;
+  --sp-4: 12px;
+  --sp-5: 16px;
+  --sp-6: 20px;
+  --sp-7: 24px;
+  --sp-8: 32px;
+
+  /* ------------------------------------------------------------------ layout */
+  --sidebar-w: 252px;
+  --sidebar-w-collapsed: 68px;
+  --topbar-h: 56px;
+  --inspector-w: 344px;
+  --content-max: 1440px;
+
+  /* ------------------------------------------------------------------- radius */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius: 10px;
+  --radius-lg: 14px;
+  --radius-pill: 999px;
+
+  /* ------------------------------------------------------------------- shadow */
+  --shadow-xs: 0 1px 2px rgba(23, 43, 77, 0.06);
+  --shadow-sm: 0 1px 3px rgba(23, 43, 77, 0.08), 0 1px 2px rgba(23, 43, 77, 0.05);
+  --shadow-md: 0 6px 18px rgba(23, 43, 77, 0.1), 0 2px 6px rgba(23, 43, 77, 0.06);
+  --shadow-lg: 0 18px 44px rgba(23, 43, 77, 0.18), 0 6px 14px rgba(23, 43, 77, 0.1);
+
+  /* ------------------------------------------------------------ motion + focus */
+  --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --dur-fast: 120ms;
+  --dur: 180ms;
+
+  --focus-ring: 0 0 0 3px rgba(49, 92, 145, 0.35);
+
+  color-scheme: light;
+}
+
+/*
+ * Dark shell: the same semantic tokens re-mapped to a deep navy surface so the
+ * enterprise look is preserved instead of dropping to a flat near-black.
+ */
+[data-theme="dark"] {
+  --bg: #0f1620;
+  --bg-elev: #141c27;
+  --panel: #161f2b;
+  --panel-2: #1b2533;
+  --panel-3: #223041;
+  --panel-hover: #1d2836;
+  --inset: #131c26;
+
+  --line: #263241;
+  --line-strong: #36465c;
+  --line-faint: #1f2a38;
+
+  --text: #e7ecf3;
+  --text-dim: #9fb0c4;
+  --text-mute: #6e7f92;
+  --text-on-brand: #ffffff;
+  --text-inverse: #0f1620;
+
+  --brand: #6fa0dc;
+  --brand-2: #8fb8e4;
+  --brand-soft: rgba(111, 160, 220, 0.14);
+  --brand-soft-2: rgba(111, 160, 220, 0.2);
+  --brand-ink: #0f1620;
+  --gold: #d8b577;
+  --gold-soft: rgba(216, 181, 119, 0.18);
+  --ivory: #202c3a;
+
+  --accent: #8fb8e4;
+  --accent-hover: #a8c8ee;
+  --accent-soft: rgba(143, 184, 228, 0.16);
+  --accent-dim: rgba(143, 184, 228, 0.18);
+
+  --ok: #34b98e;
+  --ok-soft: rgba(52, 185, 142, 0.16);
+  --warn: #e0a458;
+  --warn-soft: rgba(224, 164, 88, 0.18);
+  --bad: #e06a66;
+  --bad-soft: rgba(224, 106, 102, 0.18);
+  --info: #8fb8e4;
+  --info-soft: rgba(143, 184, 228, 0.16);
+  --mute: #6e7f92;
+  --mute-soft: rgba(110, 127, 146, 0.18);
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.5);
+  --shadow-md: 0 8px 22px rgba(0, 0, 0, 0.55);
+  --shadow-lg: 0 20px 48px rgba(0, 0, 0, 0.6);
+
+  --focus-ring: 0 0 0 3px rgba(143, 184, 228, 0.4);
+
   color-scheme: dark;
+}
+
+/*
+ * Backward-compatible aliases.
+ *
+ * The legacy stylesheet and a handful of older components still read these names.
+ * They alias the canonical semantic tokens above, so they follow the active theme
+ * automatically instead of pinning a hard-coded colour.
+ */
+:root,
+[data-theme="dark"] {
+  --danger: var(--bad);
+  --danger-soft: var(--bad-soft);
+  --font-mono: var(--mono);
+  --fs-title: var(--fs-2xl);
+  --surface-2: var(--panel-2);
+  --muted: var(--text-dim);
+  --muted-soft: var(--mute-soft);
 }
