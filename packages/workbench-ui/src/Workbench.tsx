@@ -1,25 +1,37 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import type { ComponentType } from "react";
 
-import type {
-  Bootstrap,
-  FileNode,
-  History,
-  Preview,
-  RfEvent,
-  RunInfo,
-  StopResult,
-} from "../../contracts/ts/index";
-import type { LiveClient, WorkbenchClient } from "../../contracts/ts/index";
-import { BrandLogo } from "./components/Brand";
-import { stateLabel } from "./lib/format";
-import LivePanel from "./components/LivePanel";
-import MarketPanel from "./components/MarketPanel";
-import { ThesisPanel } from "./components/ThesisPanel";
-import { ResearchPanel } from "./components/ResearchPanel";
-import RuntimePanel from "./components/RuntimePanel";
-import PreviewOverlay from "./components/PreviewOverlay";
-import RunView, { type TabKey } from "./components/RunView";
+import type { Bootstrap, History, LiveClient, RunInfo, WorkbenchClient } from "../../contracts/ts/index";
+import {
+  WorkbenchContext,
+  type Theme,
+  type ToastInput,
+} from "./components/WorkbenchContext";
+import { useRoute } from "./lib/router";
+import { findNav } from "./lib/nav";
 import Sidebar from "./components/Sidebar";
+import Topbar from "./components/Topbar";
+import { Toast } from "./components/ui/Overlay";
+
+import Dashboard from "./components/pages/Dashboard";
+import Projects from "./components/pages/Projects";
+import Thesis from "./components/pages/Thesis";
+import Writing from "./components/pages/Writing";
+import Literature from "./components/pages/Literature";
+import PdfReader from "./components/pages/PdfReader";
+import Evidence from "./components/pages/Evidence";
+import Research from "./components/pages/Research";
+import Workflows from "./components/pages/Workflows";
+import Review from "./components/pages/Review";
+import Knowledge from "./components/pages/Knowledge";
+import Skills from "./components/pages/Skills";
+import Mcp from "./components/pages/Mcp";
+import Market from "./components/pages/Market";
+import Models from "./components/pages/Models";
+import AgentSettings from "./components/pages/AgentSettings";
+import Runtime from "./components/pages/Runtime";
+import Usage from "./components/pages/Usage";
+import Settings from "./components/pages/Settings";
 
 /** The host may report history either bare or wrapped; never crash the tree. */
 function normalizeHistory(value: History | { entries?: History["entries"] } | null | undefined): History {
@@ -28,25 +40,30 @@ function normalizeHistory(value: History | { entries?: History["entries"] } | nu
   return { version: (value as History).version ?? 1, entries };
 }
 
-/** Colour the status chip by lifecycle state instead of by a fixed label. */
-function modeTone(mode: string | undefined): string {
-  switch (mode) {
-    case "live":
-      return "ok";
-    case "failed":
-      return "bad";
-    case "replay":
-      return "warn";
-    default:
-      return "mute";
-  }
-}
+/** Map a route path to its page component. */
+const PAGES: Record<string, ComponentType> = {
+  "/dashboard": Dashboard,
+  "/projects": Projects,
+  "/thesis": Thesis,
+  "/writing": Writing,
+  "/literature": Literature,
+  "/pdf": PdfReader,
+  "/evidence": Evidence,
+  "/research": Research,
+  "/workflows": Workflows,
+  "/review": Review,
+  "/knowledge": Knowledge,
+  "/skills": Skills,
+  "/mcp": Mcp,
+  "/market": Market,
+  "/models": Models,
+  "/agent": AgentSettings,
+  "/runtime": Runtime,
+  "/usage": Usage,
+  "/settings": Settings,
+};
 
-interface Toast {
-  tone: "ok" | "warn" | "bad" | "info";
-  title: string;
-  body: string;
-}
+const THEME_KEY = "rf-workbench-theme";
 
 export interface WorkbenchProps {
   client: WorkbenchClient;
@@ -59,178 +76,55 @@ export default function Workbench({ client: api, live }: WorkbenchProps) {
   const [runs, setRuns] = useState<RunInfo[]>([]);
   const [history, setHistory] = useState<History>({ version: 1, entries: [] });
   const [selected, setSelected] = useState<string | null>(null);
-  const [events, setEvents] = useState<RfEvent[]>([]);
-  const [files, setFiles] = useState<FileNode[]>([]);
-  const [tab, setTab] = useState<TabKey>("conversation");
-  const [preview, setPreview] = useState<Preview | null>(null);
-  const [previewPath, setPreviewPath] = useState("");
-  const [previewLoading, setPreviewLoading] = useState(false);
-  const [liveFile, setLiveFile] = useState<{ projectId: string; rel: string } | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [stopping, setStopping] = useState(false);
   const [fatal, setFatal] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [toast, setToast] = useState<Toast | null>(null);
-  const [liveOpen, setLiveOpen] = useState(false);
-  const [marketOpen, setMarketOpen] = useState(false);
-  const [thesisOpen, setThesisOpen] = useState(false);
-  const [diagnosticsOpen, setDiagnosticsOpen] = useState(false);
-  const [researchOpen, setResearchOpen] = useState(false);
-  const [selectedProjectId, setSelectedProjectId] = useState<string>("");
+  const [toast, setToast] = useState<ToastInput | null>(null);
+  const [collapsed, setCollapsed] = useState(false);
 
-  const run = useMemo(() => runs.find((item) => item.id === selected) ?? null, [runs, selected]);
+  const [route, navigate] = useRoute();
+  const path = route.split("?")[0];
+  const activePath = path === "" || path === "/" ? "/dashboard" : path;
 
-  const openRun = useCallback(async (runId: string) => {
-    setSelected(runId);
-    setLoading(true);
-    setError(null);
-    setTab("conversation");
-    try {
-      const [log, fileList] = await Promise.all([api.readEvents(runId), api.listFiles(runId)]);
-      setEvents(log.events);
-      setFiles(fileList.files);
-      const lastType = log.events[log.events.length - 1]?.type ?? "";
-      const derivedState = lastType.startsWith("task.")
-        ? lastType.replace("task.", "")
-        : "unknown";
-      const nextHistory = await api.recordOpen(runId, runId, log.records, derivedState);
-      setHistory(normalizeHistory(nextHistory));
-    } catch (cause) {
-      setError(api.errorMessage(cause));
-      setEvents([]);
-      setFiles([]);
-    } finally {
-      setLoading(false);
-    }
+  const [theme, setTheme] = useState<Theme>(() => {
+    if (typeof window === "undefined") return "light";
+    return window.localStorage.getItem(THEME_KEY) === "dark" ? "dark" : "light";
+  });
+
+  const toggleTheme = useCallback(() => {
+    setTheme((current) => (current === "dark" ? "light" : "dark"));
   }, []);
+
+  // Apply and persist the theme on the document root so tokens.css can react.
+  useEffect(() => {
+    document.documentElement.setAttribute("data-theme", theme);
+    try {
+      window.localStorage.setItem(THEME_KEY, theme);
+    } catch {
+      /* storage may be unavailable; the in-memory theme still applies */
+    }
+  }, [theme]);
 
   const refresh = useCallback(async () => {
     try {
       const payload = await api.bootstrap();
       setBoot(payload);
       setRuns(payload.runs);
+      setHistory(normalizeHistory(payload.history));
     } catch (failure) {
       setFatal(api.errorMessage(failure));
     }
   }, [api]);
 
   useEffect(() => {
-    let cancelled = false;
-    void (async () => {
-      try {
-        const payload = await api.bootstrap();
-        if (cancelled) return;
-        setBoot(payload);
-        setRuns(payload.runs);
-        setHistory(normalizeHistory(payload.history));
-        const first = payload.history.entries[0]?.runId;
-        // Prefer the last run the operator opened, then the newest completed
-        // run, and only fall back to whatever exists: opening a cancelled or
-        // failed run by default would hide the successful evidence.
-        const completed = payload.runs.filter((item) => item.state === "completed");
-        const target =
-          payload.runs.find((item) => item.id === first) ??
-          completed.find((item) => item.artifacts.length > 0) ??
-          completed[0] ??
-          payload.runs[0];
-        if (target) await openRun(target.id);
-      } catch (cause) {
-        if (!cancelled) setFatal(api.errorMessage(cause));
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [openRun]);
+    void refresh();
+  }, [refresh]);
 
-  const openProjectFile = useCallback(
-    async (projectId: string, rel: string) => {
-      if (!live) return;
-      setLiveFile({ projectId, rel });
-      setPreviewPath(rel);
-      setPreview(null);
-      setPreviewLoading(true);
-      try {
-        setPreview(await live.readProjectFile(projectId, rel));
-      } catch (error) {
-        setPreview(null);
-        setToast({ tone: "bad", title: "无法读取文件", body: live.errorMessage(error) });
-      } finally {
-        setPreviewLoading(false);
-      }
-    },
-    [live],
-  );
+  // Normalise the landing route to the dashboard.
+  useEffect(() => {
+    if (route === "/" || route === "") navigate("/dashboard");
+  }, [route, navigate]);
 
-  const saveProjectFile = useCallback(
-    async (text: string) => {
-      if (!live || !liveFile) throw new Error("no live project file is open");
-      const result = await live.writeProjectFile(liveFile.projectId, liveFile.rel, text);
-      if (result.status === "pending") {
-        return `已提交审批（${result.approvalId ?? "pending"}）；批准后才会写入磁盘。`;
-      }
-      setPreview((current) => (current && "text" in current ? { ...current, text } : current));
-      return "已保存到工作区。";
-    },
-    [live, liveFile],
-  );
-
-  const deleteProjectFile = useCallback(async () => {
-    if (!live || !liveFile) throw new Error("no live project file is open");
-    const result = await live.deleteProjectFile(liveFile.projectId, liveFile.rel);
-    if (result.status === "pending") {
-      return `已提交删除审批（${result.approvalId ?? "pending"}）；批准后才会删除。`;
-    }
-    setPreview(null);
-    setPreviewPath("");
-    setLiveFile(null);
-    return "文件已删除。";
-  }, [live, liveFile]);
-
-  const openFile = useCallback(
-    async (path: string) => {
-      if (!selected) return;
-      setPreviewPath(path);
-      setPreview(null);
-      setPreviewLoading(true);
-      try {
-        const payload = await api.previewFile(selected, path);
-        setPreview(payload);
-      } catch (cause) {
-        setPreview(null);
-        setToast({ tone: "bad", title: "无法预览", body: api.errorMessage(cause) });
-      } finally {
-        setPreviewLoading(false);
-      }
-    },
-    [selected],
-  );
-
-  const handleStop = useCallback(async () => {
-    if (!selected) return;
-    setStopping(true);
-    try {
-      const result: StopResult = await api.requestStop(selected);
-      setToast({
-        tone: result.stopped ? "ok" : "warn",
-        title: result.stopped ? "已向进程树发送终止信号" : "停止请求被拒绝",
-        body: result.detail ?? `reason: ${result.reason}`,
-      });
-    } catch (cause) {
-      setToast({ tone: "bad", title: "停止请求失败", body: api.errorMessage(cause) });
-    } finally {
-      setStopping(false);
-    }
-  }, [selected]);
-
-  const handleClearHistory = useCallback(async () => {
-    try {
-      const next = await api.clearHistory();
-      setHistory(normalizeHistory(next));
-      setToast({ tone: "info", title: "本地历史已清空", body: "运行记录本身不受影响。" });
-    } catch (cause) {
-      setToast({ tone: "bad", title: "清空失败", body: api.errorMessage(cause) });
-    }
+  const notify = useCallback((next: ToastInput) => {
+    setToast(next);
   }, []);
 
   useEffect(() => {
@@ -239,10 +133,54 @@ export default function Workbench({ client: api, live }: WorkbenchProps) {
     return () => window.clearTimeout(timer);
   }, [toast]);
 
+  const handleSelect = useCallback(
+    (runId: string) => {
+      setSelected(runId);
+      navigate("/workflows");
+      const run = runs.find((item) => item.id === runId);
+      if (!run) return;
+      void api
+        .recordOpen(runId, runId, run.records, run.state === "completed" ? "completed" : run.state)
+        .then((next) => setHistory(normalizeHistory(next)))
+        .catch(() => undefined);
+    },
+    [api, navigate, runs],
+  );
+
+  const handleClearHistory = useCallback(async () => {
+    try {
+      const next = await api.clearHistory();
+      setHistory(normalizeHistory(next));
+      notify({ tone: "info", title: "本地历史已清空", message: "运行记录本身不受影响。" });
+    } catch (cause) {
+      notify({ tone: "bad", title: "清空失败", message: api.errorMessage(cause) });
+    }
+  }, [api, notify]);
+
+  const nav = useMemo(() => findNav(activePath), [activePath]);
+  const Page = useMemo(() => PAGES[activePath] ?? Dashboard, [activePath]);
+
+  const contextValue = useMemo(
+    () => ({
+      client: api,
+      live: live ?? null,
+      boot,
+      runs,
+      history,
+      theme,
+      setTheme,
+      toggleTheme,
+      navigate,
+      notify,
+      refresh,
+    }),
+    [api, live, boot, runs, history, theme, toggleTheme, navigate, notify, refresh],
+  );
+
   if (fatal) {
     return (
-      <div className="fatal">
-        <h1>ResearchForge Desktop 启动失败</h1>
+      <div className="rf-fatal">
+        <h1>ResearchForge 启动失败</h1>
         <pre>{fatal}</pre>
         <p>请确认已设置 RF_WORKSPACES_ROOT，或 workspaces 目录存在。</p>
       </div>
@@ -250,169 +188,46 @@ export default function Workbench({ client: api, live }: WorkbenchProps) {
   }
 
   return (
-    <div className="app-shell">
-      <Sidebar
-        runs={runs}
-        history={history}
-        selected={selected}
-        root={boot?.root ?? ""}
-        storeDir={boot?.store.dir ?? ""}
-        onSelect={(runId) => void openRun(runId)}
-        onClearHistory={() => void handleClearHistory()}
-      />
+    <WorkbenchContext.Provider value={contextValue}>
+      <div className="rf-app-shell" data-theme={theme}>
+        <Sidebar
+          activePath={activePath}
+          onNavigate={navigate}
+          runs={runs}
+          history={history}
+          selected={selected}
+          root={boot?.root ?? ""}
+          storeDir={boot?.store.dir ?? ""}
+          runtimeLabel={boot?.app.modeLabel ?? "初始化中"}
+          collapsed={collapsed}
+          onToggleCollapse={() => setCollapsed((value) => !value)}
+          onSelect={handleSelect}
+          onClearHistory={() => void handleClearHistory()}
+        />
 
-      <main className="app-main">
-        <div className="topbar">
-          <div className="topbar-left">
-            <BrandLogo variant="dark" showWordmark className="topbar-brand" />
-            <span className="topbar-sep">/</span>
-            <span className="topbar-page">科研工作台</span>
-          </div>
-          <div className="topbar-right">
-            <button
-              type="button"
-              className={`status-chip diag ${modeTone(boot?.app.mode)}`}
-              onClick={() => setDiagnosticsOpen(true)}
-              title="查看 Python 运行时、Sidecar 与工作区诊断（不含任何密钥）"
-            >
-              {boot?.app.modeLabel ?? "正在初始化"}
-            </button>
-            <span className={`status-chip ${boot?.app.mode === "live" ? "ok" : boot?.app.mode === "failed" ? "bad" : "mute"}`}>
-              {boot?.app.mode === "live"
-                ? `执行器已连接${boot?.sidecar ? ` :${boot.sidecar.port}` : ""}`
-                : boot?.app.mode === "failed"
-                  ? "执行器 启动失败"
-                  : boot?.app.mode === "replay"
-                    ? "执行器 未连接"
-                    : "执行器 正在启动"}
-            </span>
-            <span className="status-chip mute">v{boot?.app.version ?? "0.1.0"}</span>
-            <span className="status-chip mute">Python {boot?.app.runtime?.pythonVersion ?? "—"}</span>
-            <span className="status-chip info">{boot?.contract.schema ?? "rf.task.event.v1"}</span>
-          </div>
-        </div>
-
-        <div className="live-launch">
-          <button
-            type="button"
-            className="ghost-button"
-            onClick={() => setLiveOpen(true)}
-            disabled={!live}
-            title={live ? "启动本机真实任务并观察实时事件" : "该宿主没有本地运行时"}
-          >
-            本地执行
-          </button>
-          <button
-            type="button"
-            className="ghost-button"
-            onClick={() => setResearchOpen(true)}
-            disabled={!live}
-            title="深度科研：阶段图 + 人工审核点"
-          >
-            深度科研
-          </button>
-          <button
-            type="button"
-            className="ghost-button"
-            onClick={() => setThesisOpen(true)}
-            disabled={!live}
-            title={
-              !live
-                ? "该宿主没有本地运行时"
-                : selectedProjectId
-                  ? "打开论文工作室（章节、文献、证据、Word 导出）"
-                  : "请先在本地执行面板里选择一个项目"
+        <div className="rf-main">
+          <Topbar
+            title={nav?.label ?? "ResearchForge"}
+            subtitle={nav?.desc}
+            theme={theme}
+            onToggleTheme={toggleTheme}
+            notifications={0}
+            status={
+              boot ? (
+                <span className="rf-topbar-status-pill">
+                  <span className={`rf-dot ${boot.app.mode === "live" ? "rf-dot--live" : "rf-dot--warn"}`} />
+                  {boot.app.modeLabel}
+                </span>
+              ) : null
             }
-          >
-            论文工作室
-          </button>
-          <button
-            type="button"
-            className="ghost-button"
-            onClick={() => setMarketOpen(true)}
-            disabled={!live}
-            title={live ? "查看已签名的扩展目录并安装技能" : "该宿主没有本地运行时"}
-          >
-            扩展中心
-          </button>
+          />
+          <main className="rf-page-scroll">
+            <Page />
+          </main>
         </div>
 
-        <RunView
-          run={run}
-          events={events}
-          files={files}
-          tab={tab}
-          loading={loading}
-          stopping={stopping}
-          liveRuntime={boot?.app.liveRuntime ?? false}
-          error={error}
-          onTab={setTab}
-          onOpenFile={(path) => void openFile(path)}
-          onStop={() => void handleStop()}
-        />
-
-        <footer className="statusbar">
-          <span>
-            工作区根：<code>{boot?.root ?? "—"}</code>
-          </span>
-          <span className="spacer" />
-          <span>{run ? `状态 ${stateLabel(run.state)}` : "未选择运行"}</span>
-          <span>
-            历史存储：
-            <code>{boot?.store.degraded ? `${boot.store.dir}（降级）` : boot?.store.dir ?? "—"}</code>
-          </span>
-        </footer>
-      </main>
-
-      {marketOpen && live && <MarketPanel live={live} onClose={() => setMarketOpen(false)} />}
-        {researchOpen && live && (
-          <ResearchPanel live={live} projectId={selectedProjectId} onClose={() => setResearchOpen(false)} />
-        )}
-      {thesisOpen && live && (
-        <ThesisPanel
-          live={live}
-          projectId={selectedProjectId ?? ""}
-          onProjectChange={setSelectedProjectId}
-          onClose={() => setThesisOpen(false)}
-        />
-      )}
-      {diagnosticsOpen && (
-        <RuntimePanel
-          client={api}
-          boot={boot}
-          onClose={() => setDiagnosticsOpen(false)}
-          onRefresh={() => void refresh()}
-        />
-      )}
-        {liveOpen && live && (
-        <LivePanel
-          live={live}
-          onClose={() => setLiveOpen(false)}
-          onOpenFile={(projectId, rel) => void openProjectFile(projectId, rel)}
-          onProjectChange={setSelectedProjectId}
-        />
-      )}
-
-      {(preview || previewLoading) && (
-        <PreviewOverlay
-          preview={preview}
-          path={previewPath}
-          loading={previewLoading}
-          onSave={liveFile ? saveProjectFile : undefined}
-          onDelete={liveFile ? deleteProjectFile : undefined}
-          onClose={() => {
-            setPreview(null);
-            setPreviewPath("");
-          }}
-        />
-      )}
-
-      {toast && (
-        <div className={`toast tone-${toast.tone}`} role="status">
-          <strong>{toast.title}</strong>
-          <span>{toast.body}</span>
-        </div>
-      )}
-    </div>
+        {toast ? <Toast tone={toast.tone} title={toast.title} message={toast.message} onClose={() => setToast(null)} /> : null}
+      </div>
+    </WorkbenchContext.Provider>
   );
 }

@@ -1,28 +1,44 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 
 import type { FileNode, History, RunInfo } from "../lib/types";
 import { BrandMark, BrandWordmark } from "./Brand";
+import { Icon } from "../lib/icons";
+import { NAV_GROUPS, type NavItem } from "../lib/nav";
 import { formatBytes, relativeTime, stateLabel, stateTone } from "../lib/format";
 
 interface Props {
+  activePath: string;
+  onNavigate: (path: string) => void;
   runs: RunInfo[];
   history: History;
   selected: string | null;
   root: string;
   storeDir: string;
+  runtimeLabel: string;
+  collapsed: boolean;
+  onToggleCollapse: () => void;
   onSelect: (runId: string) => void;
   onClearHistory: () => void;
 }
 
 export default function Sidebar({
+  activePath,
+  onNavigate,
   runs,
   history,
   selected,
   root,
   storeDir,
+  runtimeLabel,
+  collapsed,
+  onToggleCollapse,
   onSelect,
   onClearHistory,
 }: Props) {
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(
+    Object.fromEntries(NAV_GROUPS.map((group) => [group.id, true])),
+  );
+
   const historyById = useMemo(() => {
     const map = new Map<string, History["entries"][number]>();
     for (const entry of history.entries) map.set(entry.runId, entry);
@@ -41,64 +57,112 @@ export default function Sidebar({
     });
   }, [runs, history]);
 
+  const toggleGroup = (id: string) =>
+    setOpenGroups((prev) => ({ ...prev, [id]: !prev[id] }));
+
+  const renderNavItem = (item: NavItem) => {
+    const active = activePath === item.path;
+    return (
+      <button
+        key={item.id}
+        className={["rf-nav-item", active ? "is-active" : ""].filter(Boolean).join(" ")}
+        onClick={() => onNavigate(item.path)}
+        title={item.desc}
+      >
+        <span className="rf-nav-icon"><Icon name={item.icon} size={18} /></span>
+        <span className="rf-nav-label">{item.label}</span>
+        {item.badge ? <span className={`rf-nav-badge rf-nav-badge--${item.badge}`} /> : null}
+      </button>
+    );
+  };
+
   return (
-    <aside className="sidebar">
-      <div className="brand">
-        <BrandMark variant="dark" size={32} className="brand-mark" />
-        <div className="brand-text">
-          <BrandWordmark variant="dark" size={13.5} className="rf-brand-wordmark" />
+    <aside className={["rf-sidebar", collapsed ? "is-collapsed" : ""].filter(Boolean).join(" ")}>
+      <div className="rf-brand">
+        <BrandMark variant="dark" size={34} className="rf-brand-mark" />
+        <div className="rf-brand-text">
+          <BrandWordmark variant="dark" size={14} className="rf-brand-wordmark" />
           <span>RESEARCH OS · DESKTOP</span>
         </div>
+        <button
+          type="button"
+          className="rf-side-collapse"
+          onClick={onToggleCollapse}
+          title={collapsed ? "展开侧栏" : "收起侧栏"}
+          aria-label={collapsed ? "展开侧栏" : "收起侧栏"}
+        >
+          <Icon name={collapsed ? "chevronRight" : "chevronLeft"} size={16} />
+        </button>
       </div>
 
-      <div className="side-section">
-        <div className="side-heading">
+      <nav className="rf-nav" aria-label="主导航">
+        {NAV_GROUPS.map((group) => {
+          const open = openGroups[group.id];
+          return (
+            <div key={group.id} className="rf-nav-group">
+              <button
+                type="button"
+                className="rf-nav-group-head"
+                onClick={() => toggleGroup(group.id)}
+                aria-expanded={open}
+              >
+                <span className="rf-nav-group-label">{group.label}</span>
+                <span className="rf-nav-group-chevron"><Icon name="chevronDown" size={14} /></span>
+              </button>
+              <div className={["rf-nav-group-body", open ? "is-open" : ""].filter(Boolean).join(" ")}>
+                {group.items.map(renderNavItem)}
+              </div>
+            </div>
+          );
+        })}
+      </nav>
+
+      <div className="rf-side-section">
+        <div className="rf-side-heading">
           <span>运行记录</span>
-          <span className="counter">{runs.length}</span>
+          <span className="rf-counter">{runs.length}</span>
         </div>
-        <div className="run-list">
-          {ordered.length === 0 && <p className="side-empty">未发现 execution.log</p>}
+        <div className="rf-run-list">
+          {ordered.length === 0 && <p className="rf-side-empty">未发现 execution.log</p>}
           {ordered.map((run) => {
             const entry = historyById.get(run.id);
             return (
               <button
                 key={run.id}
-                className={`run-item ${selected === run.id ? "is-active" : ""}`}
+                className={["rf-run-item", selected === run.id ? "is-active" : ""].filter(Boolean).join(" ")}
                 onClick={() => onSelect(run.id)}
                 title={`${run.workspace}\n${run.records} 条事件`}
               >
-                <span className={`dot ${stateTone(run.state)}`} />
-                <span className="run-body">
-                  <span className="run-name">{run.id}</span>
-                  <span className="run-meta">
+                <span className={`rf-dot rf-dot--${stateTone(run.state)}`} />
+                <span className="rf-run-body">
+                  <span className="rf-run-name">{run.id}</span>
+                  <span className="rf-run-meta">
                     {stateLabel(run.state)} · {run.records} 事件 · {formatBytes(run.bytes)}
                   </span>
                 </span>
-                {entry && <span className="run-count">{entry.openCount}×</span>}
+                {entry ? <span className="rf-run-count">{entry.openCount}×</span> : null}
               </button>
             );
           })}
         </div>
       </div>
 
-      <div className="side-section side-history">
-        <div className="side-heading">
+      <div className="rf-side-section rf-side-history">
+        <div className="rf-side-heading">
           <span>本地历史</span>
-          <button className="link" onClick={onClearHistory} disabled={history.entries.length === 0}>
+          <button className="rf-link" onClick={onClearHistory} disabled={history.entries.length === 0}>
             清空
           </button>
         </div>
         {history.entries.length === 0 ? (
-          <p className="side-empty">打开运行后会写入本地历史，重启桌面应用仍会恢复。</p>
+          <p className="rf-side-empty">打开运行后会写入本地历史，重启桌面应用仍会恢复。</p>
         ) : (
-          <ul className="history-list">
+          <ul className="rf-history-list">
             {history.entries.slice(0, 8).map((entry) => (
               <li key={entry.runId}>
-                <button className="history-item" onClick={() => onSelect(entry.runId)}>
-                  <span className="history-name">{entry.runId}</span>
-                  <span className="history-meta">
-                    {relativeTime(entry.openedAt)} · 打开 {entry.openCount} 次
-                  </span>
+                <button className="rf-history-item" onClick={() => onSelect(entry.runId)}>
+                  <span className="rf-history-name">{entry.runId}</span>
+                  <span className="rf-history-meta">{relativeTime(entry.openedAt)} · 打开 {entry.openCount} 次</span>
                 </button>
               </li>
             ))}
@@ -106,12 +170,16 @@ export default function Sidebar({
         )}
       </div>
 
-      <div className="side-foot">
-        <div className="side-foot-row">
+      <div className="rf-side-foot">
+        <div className="rf-side-foot-row">
+          <span className="rf-dot rf-dot--live" />
+          <span>{runtimeLabel}</span>
+        </div>
+        <div className="rf-side-foot-row">
           <span>工作区根</span>
           <code title={root}>{shortPath(root)}</code>
         </div>
-        <div className="side-foot-row">
+        <div className="rf-side-foot-row">
           <span>历史存储</span>
           <code title={storeDir}>{shortPath(storeDir)}</code>
         </div>
