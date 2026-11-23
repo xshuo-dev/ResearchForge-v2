@@ -26,7 +26,7 @@ Python 619 passed / 6 skipped、Rust 9 passed、P3/P4/P7 门禁全部通过、�
 | 验收落盘分支 | `fix/thesis-workspace-delivery-rc1`（tip 为本报告收尾文档提交） |
 | 本轮实现提交 | `b0d8566` F6 真实 AI 写作链路；`60d7b0c` 验收报告与 rc2 证据；`2e66503` UI 配套文档 |
 | 发行版本 | `0.1.2-rc1`（`Cargo.toml` / `tauri.conf.json` 由 `0.1.1-rc1` 提升） |
-| 保留版本 | `0.1.0`、`0.1.1-rc1` 发行包与全部历史证据**未覆盖、未删除** |
+| 保留版本 | 用户 0.1.0 可执行副本 `E:\rf-diag-run\researchforge-desktop.exe`（4,579,328 B）**未覆盖、未删除**；`dist/` 下 `ResearchForge-0.1.1-rc1-win-x64`（+zip）**未覆盖、未删除**，仅**新增** `ResearchForge-0.1.2-rc1-win-x64`；全部历史证据保留 |
 
 ---
 
