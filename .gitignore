@@ -5,11 +5,34 @@
 *.key
 *credentials*
 .secrets/
+
+# --- live runtime credentials / session identifiers (never commit) ---
+# Blocks the real token + session id files found in the P1 security audit.
+_rf_live_token.txt
+_rf_*_token.txt
+_rf_conv_id.txt
+_rf_*_conv_id.txt
+_rf_*_proj_id.txt
+.code-security/
 # --- python ---
 .venv/
+venv/
 __pycache__/
+*pycache*/
 *.pyc
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
+coverage/
+.coverage
+htmlcov/
+
+# --- databases / local data (never commit) ---
+*.sqlite
+*.sqlite3
+*.db
+*.db-wal
+*.db-shm
 # --- node ---
 node_modules/
 dist/
@@ -53,3 +76,26 @@ evidence/p7_pilot/
 System.Collections.Specialized.OrderedDictionary
 docs/audit/*.lock
 codex-current-render.png
+
+# --- editor / OS metadata ---
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# --- logs ---
+*.log
+
+# --- local debug / scratch artifacts from acceptance runs (never commit) ---
+/_rf_*
+/.rf-*
+rc[0-9]*/
+oh_editor_history_*/
+py-test-sub/
+pytest-cache-files-*/
+
+# root-level scratch screenshots and binaries
+# (evidence/screenshots/* stays tracked on purpose)
+/screen*.png
+/shot*.png
+/*.exe
