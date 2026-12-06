@@ -21,12 +21,20 @@ import type {
   FileNode,
   History,
   HostInfo,
+  LiteratureDocument,
+  LiteratureNote,
+  LiteratureReading,
+  LiteratureSearchRecord,
+  LiteratureWork,
   LiveTaskInfo,
   NumberingReport,
   PdfPageView,
   Preview,
   ProjectFile,
   ProjectInfo,
+  ProjectMemory,
+  ProjectRisk,
+  ProjectBudget,
   RfEvent,
   RunInfo,
   StartAgentRunRequest,
@@ -38,13 +46,38 @@ import type {
   ThesisComment,
   ThesisDiffHunk,
   ThesisWritingResult,
+  ThesisChapterVersion,
+  ThesisWritingRun,
+  ThesisQualityGateRun,
+  CollaborationRun,
+  CollaborationReviewResult,
+  EvidenceClaim,
+  EvidenceClaimGraph,
+  EvidenceClaimTrace,
+  EvidenceSegment,
+  EvidenceSource,
+  EvidenceVerification,
+  ResearchLoopRun,
+  ResearchLoopResult,
   ThesisExportResult,
   ThesisTemplate,
   ThesisWork,
   ThesisWorkspace,
   ResearchRun,
   ResearchCommand,
+  ResearchCapabilityList,
+  ResearchCapabilityExecution,
   McpStatus,
+  Conversation,
+  ConversationMessage,
+  AgentDefinition,
+  TaskPlan,
+  SendMessageResult,
+  ConfirmPlanResult,
+  StartAgentByRegistryRequest,
+  ProviderStatus,
+  ProviderConfigRequest,
+  ProviderTestResult,
 } from "./types";
 
 export interface WorkbenchClient {
@@ -62,7 +95,13 @@ export interface WorkbenchClient {
   runtimeInfo?(): Promise<RuntimeInfo>;
   retrySidecar?(): Promise<{ ok: boolean; already?: boolean; error?: string; sidecar?: SidecarInfo | null }>;
   /** Read-only MCP server status; only a host with a local sidecar implements it. */
-  mcpStatus?(): Promise<McpStatus>;
+    mcpStatus?(): Promise<McpStatus>;
+  /** Multi-model Provider Gateway: masked provider status (never exposes the key). */
+  getProviderStatus?(): Promise<ProviderStatus>;
+  /** Multi-model Provider Gateway: store a DPAPI-protected provider configuration. */
+  setProviderConfig?(request: ProviderConfigRequest): Promise<ProviderStatus>;
+  /** Multi-model Provider Gateway: run a real connectivity test through litellm. */
+  testProviderConnection?(): Promise<ProviderTestResult>;
 }
 
 
@@ -106,12 +145,34 @@ export interface LiveClient {
   writeProjectFile(projectId: string, rel: string, text: string): Promise<FileMutation>;
   renameProjectFile(projectId: string, rel: string, to: string): Promise<FileMutation>;
   deleteProjectFile(projectId: string, rel: string): Promise<FileMutation>;
+  /* --- RC12 Research Project Management -------------------------------------------- */
+  searchProjects(query: string, includeArchived?: boolean): Promise<ProjectInfo[]>;
+  updateProject(projectId: string, request: Partial<ProjectInfo>): Promise<ProjectInfo>;
+  cloneProject(projectId: string, name?: string): Promise<ProjectInfo>;
+  projectContext(projectId: string): Promise<Record<string, unknown>>;
+  listProjectMemory(projectId: string, kind?: string): Promise<ProjectMemory[]>;
+  addProjectMemory(projectId: string, request: { kind: string; body: string; title?: string }): Promise<ProjectMemory>;
+  listProjectRisks(projectId: string, status?: string): Promise<ProjectRisk[]>;
+  addProjectRisk(projectId: string, request: { title: string; detail?: string; severity?: string }): Promise<ProjectRisk>;
+  setProjectRiskStatus(projectId: string, riskId: string, status: string): Promise<ProjectRisk>;
+  projectBudget(projectId: string): Promise<ProjectBudget>;
+  /* --- RC13 Literature Knowledge Engine -------------------------------------------- */
+  searchLiterature(projectId: string, request: { query: string; providers?: string[]; limit?: number; collect?: boolean; strategy?: string; keywords?: string[] }): Promise<{ search: Record<string, unknown> }>;
+  listLiteratureWorks(projectId: string): Promise<LiteratureWork[]>;
+  fetchLiteratureByDoi(projectId: string, request: { doi: string; providers?: string[]; collect?: boolean }): Promise<{ fetch: Record<string, unknown> }>;
+  listLiteratureSearchHistory(projectId: string, limit?: number): Promise<LiteratureSearchRecord[]>;
+  listLiteratureNotes(projectId: string, itemId: string): Promise<LiteratureNote[]>;
+  addLiteratureNote(projectId: string, itemId: string, request: { body: string; kind?: string }): Promise<LiteratureNote>;
+  updateLiteratureNote(projectId: string, itemId: string, noteId: string, request: { body: string; kind?: string }): Promise<LiteratureNote>;
+  removeLiteratureNote(projectId: string, itemId: string, noteId: string): Promise<{ removed: string }>;
+  readLiterature(projectId: string, itemId: string, request: { text?: string }): Promise<LiteratureReading>;
+  uploadLiteratureDocument(projectId: string, request: { kind: string; filename: string; data: string; doi?: string; url?: string }): Promise<LiteratureDocument>;
   /* --- Thesis studio (P3) ------------------------------------------------------------- */
   createThesis(request: { projectId: string; title: string; degree: string; discipline?: string }): Promise<ThesisWorkspace>;
   loadThesis(projectId: string): Promise<ThesisWorkspace>;
   saveThesisChapter(projectId: string, chapterId: string, body: string): Promise<{ chapterId: string; version: number; numbering: NumberingReport; integrity: { flags: IntegrityFlag[]; stats: Record<string, number> } }>;
   thesisSetTemplate(projectId: string, path: string): Promise<ThesisTemplate>;
-  thesisExport(projectId: string, request?: { stem?: string }): Promise<ThesisExportResult>;
+  thesisExport(projectId: string, request?: { stem?: string; format?: "docx" | "pdf"; forceFallback?: boolean }): Promise<ThesisExportResult>;
   thesisSearch(projectId: string, query: string, provider: string): Promise<{ provider: string; works: ThesisWork[]; dedup: Record<string, number>; provenance: Record<string, unknown> }>;
   thesisVerify(projectId: string, works: ThesisWork[], provider: string): Promise<{ provider: string; works: ThesisWork[] }>;
   thesisImportRecords(projectId: string, text: string, format: string): Promise<{ imported: number; records: Record<string, unknown>[] }>;
@@ -124,6 +185,52 @@ export interface LiveClient {
   thesisDiff(projectId: string, chapterId: string, body: string): Promise<{ hunks: ThesisDiffHunk[] }>;
   thesisOutline(projectId: string, requirement: string): Promise<ThesisWritingResult>;
   thesisWriteChapter(projectId: string, chapterId: string, request: { requirement: string; mode: "draft" | "rewrite" | "expand" | "polish"; instruction?: string; useLiterature?: boolean; save?: boolean }): Promise<ThesisWritingResult>;
+  thesisChapterVersions(projectId: string, chapterId: string): Promise<ThesisChapterVersion[]>;
+  thesisChapterVersion(projectId: string, chapterId: string, versionId: string): Promise<ThesisChapterVersion>;
+  thesisRestoreChapterVersion(projectId: string, chapterId: string, versionId: string): Promise<{ chapterId: string; version: number; restoredFrom: string; body: string }>;
+  thesisWritingRuns(projectId: string, chapterId?: string, limit?: number): Promise<ThesisWritingRun[]>;
+  thesisQualityGate(
+    projectId: string,
+    request?: {
+      paperRef?: string;
+      requireVerifiedCitations?: boolean;
+      minQualityScore?: number;
+      createdBy?: string;
+    },
+  ): Promise<{ gate: ThesisQualityGateRun }>;
+  thesisQualityGateRuns(projectId: string, limit?: number): Promise<ThesisQualityGateRun[]>;
+  thesisQualityGateRun(projectId: string, runId: string): Promise<ThesisQualityGateRun>;
+  runCollaborationReview(
+    projectId: string,
+    request?: {
+      paperRef?: string;
+      roles?: string[];
+      maxWorkers?: number;
+      maxRetries?: number;
+      createdBy?: string;
+    },
+  ): Promise<CollaborationReviewResult>;
+  collaborationRuns(projectId: string, limit?: number): Promise<CollaborationRun[]>;
+  collaborationRun(projectId: string, runId: string): Promise<CollaborationReviewResult>;
+  evidenceClaims(projectId: string): Promise<EvidenceClaim[]>;
+  evidenceClaim(projectId: string, claimId: string): Promise<EvidenceClaim>;
+  evidenceClaimGraph(projectId: string, claimId: string): Promise<EvidenceClaimGraph>;
+  evidenceClaimTrace(projectId: string, claimId: string): Promise<EvidenceClaimTrace>;
+  evidenceSources(projectId: string): Promise<EvidenceSource[]>;
+  evidenceSegments(projectId: string): Promise<EvidenceSegment[]>;
+  evidenceVerifications(projectId: string, claimId?: string): Promise<EvidenceVerification[]>;
+  startResearchLoop(
+    projectId: string,
+    request?: {
+      topic?: string;
+      paperRef?: string;
+      format?: "docx" | "pdf";
+      createdBy?: string;
+    },
+  ): Promise<ResearchLoopResult>;
+  resumeResearchLoop(projectId: string, runId: string): Promise<ResearchLoopResult>;
+  researchLoopRuns(projectId: string, limit?: number): Promise<ResearchLoopRun[]>;
+  researchLoopRun(projectId: string, runId: string): Promise<ResearchLoopResult>;
   projectPdf(projectId: string, rel: string): Promise<PdfPageView>;
   listResearchRuns(): Promise<ResearchRun[]>;
   startResearchRun(request: { projectId: string; title: string; degree: string; dataset: string }): Promise<ResearchRun>;
@@ -133,6 +240,23 @@ export interface LiveClient {
   listResearchCommands(): Promise<ResearchCommand[]>;
   runResearchCommand(request: { projectId: string; argv: string[]; timeoutSeconds?: number }): Promise<ResearchCommand>;
   cancelResearchCommand(runId: string): Promise<ResearchCommand>;
+  /* --- P4 Research Capability Registry -------------------------------------------- */
+  listCapabilities(): Promise<ResearchCapabilityList>;
+  executeCapability(capabilityId: string, request: Record<string, unknown>): Promise<ResearchCapabilityExecution>;
+  /* --- Conversation-first workspace (P0 harness) ----------------------------------- */
+  listConversations(): Promise<Conversation[]>;
+  createConversation(title?: string): Promise<Conversation>;
+  getConversation(id: string): Promise<{ conversation: Conversation; messages: ConversationMessage[] }>;
+  sendConversationMessage(id: string, content: string): Promise<SendMessageResult>;
+  confirmConversationPlan(id: string, plan?: TaskPlan): Promise<ConfirmPlanResult>;
+  /* --- Specialized Agent Registry (P0 harness) ------------------------------------ */
+  listAgents(): Promise<AgentDefinition[]>;
+  getAgent(id: string): Promise<AgentDefinition>;
+  runAgent(agentId: string, request: StartAgentByRegistryRequest): Promise<StartRunResult>;
+  /* --- Multi-model Provider Gateway (P1) -------------------------------------------- */
+  getProviderStatus(): Promise<ProviderStatus>;
+  setProviderConfig(request: ProviderConfigRequest): Promise<ProviderStatus>;
+  testProviderConnection(): Promise<ProviderTestResult>;
   errorMessage(error: unknown): string;
 }
 

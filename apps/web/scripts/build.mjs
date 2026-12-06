@@ -126,6 +126,16 @@ async function build() {
       json({ preferConst: true }),
       typescript({
         tsconfig: path.join(root, "tsconfig.json"),
+        // Rollup only transforms files matched by the plugin filter. The workspace
+        // sources live outside apps/web, so they must be listed explicitly or they
+        // reach Rollup untransformed and fail to parse as JavaScript.
+        include: [
+          path.join(root, "src", "**", "*.ts"),
+          path.join(root, "src", "**", "*.tsx"),
+          path.join(ui, "**", "*.ts"),
+          path.join(ui, "**", "*.tsx"),
+          path.join(repo, "packages", "contracts", "ts", "**", "*.ts"),
+        ],
         compilerOptions: {
           outDir: undefined,
           declaration: false,

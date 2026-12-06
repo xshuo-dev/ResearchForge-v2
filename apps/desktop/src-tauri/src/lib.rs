@@ -15,6 +15,7 @@ mod workspace;
 use std::path::PathBuf;
 use std::sync::Mutex;
 
+use serde::Deserialize;
 use serde_json::{json, Value};
 use tauri::Manager;
 
@@ -27,6 +28,19 @@ pub struct LiveTask {
     pub pid: u32,
 }
 
+/// Provider configuration submitted by the Model Center UI. Field names are
+/// camelCase on the JS side; serde maps them back to snake_case here. The API
+/// key is a transient request value and is never stored in plaintext by this
+/// command — the sidecar encrypts it before persistence.
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ProviderConfigRequest {
+    pub provider: String,
+    pub base_url: String,
+    pub model: String,
+    pub key_env: String,
+    pub api_key: String,
+}
 pub struct AppState {
     pub store: Store,
     pub root: Mutex<PathBuf>,
@@ -133,6 +147,29 @@ fn mcp_status(state: tauri::State<'_, AppState>) -> R<Value> {
     via_sidecar(&state, "GET", "/v1/mcp", None).unwrap_or_else(|| Err("local sidecar is not running".into()))
 }
 
+/// Generic, allow-listed bridge for the RC17–RC20 research endpoints.
+///
+/// Only paths under `/v1/` are accepted; the sidecar still enforces its own
+/// per-launch token and route validation. This exists so newly added research
+/// routes do not each need a bespoke Rust command.
+#[tauri::command]
+fn sidecar_request(
+    state: tauri::State<'_, AppState>,
+    method: String,
+    path: String,
+    body: Option<Value>,
+) -> R<Value> {
+    if !path.starts_with("/v1/") {
+        return Err("only /v1 sidecar paths are allowed".into());
+    }
+    let verb = method.to_uppercase();
+    if !matches!(verb.as_str(), "GET" | "POST" | "PUT" | "DELETE") {
+        return Err(format!("unsupported method: {verb}"));
+    }
+    via_sidecar(&state, &verb, &path, body)
+        .unwrap_or_else(|| Err("local sidecar is not running".into()))
+}
+
 #[tauri::command]
 fn decide_approval(
     state: tauri::State<'_, AppState>,
@@ -233,6 +270,230 @@ fn list_projects(state: tauri::State<'_, AppState>) -> R<Value> {
 fn create_project(state: tauri::State<'_, AppState>, name: String) -> R<Value> {
     via_sidecar(&state, "POST", "/v1/projects", Some(json!({ "name": name })))
         .unwrap_or_else(|| Err("local sidecar is not running".into()))
+}
+
+#[tauri::command]
+fn search_projects(state: tauri::State<'_, AppState>, query: String, include_archived: bool) -> R<Value> {
+    let mut path = "/v1/projects?".to_string();
+    if !query.is_empty() {
+        path.push_str(&format!("q={}&", urlencode(&query)));
+    }
+    if include_archived {
+        path.push_str("includeArchived=1");
+    }
+    via_sidecar(&state, "GET", &path, None).unwrap_or_else(|| Err("local sidecar is not running".into()))
+}
+
+#[tauri::command]
+fn update_project(state: tauri::State<'_, AppState>, project_id: String, request: Value) -> R<Value> {
+    via_sidecar(
+        &state,
+        "PATCH",
+        &format!("/v1/projects/{project_id}"),
+        Some(request),
+    )
+    .unwrap_or_else(|| Err("local sidecar is not running".into()))
+}
+
+#[tauri::command]
+fn clone_project(state: tauri::State<'_, AppState>, project_id: String, name: String) -> R<Value> {
+    via_sidecar(
+        &state,
+        "POST",
+        "/v1/projects/clone",
+        Some(json!({ "projectId": project_id, "name": name })),
+    )
+    .unwrap_or_else(|| Err("local sidecar is not running".into()))
+}
+
+#[tauri::command]
+fn project_context(state: tauri::State<'_, AppState>, project_id: String) -> R<Value> {
+    via_sidecar(
+        &state,
+        "GET",
+        &format!("/v1/projects/{project_id}/context"),
+        None,
+    )
+    .unwrap_or_else(|| Err("local sidecar is not running".into()))
+}
+
+#[tauri::command]
+fn list_project_memory(state: tauri::State<'_, AppState>, project_id: String, kind: Option<String>) -> R<Value> {
+    let suffix = kind.map(|k| format!("?kind={}", urlencode(&k))).unwrap_or_default();
+    via_sidecar(
+        &state,
+        "GET",
+        &format!("/v1/projects/{project_id}/memory{suffix}"),
+        None,
+    )
+    .unwrap_or_else(|| Err("local sidecar is not running".into()))
+}
+
+#[tauri::command]
+fn add_project_memory(state: tauri::State<'_, AppState>, project_id: String, request: Value) -> R<Value> {
+    via_sidecar(
+        &state,
+        "POST",
+        &format!("/v1/projects/{project_id}/memory"),
+        Some(request),
+    )
+    .unwrap_or_else(|| Err("local sidecar is not running".into()))
+}
+
+#[tauri::command]
+fn list_project_risks(state: tauri::State<'_, AppState>, project_id: String, status: Option<String>) -> R<Value> {
+    let suffix = status.map(|s| format!("?status={}", urlencode(&s))).unwrap_or_default();
+    via_sidecar(
+        &state,
+        "GET",
+        &format!("/v1/projects/{project_id}/risks{suffix}"),
+        None,
+    )
+    .unwrap_or_else(|| Err("local sidecar is not running".into()))
+}
+
+#[tauri::command]
+fn add_project_risk(state: tauri::State<'_, AppState>, project_id: String, request: Value) -> R<Value> {
+    via_sidecar(
+        &state,
+        "POST",
+        &format!("/v1/projects/{project_id}/risks"),
+        Some(request),
+    )
+    .unwrap_or_else(|| Err("local sidecar is not running".into()))
+}
+
+#[tauri::command]
+fn set_project_risk_status(state: tauri::State<'_, AppState>, project_id: String, risk_id: String, status: String) -> R<Value> {
+    via_sidecar(
+        &state,
+        "PUT",
+        &format!("/v1/projects/{project_id}/risks/{risk_id}/status"),
+        Some(json!({ "status": status })),
+    )
+    .unwrap_or_else(|| Err("local sidecar is not running".into()))
+}
+
+#[tauri::command]
+fn project_budget(state: tauri::State<'_, AppState>, project_id: String) -> R<Value> {
+    via_sidecar(
+        &state,
+        "GET",
+        &format!("/v1/projects/{project_id}/budget"),
+        None,
+    )
+    .unwrap_or_else(|| Err("local sidecar is not running".into()))
+}
+
+#[tauri::command]
+fn search_literature(state: tauri::State<'_, AppState>, project_id: String, request: Value) -> R<Value> {
+    via_sidecar(
+        &state,
+        "POST",
+        &format!("/v1/projects/{project_id}/literature/search"),
+        Some(request),
+    )
+    .unwrap_or_else(|| Err("local sidecar is not running".into()))
+}
+
+#[tauri::command]
+fn list_literature_works(state: tauri::State<'_, AppState>, project_id: String) -> R<Value> {
+    via_sidecar(
+        &state,
+        "GET",
+        &format!("/v1/projects/{project_id}/knowledge-base"),
+        None,
+    )
+    .unwrap_or_else(|| Err("local sidecar is not running".into()))
+}
+
+#[tauri::command]
+fn fetch_literature_by_doi(state: tauri::State<'_, AppState>, project_id: String, request: Value) -> R<Value> {
+    via_sidecar(
+        &state,
+        "POST",
+        &format!("/v1/projects/{project_id}/literature/doi"),
+        Some(request),
+    )
+    .unwrap_or_else(|| Err("local sidecar is not running".into()))
+}
+
+#[tauri::command]
+fn list_literature_search_history(state: tauri::State<'_, AppState>, project_id: String, limit: Option<u32>) -> R<Value> {
+    let query = limit.map(|l| format!("?limit={l}")).unwrap_or_default();
+    via_sidecar(
+        &state,
+        "GET",
+        &format!("/v1/projects/{project_id}/literature/search-history{query}"),
+        None,
+    )
+    .unwrap_or_else(|| Err("local sidecar is not running".into()))
+}
+
+#[tauri::command]
+fn list_literature_notes(state: tauri::State<'_, AppState>, project_id: String, item_id: String) -> R<Value> {
+    via_sidecar(
+        &state,
+        "GET",
+        &format!("/v1/projects/{project_id}/collect/{item_id}/notes"),
+        None,
+    )
+    .unwrap_or_else(|| Err("local sidecar is not running".into()))
+}
+
+#[tauri::command]
+fn add_literature_note(state: tauri::State<'_, AppState>, project_id: String, item_id: String, request: Value) -> R<Value> {
+    via_sidecar(
+        &state,
+        "POST",
+        &format!("/v1/projects/{project_id}/collect/{item_id}/notes"),
+        Some(request),
+    )
+    .unwrap_or_else(|| Err("local sidecar is not running".into()))
+}
+
+#[tauri::command]
+fn update_literature_note(state: tauri::State<'_, AppState>, project_id: String, item_id: String, note_id: String, request: Value) -> R<Value> {
+    via_sidecar(
+        &state,
+        "PUT",
+        &format!("/v1/projects/{project_id}/collect/{item_id}/notes/{note_id}"),
+        Some(request),
+    )
+    .unwrap_or_else(|| Err("local sidecar is not running".into()))
+}
+
+#[tauri::command]
+fn remove_literature_note(state: tauri::State<'_, AppState>, project_id: String, item_id: String, note_id: String) -> R<Value> {
+    via_sidecar(
+        &state,
+        "DELETE",
+        &format!("/v1/projects/{project_id}/collect/{item_id}/notes/{note_id}"),
+        None,
+    )
+    .unwrap_or_else(|| Err("local sidecar is not running".into()))
+}
+
+#[tauri::command]
+fn read_literature(state: tauri::State<'_, AppState>, project_id: String, item_id: String, request: Value) -> R<Value> {
+    via_sidecar(
+        &state,
+        "POST",
+        &format!("/v1/projects/{project_id}/literature/{item_id}/read"),
+        Some(request),
+    )
+    .unwrap_or_else(|| Err("local sidecar is not running".into()))
+}
+
+#[tauri::command]
+fn upload_literature_document(state: tauri::State<'_, AppState>, project_id: String, request: Value) -> R<Value> {
+    via_sidecar(
+        &state,
+        "POST",
+        &format!("/v1/projects/{project_id}/literature/upload"),
+        Some(request),
+    )
+    .unwrap_or_else(|| Err("local sidecar is not running".into()))
 }
 
 #[tauri::command]
@@ -422,6 +683,25 @@ fn cancel_research_command(state: tauri::State<'_, AppState>, run_id: String) ->
     let path = format!("/v1/research/commands/{run_id}/cancel");
     let value = research_call(&state, "POST", &path, Some(json!({})), "research_command_cancel", json!({ "runId": run_id }))?;
     Ok(value.get("command").cloned().unwrap_or(Value::Null))
+}
+
+#[tauri::command]
+fn list_capabilities(state: tauri::State<'_, AppState>) -> R<Value> {
+    research_call(&state, "GET", "/v1/research/capabilities", None, "capabilities_list", json!({}))
+}
+
+#[tauri::command]
+fn execute_capability(state: tauri::State<'_, AppState>, capability_id: String, request: Value) -> R<Value> {
+    let path = format!("/v1/research/capabilities/{capability_id}/execute");
+    let value = research_call(
+        &state,
+        "POST",
+        &path,
+        Some(request.clone()),
+        "capability_execute",
+        json!({ "capabilityId": capability_id }),
+    )?;
+    Ok(json!({ "capabilityId": capability_id, "result": value.get("result").cloned().unwrap_or_else(|| value.clone()) }))
 }
 
 #[tauri::command]
@@ -771,6 +1051,120 @@ fn agent_run_action(
     via_sidecar(&state, "POST", &path, body).unwrap_or_else(|| Err("local sidecar is not running".into()))
 }
 
+/// Conversation-first workspace: list recent conversations.
+#[tauri::command]
+fn list_conversations(state: tauri::State<'_, AppState>) -> R<Value> {
+    via_sidecar(&state, "GET", "/v1/conversations", None)
+        .unwrap_or_else(|| Err("local sidecar is not running".into()))
+}
+
+/// Conversation-first workspace: create a new conversation.
+#[tauri::command]
+fn create_conversation(state: tauri::State<'_, AppState>, title: Option<String>) -> R<Value> {
+    let body = json!({ "title": title.unwrap_or_else(|| "\u{65b0}\u{5bf9}\u{8bdd}".to_string()) });
+    via_sidecar(&state, "POST", "/v1/conversations", Some(body))
+        .unwrap_or_else(|| Err("local sidecar is not running".into()))
+}
+
+/// Conversation-first workspace: fetch a conversation with its messages.
+#[tauri::command]
+fn get_conversation(state: tauri::State<'_, AppState>, conversation_id: String) -> R<Value> {
+    let route = format!("/v1/conversations/{}", urlencode(&conversation_id));
+    via_sidecar(&state, "GET", &route, None).unwrap_or_else(|| Err("local sidecar is not running".into()))
+}
+
+/// Conversation-first workspace: send a goal and get a real model-generated plan.
+#[tauri::command]
+fn send_conversation_message(
+    state: tauri::State<'_, AppState>,
+    conversation_id: String,
+    content: String,
+) -> R<Value> {
+    let route = format!("/v1/conversations/{}/messages", urlencode(&conversation_id));
+    let body = json!({ "content": content });
+    via_sidecar(&state, "POST", &route, Some(body)).unwrap_or_else(|| Err("local sidecar is not running".into()))
+}
+
+/// Conversation-first workspace: confirm a plan and create the real project.
+#[tauri::command]
+fn confirm_conversation_plan(
+    state: tauri::State<'_, AppState>,
+    conversation_id: String,
+    plan: Option<Value>,
+) -> R<Value> {
+    let route = format!("/v1/conversations/{}/confirm", urlencode(&conversation_id));
+    let body = json!({ "plan": plan });
+    via_sidecar(&state, "POST", &route, Some(body)).unwrap_or_else(|| Err("local sidecar is not running".into()))
+}
+
+/// Agent Registry: list the specialized research agents.
+#[tauri::command]
+fn list_agents(state: tauri::State<'_, AppState>) -> R<Value> {
+    via_sidecar(&state, "GET", "/v1/agents", None)
+        .unwrap_or_else(|| Err("local sidecar is not running".into()))
+}
+
+/// Agent Registry: fetch one agent definition.
+#[tauri::command]
+fn get_agent(state: tauri::State<'_, AppState>, agent_id: String) -> R<Value> {
+    let route = format!("/v1/agents/{}", urlencode(&agent_id));
+    via_sidecar(&state, "GET", &route, None).unwrap_or_else(|| Err("local sidecar is not running".into()))
+}
+
+/// Agent Registry: start a real agent run through the Agent Runner.
+#[tauri::command]
+fn run_agent(
+    state: tauri::State<'_, AppState>,
+    agent_id: String,
+    project_id: String,
+    prompt: String,
+    title: Option<String>,
+    approval_mode: Option<String>,
+    max_iterations: Option<u32>,
+    timeout_seconds: Option<f64>,
+) -> R<Value> {
+    let route = format!("/v1/agents/{}/run", urlencode(&agent_id));
+    let body = json!({
+        "projectId": project_id,
+        "prompt": prompt,
+        "title": title,
+        "approvalMode": approval_mode.unwrap_or_else(|| "auto".to_string()),
+        "maxIterations": max_iterations.unwrap_or(8),
+        "timeoutSeconds": timeout_seconds.unwrap_or(900.0),
+    });
+    via_sidecar(&state, "POST", &route, Some(body)).unwrap_or_else(|| Err("local sidecar is not running".into()))
+}
+
+/// Multi-model Provider Gateway: masked provider status (never exposes the key).
+#[tauri::command]
+fn get_provider_status(state: tauri::State<'_, AppState>) -> R<Value> {
+    via_sidecar(&state, "GET", "/v1/provider", None)
+        .unwrap_or_else(|| Err("local sidecar is not running".into()))
+}
+
+/// Multi-model Provider Gateway: store a DPAPI-protected provider configuration.
+#[tauri::command]
+fn set_provider_config(
+    state: tauri::State<'_, AppState>,
+    request: ProviderConfigRequest,
+) -> R<Value> {
+    let body = json!({
+        "provider": request.provider,
+        "baseUrl": request.base_url,
+        "model": request.model,
+        "keyEnv": request.key_env,
+        "apiKey": request.api_key,
+    });
+    via_sidecar(&state, "POST", "/v1/provider", Some(body))
+        .unwrap_or_else(|| Err("local sidecar is not running".into()))
+}
+
+/// Multi-model Provider Gateway: run a real connectivity test through litellm.
+#[tauri::command]
+fn test_provider_connection(state: tauri::State<'_, AppState>) -> R<Value> {
+    via_sidecar(&state, "POST", "/v1/provider/test", Some(json!({})))
+        .unwrap_or_else(|| Err("local sidecar is not running".into()))
+}
 #[tauri::command]
 fn approve_run(state: tauri::State<'_, AppState>, run_id: String) -> R<Value> {
     run_action(&state, &run_id, "approve", None)
@@ -1206,6 +1600,43 @@ pub fn selftest(configured_root: Option<String>) -> R<Value> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // Capture every panic (on any thread) before `panic="abort"` tears the
+    // process down. A fatal crash then leaves a diagnostic artifact (message,
+    // location and backtrace) instead of only a Windows Application Error
+    // dialog. This hook never swallows the panic: it logs and lets the default
+    // abort path continue unchanged.
+    std::panic::set_hook(Box::new(|panic_info| {
+        let payload = panic_info
+            .payload()
+            .downcast_ref::<&str>()
+            .map(|s| s.to_string())
+            .or_else(|| panic_info.payload().downcast_ref::<String>().cloned())
+            .unwrap_or_else(|| "<non-string panic payload>".to_string());
+        let location = panic_info
+            .location()
+            .map(|loc| format!("{}:{}:{}", loc.file(), loc.line(), loc.column()))
+            .unwrap_or_else(|| "<unknown location>".to_string());
+        let seconds = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_millis())
+            .unwrap_or(0);
+        let backtrace = std::backtrace::Backtrace::force_capture();
+        let log_path = std::env::var("RF_PANIC_LOG")
+            .unwrap_or_else(|_| "researchforge-desktop-panic.log".to_string());
+        let entry = format!(
+            "[RF-PANIC] epoch_ms={}\nmessage: {}\nlocation: {}\n\n{}\n\n",
+            seconds, payload, location, backtrace
+        );
+        if let Some(parent) = std::path::Path::new(&log_path).parent() {
+            let _ = std::fs::create_dir_all(parent);
+        }
+        let _ = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(&log_path)
+            .and_then(|mut file| std::io::Write::write_all(&mut file, entry.as_bytes()));
+    }));
+
     let app = tauri::Builder::default()
         .setup(|app| {
             // `RF_STATE_DIR` lets a portable/test install keep history next to
@@ -1345,6 +1776,26 @@ pub fn run() {
             host_info,
             list_projects,
             create_project,
+            search_projects,
+            update_project,
+            clone_project,
+            project_context,
+            list_project_memory,
+            add_project_memory,
+            list_project_risks,
+            add_project_risk,
+            set_project_risk_status,
+            project_budget,
+            search_literature,
+            list_literature_works,
+            fetch_literature_by_doi,
+            list_literature_search_history,
+            list_literature_notes,
+            add_literature_note,
+            update_literature_note,
+            remove_literature_note,
+            read_literature,
+            upload_literature_document,
             list_tasks,
             get_task,
             start_run,
@@ -1357,6 +1808,7 @@ pub fn run() {
             set_extension_state,
             list_skills,
             mcp_status,
+            sidecar_request,
             thesis_create,
             thesis_load,
             thesis_save_chapter,
@@ -1379,6 +1831,8 @@ pub fn run() {
             list_research_commands,
             run_research_command,
             cancel_research_command,
+            list_capabilities,
+            execute_capability,
             thesis_diff,
             thesis_outline,
             thesis_write_chapter,
@@ -1394,7 +1848,18 @@ pub fn run() {
             delete_project_file,
             start_agent_run,
             agent_run_action,
-            stream_task_events
+            list_conversations,
+            create_conversation,
+            get_conversation,
+            send_conversation_message,
+            confirm_conversation_plan,
+            list_agents,
+            get_agent,
+            run_agent,
+            stream_task_events,
+            get_provider_status,
+            set_provider_config,
+            test_provider_connection
         ])
         .build(tauri::generate_context!())
         .expect("error while building ResearchForge Desktop");

@@ -68,6 +68,13 @@ EXPLICIT = (
 # Modules that only the cloud service (never the desktop sidecar) imports.
 SKIP_DIRS = ("cloud",)
 
+# Distributions that must not be redistributed with the desktop payload.
+# `lmnr` imports `lmnr-claude-code-proxy` only for Claude Agent
+# instrumentation and skips that instrumentor when the package is absent
+# (lmnr/opentelemetry_lib/tracing/_instrument_initializers.py). The proxy
+# package is LicenseRef-Proprietary, so it is excluded from the shipped lock.
+EXCLUDED = ("lmnr-claude-code-proxy",)
+
 
 def _top_level(name: str) -> str:
     return name.split(".", 1)[0]
@@ -160,6 +167,10 @@ def main() -> int:
         except metadata.PackageNotFoundError:  # pragma: no cover - defensive
             unresolved.add(name)
     distributions = _close(distributions)
+    excluded = {name.lower() for name in EXCLUDED}
+    distributions = {
+        name: version for name, version in distributions.items() if name.lower() not in excluded
+    }
 
     # Keep only what a third party could install; skip editable/local projects.
     lines = [f"{name}=={version}" for name, version in sorted(distributions.items(), key=lambda kv: kv[0].lower())]

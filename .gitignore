@@ -89,7 +89,7 @@ Thumbs.db
 # --- local debug / scratch artifacts from acceptance runs (never commit) ---
 /_rf_*
 /.rf-*
-rc[0-9]*/
+/rc[0-9]*/
 oh_editor_history_*/
 py-test-sub/
 pytest-cache-files-*/

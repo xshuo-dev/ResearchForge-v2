@@ -163,6 +163,129 @@ export interface ProjectInfo {
   root: string;
   createdAt: string;
   archived: boolean;
+  topic?: string;
+  description?: string;
+  discipline?: string;
+  status?: string;
+  researchQuestions?: string[];
+  scope?: string;
+  method?: string;
+  tags?: string[];
+  members?: string[];
+  goals?: string[];
+}
+
+/** RC12.5: a project-scoped long-term memory entry. */
+export interface ProjectMemory {
+  memoryId: string;
+  kind: string;
+  title: string;
+  body: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** RC12.3: a project risk record. */
+export interface ProjectRisk {
+  riskId: string;
+  title: string;
+  detail: string;
+  severity: string;
+  status: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** RC12.3: project budget/cost aggregates read from the real ledger. */
+export interface ProjectBudget {
+  day: string;
+  tasks: number;
+  calls: number;
+  tokens: number;
+  costCny: number;
+  ledgerEntries: number;
+}
+
+/** RC13.2: a collected literature work with its full metadata surface. */
+export interface LiteratureWork {
+  itemId: string;
+  title: string;
+  authors: string[];
+  doi: string;
+  year: number | null;
+  url: string;
+  venue: string;
+  abstract: string;
+  keywords: string[];
+  citationCount: number;
+  literatureType: string;
+  dataSource: string;
+  sourceTrust: string;
+  qualityScore: number;
+  verificationState: string;
+  createdAt: string;
+}
+
+/** RC13.3: one recorded literature search. */
+export interface LiteratureSearchRecord {
+  searchId: string;
+  query: string;
+  strategy: string;
+  providers: string[];
+  resultCount: number;
+  elapsedMs: number;
+  status: string;
+  createdAt: string;
+}
+
+/** RC13.5/RC13.6: a reader note on a literature item. */
+export interface LiteratureNote {
+  noteId: string;
+  itemId: string;
+  body: string;
+  kind: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** RC13.5: one structured field extracted by the reading agent. */
+export interface LiteratureReadingField {
+  field: string;
+  value: string;
+  evidence: string;
+  confidence: number;
+  source: string;
+}
+
+/** RC13.5: the result of reading one literature item. */
+export interface LiteratureReading {
+  itemId: string;
+  sourceTextLength: number;
+  source: string;
+  fields: LiteratureReadingField[];
+}
+
+/** RC13.4: a parsed uploaded document integrated into the project. */
+export interface LiteratureDocument {
+  documentId: string;
+  relPath: string;
+  kind: string;
+  bytes: number;
+  sha256: string;
+  title: string;
+  authors: string[];
+  year: number | null;
+  pageCount: number;
+  sectionCount: number;
+  tableCount: number;
+  textAvailable: boolean;
+  scanned: boolean;
+  printedPageAvailable: boolean;
+  abstract: string;
+  references: string[];
+  notes: string[];
+  collectionItemId: string;
+  sourceId: string;
 }
 
 export interface HostInfo {
@@ -463,6 +586,245 @@ export interface ThesisWritingResult {
   version?: number;
 }
 
+export interface ThesisChapterVersion {
+  versionId: string;
+  projectId: string;
+  chapterId: string;
+  version: number;
+  title: string;
+  body?: string;
+  bodySha256: string;
+  createdAt: string;
+  createdBy: string;
+}
+
+export interface ThesisWritingRun {
+  runId: string;
+  projectId: string;
+  chapterId: string;
+  kind: string;
+  mode: string;
+  model: string;
+  provider: string;
+  promptTokens: number;
+  completionTokens: number;
+  totalTokens: number;
+  elapsedMs: number;
+  saved: boolean;
+  outputSha256: string;
+  createdAt: string;
+}
+
+export interface ThesisQualityGateReason {
+  code: string;
+  detail: string;
+}
+
+export interface ThesisQualityGateRun {
+  runId: string;
+  projectId: string;
+  paperRef: string;
+  verdict: "PASS" | "NEEDS_REVISION" | "BLOCKED";
+  reasons: ThesisQualityGateReason[];
+  citationSummary: Record<string, number>;
+  claimSummary: Record<string, unknown>;
+  qualityRunId: string;
+  createdAt: string;
+  createdBy: string;
+  chapterSummary?: Record<string, number>;
+  quality?: Record<string, unknown> | null;
+  rework?: Record<string, unknown>[];
+}
+
+export interface CollaborationRun {
+  runId: string;
+  projectId: string;
+  paperRef: string;
+  state: string;
+  reviewerCount: number;
+  taskCount: number;
+  failedTasks: number;
+  totalTokens: number;
+  estimatedCostUsd: number;
+  executionMode: string;
+  reviewRunId: string;
+  createdAt: string;
+  finishedAt: string;
+  createdBy: string;
+}
+
+export interface CollaborationTask {
+  taskId: string;
+  runId: string;
+  projectId: string;
+  agentId: string;
+  role: string;
+  state: string;
+  attempts: number;
+  elapsedMs: number;
+  promptTokens: number;
+  completionTokens: number;
+  totalTokens: number;
+  findingCount: number;
+  error: string;
+  startedAt: string;
+  finishedAt: string;
+}
+
+export interface CollaborationReviewResult {
+  run: CollaborationRun;
+  tasks: CollaborationTask[];
+  review: Record<string, unknown> | null;
+}
+
+export interface ResearchLoopStep {
+  stepId: string;
+  runId: string;
+  projectId: string;
+  name: string;
+  ordinal: number;
+  state: string;
+  detail: Record<string, unknown>;
+  error: string;
+  startedAt: string;
+  finishedAt: string;
+}
+
+export interface ResearchLoopRun {
+  runId: string;
+  projectId: string;
+  topic: string;
+  paperRef: string;
+  state: string;
+  stepCount: number;
+  completedSteps: number;
+  blockedSteps: number;
+  failedSteps: number;
+  options: Record<string, unknown>;
+  createdAt: string;
+  finishedAt: string;
+  createdBy: string;
+}
+
+export interface ResearchLoopResult {
+  run: ResearchLoopRun;
+  steps: ResearchLoopStep[];
+}
+
+/* ---------------------------------------------------------------- RC6.1 evidence graph */
+
+export interface EvidenceClaim {
+  claimId: string;
+  projectId: string;
+  text: string;
+  kind: string;
+  confidence: number;
+  createdAt: string;
+  createdBy: string;
+}
+
+export interface EvidenceSource {
+  sourceId: string;
+  projectId: string;
+  kind: string;
+  title: string;
+  authors: string[];
+  doi: string;
+  url: string;
+  year: number | null;
+  doiVerification: string;
+  doiVerifiedAt: string;
+  doiSource: string;
+  confidence: number;
+  createdAt: string;
+  createdBy: string;
+}
+
+export interface EvidenceSegment {
+  evidenceId: string;
+  projectId: string;
+  quote: string;
+  quoteSha256: string;
+  confidence: number;
+  createdAt: string;
+  createdBy: string;
+  extensions: Record<string, unknown>;
+}
+
+export interface EvidenceLocator {
+  locatorId: string;
+  projectId: string;
+  sourceId: string;
+  kind: string;
+  page: number | null;
+  section: string;
+  ref: string;
+  createdAt: string;
+}
+
+export interface EvidenceVerification {
+  verificationId: string;
+  projectId: string;
+  claimId: string;
+  evidenceId: string;
+  status: string;
+  method: string;
+  detail: Record<string, unknown>;
+  verifier: string;
+  createdAt: string;
+}
+
+export interface EvidenceCitation {
+  citationId: string;
+  claimId: string;
+  sourceId: string;
+  title?: string;
+  doi?: string;
+  url?: string;
+  doiVerification?: string;
+  createdAt: string;
+}
+
+export interface EvidenceGraphNode extends EvidenceSegment {
+  support: string;
+  sources: EvidenceSource[];
+  locators: EvidenceLocator[];
+}
+
+export interface EvidenceClaimGraph {
+  claim: EvidenceClaim;
+  status: string;
+  evidence: EvidenceGraphNode[];
+  citations: EvidenceCitation[];
+  verifications: EvidenceVerification[];
+}
+
+export interface EvidenceTraceChain {
+  evidenceId: string;
+  support: string;
+  quote: string;
+  quoteSha256: string;
+  sourceId: string;
+  title: string;
+  doi: string;
+  url: string;
+  doiVerification: string;
+  locators: EvidenceLocator[];
+  locatorPresent: boolean;
+  sourceVerified: boolean;
+}
+
+export interface EvidenceClaimTrace {
+  claimId: string;
+  claim: EvidenceClaim;
+  status: string;
+  chains: EvidenceTraceChain[];
+  fullyTraced: boolean;
+  hasEvidence: boolean;
+  hasSource: boolean;
+  hasLocator: boolean;
+}
+
 export interface PdfAnchor {
   page: number;
   offset: number;
@@ -530,4 +892,145 @@ export interface ResearchCommand {
   seconds?: number;
   survivors?: number[];
   stdoutTail?: string;
+}
+
+/* --- P4 Research Capability Registry -------------------------------------------------- */
+
+/** One declared research capability. Every field is the registry's real declaration. */
+export interface ResearchCapability {
+  capabilityId: string;
+  capabilityName: string;
+  description: string;
+  inputSchema: Record<string, unknown>;
+  outputSchema: Record<string, unknown>;
+  provider: string;
+  executionMode: string;
+  timeout: number;
+  retryPolicy: Record<string, unknown>;
+  permission: string;
+  costPolicy: Record<string, unknown>;
+  validationRules: string[];
+}
+
+/** The capability registry listing returned by the sidecar. */
+export interface ResearchCapabilityList {
+  capabilities: ResearchCapability[];
+  count: number;
+}
+
+/** The outcome of executing one capability. `result` is whatever the capability returned. */
+export interface ResearchCapabilityExecution {
+  capabilityId: string;
+  result: Record<string, unknown>;
+}
+
+/* --- Conversation-first workspace (P0 harness) ------------------------------------- */
+
+export interface Conversation {
+  conversationId: string;
+  projectId: string;
+  title: string;
+  kind: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ConversationMessage {
+  messageId: string;
+  conversationId: string;
+  role: "user" | "assistant";
+  content: string;
+  meta: Record<string, unknown>;
+  createdAt: string;
+}
+
+export interface TaskPlanItem {
+  id: string;
+  title: string;
+  description: string;
+  agent: string;
+  dependsOn: string[];
+}
+
+export interface TaskPlan {
+  projectTitle: string;
+  researchDirection: string;
+  discipline: string;
+  degree: string;
+  goals: string[];
+  researchQuestions: string[];
+  scope: string;
+  method: string;
+  tasks: TaskPlanItem[];
+}
+
+export interface SendMessageResult {
+  conversation: Conversation;
+  userMessage: ConversationMessage;
+  assistantMessage: ConversationMessage;
+  plan: TaskPlan;
+  status: string;
+}
+
+export interface ConfirmPlanResult {
+  conversation: Conversation;
+  project: ProjectInfo;
+  tasks: Array<{ taskId: string; title: string; agent: string; dependsOn: string[] }>;
+  message: ConversationMessage;
+  status: string;
+}
+
+/* --- Specialized Agent Registry (P0 harness) --------------------------------------- */
+
+export interface AgentDefinition {
+  id: string;
+  name: string;
+  role: string;
+  systemInstructions: string;
+  supportedTasks: string[];
+  allowedTools: string[];
+  modelPreference: string;
+  inputSchema: Record<string, unknown>;
+  outputSchema: Record<string, unknown>;
+  executionPolicy: string;
+  timeoutSeconds: number;
+  retryPolicy: Record<string, unknown>;
+}
+
+export interface StartAgentByRegistryRequest {
+  projectId: string;
+  prompt: string;
+  title?: string;
+  approvalMode: "auto" | "always";
+  maxIterations?: number;
+  timeoutSeconds?: number;
+}
+
+/* --- Multi-model Provider Gateway (P1) --------------------------------------------- */
+
+export interface ProviderStatus {
+  provider: string;
+  baseUrl: string;
+  model: string;
+  keyEnv: string;
+  keySource: string;
+  keyPresent: boolean;
+  keyLength: number;
+  keyPrefix: string;
+}
+
+export interface ProviderConfigRequest {
+  provider: string;
+  baseUrl?: string;
+  model?: string;
+  keyEnv?: string;
+  apiKey?: string;
+}
+
+export interface ProviderTestResult {
+  ok: boolean;
+  error?: string;
+  elapsedSeconds?: number;
+  reply?: string;
+  provider: ProviderStatus;
 }

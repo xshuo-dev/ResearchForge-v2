@@ -4,6 +4,7 @@ import { listen } from "@tauri-apps/api/event";
 import type {
   RuntimeInfo,
   ResearchCommand,
+  ResearchCapabilityList,
   ResearchRun,
   MarketEntry,
   SkillSummary,
@@ -23,8 +24,23 @@ import type {
   LiveClient,
   LiveRunInfo,
   LiveTaskInfo,
+  EvidenceClaim,
+  EvidenceClaimGraph,
+  EvidenceClaimTrace,
+  EvidenceLocator,
+  EvidenceSegment,
+  EvidenceSource,
+  EvidenceVerification,
+  LiteratureDocument,
+  LiteratureNote,
+  LiteratureReading,
+  LiteratureSearchRecord,
+  LiteratureWork,
   Preview,
   ProjectInfo,
+  ProjectMemory,
+  ProjectRisk,
+  ProjectBudget,
   RfEvent,
   RunInfo,
   StartAgentRunRequest,
@@ -36,12 +52,29 @@ import type {
   ThesisClaimSource,
   ThesisComment,
   ThesisExportResult,
+  ThesisChapterVersion,
+  ThesisWritingRun,
+  ThesisQualityGateRun,
   ThesisTemplate,
   ThesisWritingResult,
   ThesisWork,
   ThesisWorkspace,
+  CollaborationRun,
+  CollaborationReviewResult,
+  ResearchLoopResult,
+  ResearchLoopRun,
   WorkbenchClient,
   McpStatus,
+  Conversation,
+  ConversationMessage,
+  AgentDefinition,
+  TaskPlan,
+  SendMessageResult,
+  ConfirmPlanResult,
+  StartAgentByRegistryRequest,
+  ProviderConfigRequest,
+  ProviderStatus,
+  ProviderTestResult,
 } from "@rf/contracts";
 
 /**
@@ -93,6 +126,9 @@ export const tauriClient: WorkbenchClient = {
   requestStop,
   errorMessage,
   mcpStatus,
+  getProviderStatus,
+  setProviderConfig,
+  testProviderConnection,
 };
 
 // ------------------------------------------------------------ live harness (P1)
@@ -123,6 +159,16 @@ export function normalizeProject(row: unknown): ProjectInfo {
     root: str(r.root),
     createdAt: str(r.created_at ?? r.createdAt),
     archived: Boolean(r.archived),
+    topic: str(r.topic),
+    description: str(r.description),
+    discipline: str(r.discipline),
+    status: str(r.status),
+    researchQuestions: asArray<unknown>(r.research_questions, "research_questions").map((item) => str(item)),
+    scope: str(r.scope),
+    method: str(r.method),
+    tags: asArray<unknown>(r.tags, "tags").map((item) => str(item)),
+    members: asArray<unknown>(r.members, "members").map((item) => str(item)),
+    goals: asArray<unknown>(r.goals, "goals").map((item) => str(item)),
   };
 }
 
@@ -149,6 +195,82 @@ export function normalizeTask(row: unknown): LiveTaskInfo {
     createdAt: str(r.created_at ?? r.createdAt),
     updatedAt: str(r.updated_at ?? r.updatedAt),
     runs: asArray<unknown>(r.runs, "runs").map(normalizeRun),
+  };
+}
+
+export function normalizeConversation(row: unknown): Conversation {
+  const r = (row ?? {}) as Raw;
+  return {
+    conversationId: str(r.conversation_id ?? r.conversationId),
+    projectId: str(r.project_id ?? r.projectId),
+    title: str(r.title, "新对话"),
+    kind: str(r.kind, "general"),
+    createdAt: str(r.created_at ?? r.createdAt),
+    updatedAt: str(r.updated_at ?? r.updatedAt),
+  };
+}
+
+export function normalizePlan(raw: Raw): TaskPlan {
+  return {
+    projectTitle: str(raw.projectTitle ?? raw.project_title),
+    researchDirection: str(raw.researchDirection ?? raw.research_direction),
+    discipline: str(raw.discipline),
+    degree: str(raw.degree),
+    goals: asArray<string>(raw.goals, "goals").map((g) => str(g, "")),
+    researchQuestions: asArray<string>(raw.researchQuestions ?? raw.research_questions, "researchQuestions").map((q) => str(q, "")),
+    scope: str(raw.scope),
+    method: str(raw.method),
+    tasks: asArray<Raw>(raw.tasks, "tasks").map((item) => ({
+      id: str(item.id ?? item.taskId),
+      title: str(item.title),
+      description: str(item.description),
+      agent: str(item.agent),
+      dependsOn: asArray<string>(item.dependsOn ?? item.depends_on, "dependsOn").map((d) => str(d, "")),
+    })),
+  };
+}
+
+export function normalizeConversationMessage(row: unknown): ConversationMessage {
+  const r = (row ?? {}) as Raw;
+  return {
+    messageId: str(r.message_id ?? r.messageId),
+    conversationId: str(r.conversation_id ?? r.conversationId),
+    role: r.role === "assistant" ? "assistant" : "user",
+    content: str(r.content),
+    meta: (r.meta ?? {}) as Record<string, unknown>,
+    createdAt: str(r.created_at ?? r.createdAt),
+  };
+}
+
+export function normalizeAgentDefinition(row: unknown): AgentDefinition {
+  const r = (row ?? {}) as Raw;
+  return {
+    id: str(r.id ?? r.agentId),
+    name: str(r.name, "Agent"),
+    role: str(r.role),
+    systemInstructions: str(r.system_instructions ?? r.systemInstructions),
+    supportedTasks: asArray<string>(r.supported_tasks ?? r.supportedTasks, "supported_tasks").map((t) => str(t, "")),
+    allowedTools: asArray<string>(r.allowed_tools ?? r.allowedTools, "allowed_tools").map((t) => str(t, "")),
+    modelPreference: str(r.model_preference ?? r.modelPreference),
+    inputSchema: (r.input_schema ?? r.inputSchema ?? {}) as Record<string, unknown>,
+    outputSchema: (r.output_schema ?? r.outputSchema ?? {}) as Record<string, unknown>,
+    executionPolicy: str(r.execution_policy ?? r.executionPolicy),
+    timeoutSeconds: num(r.timeout_seconds ?? r.timeoutSeconds, 0),
+    retryPolicy: (r.retry_policy ?? r.retryPolicy ?? {}) as Record<string, unknown>,
+  };
+}
+
+export function normalizeProviderStatus(row: unknown): ProviderStatus {
+  const r = (row ?? {}) as Raw;
+  return {
+    provider: str(r.provider, "deepseek"),
+    baseUrl: str(r.baseUrl ?? r.base_url),
+    model: str(r.model),
+    keyEnv: str(r.keyEnv ?? r.key_env),
+    keySource: str(r.keySource ?? r.key_source, "unset"),
+    keyPresent: Boolean(r.keyPresent ?? r.key_present),
+    keyLength: num(r.keyLength ?? r.key_length, 0),
+    keyPrefix: str(r.keyPrefix ?? r.key_prefix),
   };
 }
 
@@ -229,6 +351,106 @@ export async function startAgentRun(request: StartAgentRunRequest): Promise<Star
 export const agentRunAction = (runId: string, action: "approve" | "deny" | "cancel", note?: string) =>
   invoke<{ ok: boolean; state: string }>("agent_run_action", { runId, action, note: note ?? null });
 
+export async function listConversations(): Promise<Conversation[]> {
+  const raw = await invoke<Raw>("list_conversations");
+  return asArray<Raw>(raw.conversations ?? raw, "conversations").map(normalizeConversation);
+}
+
+export async function createConversation(title?: string): Promise<Conversation> {
+  const raw = await invoke<Raw>("create_conversation", { title: title ?? "新对话" });
+  return normalizeConversation((raw.conversation ?? raw) as Raw);
+}
+
+export async function getConversation(id: string): Promise<{ conversation: Conversation; messages: ConversationMessage[] }> {
+  const raw = await invoke<Raw>("get_conversation", { conversationId: id });
+  return {
+    conversation: normalizeConversation((raw.conversation ?? raw) as Raw),
+    messages: asArray<Raw>(raw.messages ?? (raw.conversation as Raw | undefined)?.messages, "messages").map(normalizeConversationMessage),
+  };
+}
+
+export async function sendConversationMessage(id: string, content: string): Promise<SendMessageResult> {
+  const raw = await invoke<Raw>("send_conversation_message", { conversationId: id, content });
+  return {
+    conversation: normalizeConversation((raw.conversation ?? raw) as Raw),
+    userMessage: normalizeConversationMessage((raw.userMessage ?? raw.user_message ?? {}) as Raw),
+    assistantMessage: normalizeConversationMessage((raw.assistantMessage ?? raw.assistant_message ?? {}) as Raw),
+    plan: normalizePlan((raw.plan ?? {}) as Raw),
+    status: str(raw.status, "plan_ready"),
+  };
+}
+
+export async function confirmConversationPlan(id: string, plan?: TaskPlan): Promise<ConfirmPlanResult> {
+  const raw = await invoke<Raw>("confirm_conversation_plan", { conversationId: id, plan: plan ?? null });
+  return {
+    conversation: normalizeConversation((raw.conversation ?? raw) as Raw),
+    project: normalizeProject((raw.project ?? {}) as Raw),
+    tasks: asArray<Raw>(raw.tasks ?? [], "tasks").map((item) => ({
+      taskId: str(item.taskId ?? item.task_id),
+      title: str(item.title),
+      agent: str(item.agent, "research-planner"),
+      dependsOn: asArray<string>(item.dependsOn ?? item.depends_on, "dependsOn").map((d) => str(d, "")),
+    })),
+    message: normalizeConversationMessage((raw.message ?? {}) as Raw),
+    status: str(raw.status, "created"),
+  };
+}
+
+export async function listAgents(): Promise<AgentDefinition[]> {
+  const raw = await invoke<Raw>("list_agents");
+  return asArray<Raw>(raw.agents ?? raw, "agents").map(normalizeAgentDefinition);
+}
+
+export async function getAgent(id: string): Promise<AgentDefinition> {
+  const raw = await invoke<Raw>("get_agent", { agentId: id });
+  return normalizeAgentDefinition((raw.agent ?? raw) as Raw);
+}
+
+export async function runAgent(agentId: string, request: StartAgentByRegistryRequest): Promise<StartRunResult> {
+  const raw = (await invoke<Raw>("run_agent", {
+    agentId,
+    projectId: request.projectId,
+    prompt: request.prompt,
+    title: request.title ?? `${agentId} task`,
+    approvalMode: request.approvalMode,
+    maxIterations: request.maxIterations ?? 8,
+    timeoutSeconds: request.timeoutSeconds ?? 900,
+  })) as Raw;
+  return {
+    taskId: str(raw.taskId ?? raw.task_id),
+    runId: str(raw.runId ?? raw.run_id),
+    state: str(raw.state, "unknown"),
+    approvalRequired: Boolean(raw.approvalRequired ?? raw.approval_required),
+  };
+}
+
+export async function getProviderStatus(): Promise<ProviderStatus> {
+  const raw = (await invoke<Raw>("get_provider_status")) as Raw;
+  return normalizeProviderStatus((raw.provider ?? raw) as Raw);
+}
+
+export async function setProviderConfig(request: ProviderConfigRequest): Promise<ProviderStatus> {
+  const raw = (await invoke<Raw>("set_provider_config", {
+    provider: request.provider,
+    baseUrl: request.baseUrl,
+    model: request.model,
+    keyEnv: request.keyEnv,
+    apiKey: request.apiKey,
+  })) as Raw;
+  return normalizeProviderStatus((raw.provider ?? raw) as Raw);
+}
+
+export async function testProviderConnection(): Promise<ProviderTestResult> {
+  const raw = (await invoke<Raw>("test_provider_connection")) as Raw;
+  return {
+    ok: Boolean(raw.ok),
+    error: raw.error === undefined ? undefined : String(raw.error),
+    elapsedSeconds: num(raw.elapsedSeconds, 0),
+    reply: raw.reply === undefined ? undefined : String(raw.reply),
+    provider: normalizeProviderStatus((raw.provider ?? raw) as Raw),
+  };
+}
+
 export const approveRun = (runId: string) => invoke<{ ok: boolean; state: string }>("approve_run", { runId });
 
 export const denyRun = (runId: string, note?: string) =>
@@ -305,6 +527,225 @@ export async function renameProjectFile(projectId: string, rel: string, to: stri
 export async function deleteProjectFile(projectId: string, rel: string): Promise<FileMutation> {
   const raw = (await invoke<Raw>("delete_project_file", { projectId, rel })) as Raw;
   return normalizeMutation(raw, rel);
+}
+
+function normalizeMemory(raw: Raw): ProjectMemory {
+  return {
+    memoryId: str(raw.memory_id ?? raw.memoryId),
+    kind: str(raw.kind),
+    title: str(raw.title),
+    body: str(raw.body),
+    createdAt: str(raw.created_at ?? raw.createdAt),
+    updatedAt: str(raw.updated_at ?? raw.updatedAt),
+  };
+}
+
+function normalizeRisk(raw: Raw): ProjectRisk {
+  return {
+    riskId: str(raw.risk_id ?? raw.riskId),
+    title: str(raw.title),
+    detail: str(raw.detail),
+    severity: str(raw.severity),
+    status: str(raw.status),
+    createdAt: str(raw.created_at ?? raw.createdAt),
+    updatedAt: str(raw.updated_at ?? raw.updatedAt),
+  };
+}
+
+function normalizeBudget(raw: Raw): ProjectBudget {
+  return {
+    day: str(raw.day),
+    tasks: num(raw.tasks),
+    calls: num(raw.calls),
+    tokens: num(raw.tokens),
+    costCny: num(raw.costCny),
+    ledgerEntries: num(raw.ledgerEntries),
+  };
+}
+
+function normalizeLiteratureNote(raw: Raw): LiteratureNote {
+  return {
+    noteId: str(raw.note_id ?? raw.noteId),
+    itemId: str(raw.item_id ?? raw.itemId),
+    body: str(raw.body),
+    kind: str(raw.kind),
+    createdAt: str(raw.created_at ?? raw.createdAt),
+    updatedAt: str(raw.updated_at ?? raw.updatedAt),
+  };
+}
+
+function normalizeLiteratureWork(raw: Raw): LiteratureWork {
+  return {
+    itemId: str(raw.item_id ?? raw.itemId),
+    title: str(raw.title),
+    authors: asArray<string>(raw.authors, "authors"),
+    doi: str(raw.doi),
+    year: raw.year === undefined || raw.year === null ? null : num(raw.year),
+    url: str(raw.url),
+    venue: str(raw.venue),
+    abstract: str(raw.abstract),
+    keywords: asArray<string>(raw.keywords, "keywords"),
+    citationCount: num(raw.citation_count ?? raw.citationCount),
+    literatureType: str(raw.literature_type ?? raw.literatureType),
+    dataSource: str(raw.data_source ?? raw.dataSource),
+    sourceTrust: str(raw.source_trust ?? raw.sourceTrust),
+    qualityScore: num(raw.quality_score ?? raw.qualityScore),
+    verificationState: str(raw.verification_state ?? raw.verificationState),
+    createdAt: str(raw.created_at ?? raw.createdAt),
+  };
+}
+
+function normalizeSearchRecord(raw: Raw): LiteratureSearchRecord {
+  return {
+    searchId: str(raw.search_id ?? raw.searchId),
+    query: str(raw.query),
+    strategy: str(raw.strategy),
+    providers: asArray<string>(raw.providers, "providers"),
+    resultCount: num(raw.result_count ?? raw.resultCount),
+    elapsedMs: num(raw.elapsed_ms ?? raw.elapsedMs),
+    status: str(raw.status),
+    createdAt: str(raw.created_at ?? raw.createdAt),
+  };
+}
+
+function normalizeReading(raw: Raw): LiteratureReading {
+  return {
+    itemId: str(raw.itemId),
+    sourceTextLength: num(raw.sourceTextLength),
+    source: str(raw.source),
+    fields: asArray<Raw>(raw.fields, "fields").map((f) => ({
+      field: str(f.field),
+      value: str(f.value),
+      evidence: str(f.evidence),
+      confidence: num(f.confidence),
+      source: str(f.source),
+    })),
+  };
+}
+
+function normalizeLiteratureDocument(raw: Raw): LiteratureDocument {
+  return {
+    documentId: str(raw.documentId ?? raw.document_id),
+    relPath: str(raw.relPath ?? raw.rel_path),
+    kind: str(raw.kind),
+    bytes: num(raw.bytes),
+    sha256: str(raw.sha256),
+    title: str(raw.title),
+    authors: asArray<string>(raw.authors, "authors"),
+    year: raw.year === undefined || raw.year === null ? null : num(raw.year),
+    pageCount: num(raw.pageCount ?? raw.page_count),
+    sectionCount: num(raw.sectionCount ?? raw.section_count),
+    tableCount: num(raw.tableCount ?? raw.table_count),
+    textAvailable: bool(raw.textAvailable ?? raw.text_available),
+    scanned: bool(raw.scanned),
+    printedPageAvailable: bool(raw.printedPageAvailable ?? raw.printed_page_available),
+    abstract: str(raw.abstract),
+    references: asArray<string>(raw.references, "references"),
+    notes: asArray<string>(raw.notes, "notes"),
+    collectionItemId: str(raw.collectionItemId ?? raw.collection_item_id),
+    sourceId: str(raw.sourceId ?? raw.source_id),
+  };
+}
+
+export async function searchProjects(query: string, includeArchived = false): Promise<ProjectInfo[]> {
+  const raw = (await invoke<Raw>("search_projects", { query, includeArchived })) as Raw;
+  return asArray<unknown>(raw.projects ?? raw, "projects").map(normalizeProject);
+}
+
+export async function updateProject(projectId: string, request: Partial<ProjectInfo>): Promise<ProjectInfo> {
+  const raw = (await invoke<Raw>("update_project", { projectId, request })) as Raw;
+  return normalizeProject((raw.project ?? raw) as Raw);
+}
+
+export async function cloneProject(projectId: string, name?: string): Promise<ProjectInfo> {
+  const raw = (await invoke<Raw>("clone_project", { projectId, name: name ?? "" })) as Raw;
+  return normalizeProject((raw.project ?? raw) as Raw);
+}
+
+export async function projectContext(projectId: string): Promise<Record<string, unknown>> {
+  const raw = (await invoke<Raw>("project_context", { projectId })) as Raw;
+  return (raw.context ?? raw) as Raw;
+}
+
+export async function listProjectMemory(projectId: string, kind?: string): Promise<ProjectMemory[]> {
+  const raw = (await invoke<Raw>("list_project_memory", { projectId, kind: kind ?? null })) as Raw;
+  return asArray<unknown>(raw.memories ?? raw, "memories").map((item) => normalizeMemory(item as Raw));
+}
+
+export async function addProjectMemory(projectId: string, request: { kind: string; body: string; title?: string }): Promise<ProjectMemory> {
+  const raw = (await invoke<Raw>("add_project_memory", { projectId, request })) as Raw;
+  return normalizeMemory((raw.memory ?? raw) as Raw);
+}
+
+export async function listProjectRisks(projectId: string, status?: string): Promise<ProjectRisk[]> {
+  const raw = (await invoke<Raw>("list_project_risks", { projectId, status: status ?? null })) as Raw;
+  return asArray<unknown>(raw.risks ?? raw, "risks").map((item) => normalizeRisk(item as Raw));
+}
+
+export async function addProjectRisk(projectId: string, request: { title: string; detail?: string; severity?: string }): Promise<ProjectRisk> {
+  const raw = (await invoke<Raw>("add_project_risk", { projectId, request })) as Raw;
+  return normalizeRisk((raw.risk ?? raw) as Raw);
+}
+
+export async function setProjectRiskStatus(projectId: string, riskId: string, status: string): Promise<ProjectRisk> {
+  const raw = (await invoke<Raw>("set_project_risk_status", { projectId, riskId, status })) as Raw;
+  return normalizeRisk((raw.risk ?? raw) as Raw);
+}
+
+export async function projectBudget(projectId: string): Promise<ProjectBudget> {
+  const raw = (await invoke<Raw>("project_budget", { projectId })) as Raw;
+  return normalizeBudget((raw.budget ?? raw) as Raw);
+}
+
+export async function searchLiterature(projectId: string, request: Record<string, unknown>) {
+  const raw = (await invoke<Raw>("search_literature", { projectId, request })) as Raw;
+  return { search: (raw.search ?? raw) as Raw };
+}
+
+export async function listLiteratureWorks(projectId: string): Promise<LiteratureWork[]> {
+  const raw = (await invoke<Raw>("list_literature_works", { projectId })) as Raw;
+  const kb = (raw.knowledgeBase ?? raw) as Raw;
+  return asArray<Raw>(kb.items, "items").map(normalizeLiteratureWork);
+}
+
+export async function fetchLiteratureByDoi(projectId: string, request: Record<string, unknown>) {
+  const raw = (await invoke<Raw>("fetch_literature_by_doi", { projectId, request })) as Raw;
+  return { fetch: (raw.fetch ?? raw) as Raw };
+}
+
+export async function listLiteratureSearchHistory(projectId: string, limit?: number): Promise<LiteratureSearchRecord[]> {
+  const raw = (await invoke<Raw>("list_literature_search_history", { projectId, limit: limit ?? null })) as Raw;
+  return asArray<Raw>(raw.history, "history").map(normalizeSearchRecord);
+}
+
+export async function listLiteratureNotes(projectId: string, itemId: string): Promise<LiteratureNote[]> {
+  const raw = (await invoke<Raw>("list_literature_notes", { projectId, itemId })) as Raw;
+  return asArray<Raw>(raw.notes, "notes").map(normalizeLiteratureNote);
+}
+
+export async function addLiteratureNote(projectId: string, itemId: string, request: Record<string, unknown>): Promise<LiteratureNote> {
+  const raw = (await invoke<Raw>("add_literature_note", { projectId, itemId, request })) as Raw;
+  return normalizeLiteratureNote((raw.note ?? raw) as Raw);
+}
+
+export async function updateLiteratureNote(projectId: string, itemId: string, noteId: string, request: Record<string, unknown>): Promise<LiteratureNote> {
+  const raw = (await invoke<Raw>("update_literature_note", { projectId, itemId, noteId, request })) as Raw;
+  return normalizeLiteratureNote((raw.note ?? raw) as Raw);
+}
+
+export async function removeLiteratureNote(projectId: string, itemId: string, noteId: string) {
+  const raw = (await invoke<Raw>("remove_literature_note", { projectId, itemId, noteId })) as Raw;
+  return { removed: str(raw.removed, noteId) };
+}
+
+export async function readLiterature(projectId: string, itemId: string, request: Record<string, unknown>): Promise<LiteratureReading> {
+  const raw = (await invoke<Raw>("read_literature", { projectId, itemId, request })) as Raw;
+  return normalizeReading((raw.reading ?? raw) as Raw);
+}
+
+export async function uploadLiteratureDocument(projectId: string, request: Record<string, unknown>): Promise<LiteratureDocument> {
+  const raw = (await invoke<Raw>("upload_literature_document", { projectId, request })) as Raw;
+  return normalizeLiteratureDocument((raw.document ?? raw) as Raw);
 }
 
 function normalizeMutation(raw: Raw, rel: string): FileMutation {
@@ -534,6 +975,410 @@ export async function thesisExport(projectId: string, request?: { stem?: string 
   };
 }
 
+async function sidecarRequest(
+  method: "GET" | "POST" | "PUT" | "DELETE",
+  path: string,
+  body?: Record<string, unknown>,
+): Promise<Raw> {
+  return (await invoke<Raw>("sidecar_request", { method, path, body: body ?? null })) as Raw;
+}
+
+function mapEvidenceClaim(row: Raw): EvidenceClaim {
+  return {
+    claimId: str(row.claim_id ?? row.claimId),
+    projectId: str(row.project_id ?? row.projectId),
+    text: str(row.text),
+    kind: str(row.kind),
+    confidence: num(row.confidence),
+    createdAt: str(row.created_at ?? row.createdAt),
+    createdBy: str(row.created_by ?? row.createdBy),
+  };
+}
+
+function mapEvidenceLocator(row: Raw): EvidenceLocator {
+  return {
+    locatorId: str(row.locator_id ?? row.locatorId),
+    projectId: str(row.project_id ?? row.projectId),
+    sourceId: str(row.source_id ?? row.sourceId),
+    kind: str(row.kind),
+    page: typeof row.page === "number" ? row.page : null,
+    section: str(row.section),
+    ref: str(row.ref),
+    createdAt: str(row.created_at ?? row.createdAt),
+  };
+}
+
+function mapEvidenceSource(row: Raw): EvidenceSource {
+  const authors = row.authors;
+  let names: string[] = [];
+  if (Array.isArray(authors)) names = authors.map((name) => str(name)).filter(Boolean);
+  else if (typeof authors === "string" && authors.trim()) {
+    try {
+      const parsed = JSON.parse(authors) as unknown;
+      if (Array.isArray(parsed)) names = parsed.map((name) => str(name)).filter(Boolean);
+    } catch {
+      names = [];
+    }
+  }
+  return {
+    sourceId: str(row.source_id ?? row.sourceId),
+    projectId: str(row.project_id ?? row.projectId),
+    kind: str(row.kind),
+    title: str(row.title),
+    authors: names,
+    doi: str(row.doi),
+    url: str(row.url),
+    year: typeof row.year === "number" ? row.year : null,
+    doiVerification: str(row.doi_verification ?? row.doiVerification, "unverified"),
+    doiVerifiedAt: str(row.doi_verified_at ?? row.doiVerifiedAt),
+    doiSource: str(row.doi_source ?? row.doiSource),
+    confidence: num(row.confidence),
+    createdAt: str(row.created_at ?? row.createdAt),
+    createdBy: str(row.created_by ?? row.createdBy),
+  };
+}
+
+function mapEvidenceSegment(row: Raw): EvidenceSegment {
+  return {
+    evidenceId: str(row.evidence_id ?? row.evidenceId),
+    projectId: str(row.project_id ?? row.projectId),
+    quote: str(row.quote),
+    quoteSha256: str(row.quote_sha256 ?? row.quoteSha256),
+    confidence: num(row.confidence),
+    createdAt: str(row.created_at ?? row.createdAt),
+    createdBy: str(row.created_by ?? row.createdBy),
+    extensions: (row.extensions as Record<string, unknown>) ?? {},
+  };
+}
+
+function mapEvidenceVerification(row: Raw): EvidenceVerification {
+  return {
+    verificationId: str(row.verification_id ?? row.verificationId),
+    projectId: str(row.project_id ?? row.projectId),
+    claimId: str(row.claim_id ?? row.claimId),
+    evidenceId: str(row.evidence_id ?? row.evidenceId),
+    status: str(row.status),
+    method: str(row.method),
+    detail: (row.detail as Record<string, unknown>) ?? {},
+    verifier: str(row.verifier),
+    createdAt: str(row.created_at ?? row.createdAt),
+  };
+}
+
+export async function evidenceClaims(projectId: string): Promise<EvidenceClaim[]> {
+  const raw = await sidecarRequest(
+    "GET",
+    `/v1/thesis/${encodeURIComponent(projectId)}/graph/claims`,
+  );
+  return asArray<Raw>(raw.claims, "claims").map(mapEvidenceClaim);
+}
+
+export async function evidenceClaim(projectId: string, claimId: string): Promise<EvidenceClaim> {
+  const raw = await sidecarRequest(
+    "GET",
+    `/v1/thesis/${encodeURIComponent(projectId)}/graph/claims/${encodeURIComponent(claimId)}`,
+  );
+  return mapEvidenceClaim((raw.claim as Raw) ?? raw);
+}
+
+export async function evidenceClaimGraph(
+  projectId: string,
+  claimId: string,
+): Promise<EvidenceClaimGraph> {
+  const raw = await sidecarRequest(
+    "GET",
+    `/v1/thesis/${encodeURIComponent(projectId)}/graph/claims/${encodeURIComponent(claimId)}/graph`,
+  );
+  return {
+    claim: mapEvidenceClaim((raw.claim as Raw) ?? {}),
+    status: str(raw.status, "unverified"),
+    evidence: asArray<Raw>(raw.evidence, "evidence").map((node) => ({
+      ...mapEvidenceSegment(node),
+      support: str(node.support),
+      sources: asArray<Raw>(node.sources, "sources").map(mapEvidenceSource),
+      locators: asArray<Raw>(node.locators, "locators").map(mapEvidenceLocator),
+    })),
+    citations: asArray<Raw>(raw.citations, "citations").map((row) => ({
+      citationId: str(row.citation_id ?? row.citationId),
+      claimId: str(row.claim_id ?? row.claimId),
+      sourceId: str(row.source_id ?? row.sourceId),
+      title: str(row.title) || undefined,
+      doi: str(row.doi) || undefined,
+      url: str(row.url) || undefined,
+      doiVerification: str(row.doi_verification) || undefined,
+      createdAt: str(row.created_at ?? row.createdAt),
+    })),
+    verifications: asArray<Raw>(raw.verifications, "verifications").map(mapEvidenceVerification),
+  };
+}
+
+export async function evidenceClaimTrace(
+  projectId: string,
+  claimId: string,
+): Promise<EvidenceClaimTrace> {
+  const raw = await sidecarRequest(
+    "GET",
+    `/v1/thesis/${encodeURIComponent(projectId)}/graph/claims/${encodeURIComponent(claimId)}/trace`,
+  );
+  return {
+    claimId: str(raw.claimId ?? raw.claim_id),
+    claim: mapEvidenceClaim((raw.claim as Raw) ?? {}),
+    status: str(raw.status, "unverified"),
+    chains: asArray<Raw>(raw.chains, "chains").map((row) => ({
+      evidenceId: str(row.evidenceId ?? row.evidence_id),
+      support: str(row.support),
+      quote: str(row.quote),
+      quoteSha256: str(row.quoteSha256 ?? row.quote_sha256),
+      sourceId: str(row.sourceId ?? row.source_id),
+      title: str(row.title),
+      doi: str(row.doi),
+      url: str(row.url),
+      doiVerification: str(row.doiVerification ?? row.doi_verification),
+      locators: asArray<Raw>(row.locators, "locators").map(mapEvidenceLocator),
+      locatorPresent: bool(row.locatorPresent ?? row.locator_present),
+      sourceVerified: bool(row.sourceVerified ?? row.source_verified),
+    })),
+    fullyTraced: bool(raw.fullyTraced ?? raw.fully_traced),
+    hasEvidence: bool(raw.hasEvidence ?? raw.has_evidence),
+    hasSource: bool(raw.hasSource ?? raw.has_source),
+    hasLocator: bool(raw.hasLocator ?? raw.has_locator),
+  };
+}
+
+export async function evidenceSources(projectId: string): Promise<EvidenceSource[]> {
+  const raw = await sidecarRequest(
+    "GET",
+    `/v1/thesis/${encodeURIComponent(projectId)}/graph/sources`,
+  );
+  return asArray<Raw>(raw.sources, "sources").map(mapEvidenceSource);
+}
+
+export async function evidenceSegments(projectId: string): Promise<EvidenceSegment[]> {
+  const raw = await sidecarRequest(
+    "GET",
+    `/v1/thesis/${encodeURIComponent(projectId)}/graph/evidence`,
+  );
+  return asArray<Raw>(raw.evidence, "evidence").map(mapEvidenceSegment);
+}
+
+export async function evidenceVerifications(
+  projectId: string,
+  claimId?: string,
+): Promise<EvidenceVerification[]> {
+  const suffix = claimId ? "?claimId=" + encodeURIComponent(claimId) : "";
+  const raw = await sidecarRequest(
+    "GET",
+    `/v1/thesis/${encodeURIComponent(projectId)}/graph/verifications${suffix}`,
+  );
+  return asArray<Raw>(raw.verifications, "verifications").map(mapEvidenceVerification);
+}
+
+export async function thesisChapterVersions(
+  projectId: string,
+  chapterId: string,
+): Promise<ThesisChapterVersion[]> {
+  const raw = await sidecarRequest(
+    "GET",
+    `/v1/thesis/${encodeURIComponent(projectId)}/chapters/${encodeURIComponent(chapterId)}/versions`,
+  );
+  return asArray<Raw>(raw.versions, "versions") as unknown as ThesisChapterVersion[];
+}
+
+export async function thesisChapterVersion(
+  projectId: string,
+  chapterId: string,
+  versionId: string,
+): Promise<ThesisChapterVersion> {
+  const raw = await sidecarRequest(
+    "GET",
+    `/v1/thesis/${encodeURIComponent(projectId)}/chapters/${encodeURIComponent(chapterId)}/versions/${encodeURIComponent(versionId)}`,
+  );
+  return (raw.version ?? raw) as unknown as ThesisChapterVersion;
+}
+
+export async function thesisRestoreChapterVersion(
+  projectId: string,
+  chapterId: string,
+  versionId: string,
+) {
+  const raw = await sidecarRequest(
+    "POST",
+    `/v1/thesis/${encodeURIComponent(projectId)}/chapters/${encodeURIComponent(chapterId)}/versions/${encodeURIComponent(versionId)}/restore`,
+    {},
+  );
+  return {
+    chapterId: str(raw.chapterId ?? raw.chapter_id, chapterId),
+    version: num(raw.version),
+    restoredFrom: str(raw.restoredFrom ?? raw.restored_from, versionId),
+    body: str(raw.body),
+  };
+}
+
+export async function thesisWritingRuns(
+  projectId: string,
+  chapterId?: string,
+  limit?: number,
+): Promise<ThesisWritingRun[]> {
+  const query = new URLSearchParams();
+  if (chapterId) query.set("chapter", chapterId);
+  if (limit) query.set("limit", String(limit));
+  const suffix = query.toString() ? "?" + query.toString() : "";
+  const raw = await sidecarRequest(
+    "GET",
+    `/v1/thesis/${encodeURIComponent(projectId)}/writing-runs${suffix}`,
+  );
+  return asArray<Raw>(raw.runs, "runs") as unknown as ThesisWritingRun[];
+}
+
+export async function thesisQualityGate(
+  projectId: string,
+  request?: {
+    paperRef?: string;
+    requireVerifiedCitations?: boolean;
+    minQualityScore?: number;
+    createdBy?: string;
+  },
+): Promise<{ gate: ThesisQualityGateRun }> {
+  const raw = await sidecarRequest(
+    "POST",
+    `/v1/thesis/${encodeURIComponent(projectId)}/quality-gate`,
+    {
+      paperRef: request?.paperRef ?? "",
+      requireVerifiedCitations: request?.requireVerifiedCitations ?? false,
+      minQualityScore: request?.minQualityScore,
+      createdBy: request?.createdBy ?? "",
+    },
+  );
+  return { gate: (raw.gate ?? raw) as unknown as ThesisQualityGateRun };
+}
+
+export async function thesisQualityGateRuns(
+  projectId: string,
+  limit?: number,
+): Promise<ThesisQualityGateRun[]> {
+  const suffix = limit ? "?limit=" + String(limit) : "";
+  const raw = await sidecarRequest(
+    "GET",
+    `/v1/thesis/${encodeURIComponent(projectId)}/quality-gate/runs${suffix}`,
+  );
+  return asArray<Raw>(raw.runs, "runs") as unknown as ThesisQualityGateRun[];
+}
+
+export async function thesisQualityGateRun(
+  projectId: string,
+  runId: string,
+): Promise<ThesisQualityGateRun> {
+  const raw = await sidecarRequest(
+    "GET",
+    `/v1/thesis/${encodeURIComponent(projectId)}/quality-gate/runs/${encodeURIComponent(runId)}`,
+  );
+  return (raw.run ?? raw) as unknown as ThesisQualityGateRun;
+}
+
+export async function runCollaborationReview(
+  projectId: string,
+  request?: {
+    paperRef?: string;
+    roles?: string[];
+    maxWorkers?: number;
+    maxRetries?: number;
+    createdBy?: string;
+  },
+): Promise<CollaborationReviewResult> {
+  const raw = await sidecarRequest(
+    "POST",
+    `/v1/thesis/${encodeURIComponent(projectId)}/collaboration/review`,
+    {
+      paperRef: request?.paperRef ?? "",
+      roles: request?.roles,
+      maxWorkers: request?.maxWorkers,
+      maxRetries: request?.maxRetries,
+      createdBy: request?.createdBy ?? "",
+    },
+  );
+  return raw as unknown as CollaborationReviewResult;
+}
+
+export async function collaborationRuns(
+  projectId: string,
+  limit?: number,
+): Promise<CollaborationRun[]> {
+  const suffix = limit ? "?limit=" + String(limit) : "";
+  const raw = await sidecarRequest(
+    "GET",
+    `/v1/thesis/${encodeURIComponent(projectId)}/collaboration/runs${suffix}`,
+  );
+  return asArray<Raw>(raw.runs, "runs") as unknown as CollaborationRun[];
+}
+
+export async function collaborationRun(
+  projectId: string,
+  runId: string,
+): Promise<CollaborationReviewResult> {
+  const raw = await sidecarRequest(
+    "GET",
+    `/v1/thesis/${encodeURIComponent(projectId)}/collaboration/runs/${encodeURIComponent(runId)}`,
+  );
+  return raw as unknown as CollaborationReviewResult;
+}
+
+export async function startResearchLoop(
+  projectId: string,
+  request?: {
+    topic?: string;
+    paperRef?: string;
+    format?: "docx" | "pdf";
+    createdBy?: string;
+  },
+): Promise<ResearchLoopResult> {
+  const raw = await sidecarRequest(
+    "POST",
+    `/v1/thesis/${encodeURIComponent(projectId)}/research-loop`,
+    {
+      topic: request?.topic ?? "",
+      paperRef: request?.paperRef ?? "",
+      format: request?.format ?? "docx",
+      createdBy: request?.createdBy ?? "",
+    },
+  );
+  return raw as unknown as ResearchLoopResult;
+}
+
+export async function resumeResearchLoop(
+  projectId: string,
+  runId: string,
+): Promise<ResearchLoopResult> {
+  const raw = await sidecarRequest(
+    "POST",
+    `/v1/thesis/${encodeURIComponent(projectId)}/research-loop/runs/${encodeURIComponent(runId)}/resume`,
+    {},
+  );
+  return raw as unknown as ResearchLoopResult;
+}
+
+export async function researchLoopRuns(
+  projectId: string,
+  limit?: number,
+): Promise<ResearchLoopRun[]> {
+  const suffix = limit ? "?limit=" + String(limit) : "";
+  const raw = await sidecarRequest(
+    "GET",
+    `/v1/thesis/${encodeURIComponent(projectId)}/research-loop/runs${suffix}`,
+  );
+  return asArray<Raw>(raw.runs, "runs") as unknown as ResearchLoopRun[];
+}
+
+export async function researchLoopRun(
+  projectId: string,
+  runId: string,
+): Promise<ResearchLoopResult> {
+  const raw = await sidecarRequest(
+    "GET",
+    `/v1/thesis/${encodeURIComponent(projectId)}/research-loop/runs/${encodeURIComponent(runId)}`,
+  );
+  return raw as unknown as ResearchLoopResult;
+}
+
 export async function thesisSearch(projectId: string, query: string, provider: string) {
   const raw = (await invoke<Raw>("thesis_search", { projectId, query, provider })) as Raw;
   return {
@@ -697,6 +1542,24 @@ function normalizeResearchCommand(raw: unknown): ResearchCommand {
   };
 }
 
+function normalizeCapability(raw: unknown): ResearchCapabilityList["capabilities"][number] {
+  const value = (raw ?? {}) as Record<string, unknown>;
+  return {
+    capabilityId: str(value.capabilityId ?? value.capability_id, ""),
+    capabilityName: str(value.capabilityName ?? value.capability_name, ""),
+    description: str(value.description, ""),
+    inputSchema: (value.inputSchema ?? value.input_schema ?? {}) as Record<string, unknown>,
+    outputSchema: (value.outputSchema ?? value.output_schema ?? {}) as Record<string, unknown>,
+    provider: str(value.provider, ""),
+    executionMode: str(value.executionMode ?? value.execution_mode, ""),
+    timeout: num(value.timeout, 0),
+    retryPolicy: (value.retryPolicy ?? value.retry_policy ?? {}) as Record<string, unknown>,
+    permission: str(value.permission, ""),
+    costPolicy: (value.costPolicy ?? value.cost_policy ?? {}) as Record<string, unknown>,
+    validationRules: asArray<string>(value.validationRules ?? value.validation_rules, "validationRules"),
+  };
+}
+
 export const liveClient: LiveClient = {
   hostInfo,
   listMarket: async () => {
@@ -740,6 +1603,27 @@ export const liveClient: LiveClient = {
   thesisVerify,
   thesisImportRecords,
   thesisExportRecords,
+  thesisChapterVersions,
+  thesisChapterVersion,
+  thesisRestoreChapterVersion,
+  thesisWritingRuns,
+  thesisQualityGate,
+  thesisQualityGateRuns,
+  thesisQualityGateRun,
+  evidenceClaims,
+  evidenceClaim,
+  evidenceClaimGraph,
+  evidenceClaimTrace,
+  evidenceSources,
+  evidenceSegments,
+  evidenceVerifications,
+  runCollaborationReview,
+  collaborationRuns,
+  collaborationRun,
+  startResearchLoop,
+  resumeResearchLoop,
+  researchLoopRuns,
+  researchLoopRun,
   thesisClaims,
   thesisAddClaim,
   thesisComments,
@@ -762,14 +1646,58 @@ export const liveClient: LiveClient = {
   },
   runResearchCommand: async (request) => normalizeResearchCommand(await invoke<unknown>("run_research_command", { request })),
   cancelResearchCommand: async (runId) => normalizeResearchCommand(await invoke<unknown>("cancel_research_command", { runId })),
+  listCapabilities: async () => {
+    const raw = await invoke<unknown>("list_capabilities");
+    const caps = asArray<unknown>(raw, "capabilities").map(normalizeCapability);
+    return { capabilities: caps, count: num((raw as Record<string, unknown>).count, caps.length) };
+  },
+  executeCapability: async (capabilityId, request) => {
+    const raw = await invoke<unknown>("execute_capability", { capabilityId, request });
+    const value = (raw ?? {}) as Record<string, unknown>;
+    return {
+      capabilityId,
+      result: (value.result ?? value) as Record<string, unknown>,
+    };
+  },
   projectPdf,
   listProjects,
   createProject,
+  searchProjects,
+  updateProject,
+  cloneProject,
+  projectContext,
+  listProjectMemory,
+  addProjectMemory,
+  listProjectRisks,
+  addProjectRisk,
+  setProjectRiskStatus,
+  projectBudget,
+  searchLiterature,
+  listLiteratureWorks,
+  fetchLiteratureByDoi,
+  listLiteratureSearchHistory,
+  listLiteratureNotes,
+  addLiteratureNote,
+  updateLiteratureNote,
+  removeLiteratureNote,
+  readLiterature,
+  uploadLiteratureDocument,
   listTasks: listLiveTasks,
   getTask: getLiveTask,
   startRun,
   startAgentRun,
   agentRunAction,
+  listConversations,
+  createConversation,
+  getConversation,
+  sendConversationMessage,
+  confirmConversationPlan,
+  listAgents,
+  getAgent,
+  runAgent,
+  getProviderStatus,
+  setProviderConfig,
+  testProviderConnection,
   approveRun,
   denyRun,
   cancelRun,
