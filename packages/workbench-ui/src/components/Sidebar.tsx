@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import type { FileNode, History, RunInfo } from "../lib/types";
 import { BrandMark, BrandWordmark } from "./Brand";
@@ -38,6 +38,12 @@ export default function Sidebar({
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(
     Object.fromEntries(NAV_GROUPS.map((group) => [group.id, true])),
   );
+  const activeRef = useRef<HTMLButtonElement | null>(null);
+
+  // Keep the active route visible when the sidebar has more items than the viewport.
+  useEffect(() => {
+    activeRef.current?.scrollIntoView({ block: "nearest" });
+  }, [activePath]);
 
   const historyById = useMemo(() => {
     const map = new Map<string, History["entries"][number]>();
@@ -65,6 +71,7 @@ export default function Sidebar({
     return (
       <button
         key={item.id}
+        ref={active ? activeRef : undefined}
         className={["rf-nav-item", active ? "is-active" : ""].filter(Boolean).join(" ")}
         onClick={() => onNavigate(item.path)}
         title={item.desc}

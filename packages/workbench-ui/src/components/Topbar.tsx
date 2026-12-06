@@ -4,6 +4,8 @@ import { Breadcrumb, type Crumb } from "./ui/Nav";
 import { SearchBar } from "./ui/Form";
 import { IconButton } from "./ui/Button";
 import { Tooltip } from "./ui/Overlay";
+import { ModelBadge, RuntimeStatus, type RuntimeMode } from "./ui/Harness";
+import { Icon } from "../lib/icons";
 import type { Theme } from "./WorkbenchContext";
 
 export interface TopbarSearch {
@@ -18,20 +20,29 @@ interface Props {
   subtitle?: ReactNode;
   crumbs?: Crumb[];
   search?: TopbarSearch;
-  status?: ReactNode;
+  /** Currently open research project, read from real project data. */
+  project?: { name: string; path?: string } | null;
+  /** Real runtime state from the host bootstrap. */
+  runtime?: { mode: RuntimeMode; label: string; detail?: string } | null;
+  /** Real provider/model routing from the provider gateway. */
+  model?: { model: string; provider?: string } | null;
+  onOpenSettings?: () => void;
   right?: ReactNode;
   theme: Theme;
   onToggleTheme: () => void;
   notifications?: number;
 }
 
-/** Global top bar: page context, global search, status and theme control. */
+/** Compact workspace header: page context, project, runtime, model and actions. */
 export default function Topbar({
   title,
   subtitle,
   crumbs,
   search,
-  status,
+  project,
+  runtime,
+  model,
+  onOpenSettings,
   right,
   theme,
   onToggleTheme,
@@ -47,8 +58,21 @@ export default function Topbar({
         </div>
       </div>
 
+      <div className="rf-topbar-meta">
+        <span
+          className={["rf-topbar-project", project ? "" : "is-empty"].filter(Boolean).join(" ")}
+          title={project?.path ?? "尚未选择科研项目"}
+        >
+          <Icon name="projects" size={13} />
+          <strong>{project?.name ?? "未选择项目"}</strong>
+        </span>
+        {runtime ? (
+          <RuntimeStatus mode={runtime.mode} label={runtime.label} detail={runtime.detail} compact />
+        ) : null}
+        {model ? <ModelBadge model={model.model} provider={model.provider} compact /> : null}
+      </div>
+
       <div className="rf-topbar-right">
-        {status ? <div className="rf-topbar-status">{status}</div> : null}
         {search ? (
           <SearchBar
             value={search.value}
@@ -59,6 +83,11 @@ export default function Topbar({
           />
         ) : null}
         {right}
+        {onOpenSettings ? (
+          <Tooltip content="系统设置">
+            <IconButton icon="settings" variant="ghost" title="系统设置" onClick={onOpenSettings} />
+          </Tooltip>
+        ) : null}
         <Tooltip content={theme === "dark" ? "切换到浅色" : "切换到深色"}>
           <IconButton icon={theme === "dark" ? "sun" : "moon"} variant="ghost" onClick={onToggleTheme} title="切换主题" />
         </Tooltip>

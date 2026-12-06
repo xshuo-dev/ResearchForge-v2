@@ -1,83 +1,118 @@
 /*
- * ResearchForge design tokens - Enterprise Academic SaaS (UI 2.0).
+ * ResearchForge design tokens — Dark Harness UI 2.0.
  *
  * Single source of truth for colour, type, spacing and density. `styles.css`
  * consumes these variables only, so a brand or theme refresh is a change in this
  * file alone.
  *
- * Palette follows the Enterprise Academic SaaS spec:
- *   primary   deep navy   #172B4D
- *   secondary academic blue #315C91
- *   surface   ivory      #F7F5EF
- *   accent    champagne gold #C5A46D
- *   text      grey-blue  #293447
- *   success   #168568  warning #D69A36  error #D9534F
+ * Product positioning: Professional AI Agent Harness / Research Engineering
+ * Console. The default surface is the dark harness shell; the light theme is
+ * kept as an optional accessibility/preference mode and re-maps the same
+ * semantic tokens, so no component needs a second stylesheet.
  *
- * The default surface is light. `[data-theme="dark"]` re-maps the same semantic
- * tokens to a deep navy shell so every component stays readable without a second
- * stylesheet.
+ * Palette (dark, default):
+ *   canvas    #090B10   rail      #0D1118   panel     #111722
+ *   card      #151B25   hover     #1C2431   line      #283142
+ *   text      #E8ECF3   dim       #929BAA   mute      #657083
+ *   accent    #7C9CFF   ok        #36C98F   warn      #E7AD52
+ *   bad       #F16B72   info      #68A5F5
  */
 
 :root {
-  /* ------------------------------------------------------------------ brand */
-  --rf-navy: #172b4d;
-  --rf-blue: #315c91;
-  --rf-ivory: #f7f5ef;
-  --rf-gold: #c5a46d;
-  --rf-gray: #293447;
+  /* ------------------------------------------------------------- raw palette */
+  --rf-ink-900: #090b10;
+  --rf-ink-850: #0d1118;
+  --rf-ink-800: #111722;
+  --rf-ink-750: #151b25;
+  --rf-ink-700: #1c2431;
+  --rf-ink-650: #202a39;
+  --rf-line: #283142;
+  --rf-line-strong: #36435a;
+  --rf-line-faint: #1b2330;
+  --rf-text: #e8ecf3;
+  --rf-text-dim: #929baa;
+  --rf-text-mute: #657083;
+  --rf-accent: #7c9cff;
+  --rf-ok: #36c98f;
+  --rf-warn: #e7ad52;
+  --rf-bad: #f16b72;
+  --rf-info: #68a5f5;
 
-  --brand: #172b4d;
-  --brand-2: #315c91;
-  --brand-soft: rgba(23, 43, 77, 0.08);
-  --brand-soft-2: rgba(49, 92, 145, 0.12);
-  --brand-ink: #ffffff;
-  --gold: #c5a46d;
-  --gold-soft: rgba(197, 164, 109, 0.16);
-  --ivory: #f7f5ef;
+  /* ------------------------------------------------------------- brand alias */
+  --rf-navy: #0d1118;
+  --rf-blue: #7c9cff;
+  --rf-ivory: #111722;
+  --rf-gold: #7c9cff;
+  --rf-gray: #929baa;
 
-  /* ----------------------------------------------------------------- surfaces */
-  --bg: #f5f7fa;
-  --bg-elev: #ffffff;
-  --panel: #ffffff;
-  --panel-2: #f8fafc;
-  --panel-3: #eef2f7;
-  --panel-hover: #f1f5fa;
-  --inset: #f4f6f9;
+  --brand: var(--rf-accent);
+  --brand-2: #9db5ff;
+  --brand-soft: rgba(124, 156, 255, 0.12);
+  --brand-soft-2: rgba(124, 156, 255, 0.18);
+  --brand-ink: #0b0e14;
+  --gold: var(--rf-accent);
+  --gold-soft: rgba(124, 156, 255, 0.14);
+  --ivory: var(--rf-ink-800);
+
+  /* ---------------------------------------------------------------- surfaces */
+  --bg: var(--rf-ink-900);
+  --bg-elev: var(--rf-ink-850);
+  --panel: var(--rf-ink-800);
+  --panel-2: var(--rf-ink-750);
+  --panel-3: var(--rf-ink-700);
+  --panel-hover: var(--rf-ink-650);
+  --inset: #0b0f16;
 
   /* ------------------------------------------------------------------- lines */
-  --line: #e3e8ef;
-  --line-strong: #cbd5e1;
-  --line-faint: #eef1f6;
+  --line: var(--rf-line);
+  --line-strong: var(--rf-line-strong);
+  --line-faint: var(--rf-line-faint);
 
   /* -------------------------------------------------------------------- text */
-  --text: #293447;
-  --text-dim: #788497;
-  --text-mute: #9aa5b5;
-  --text-on-brand: #ffffff;
-  --text-inverse: #ffffff;
+  --text: var(--rf-text);
+  --text-dim: var(--rf-text-dim);
+  --text-mute: var(--rf-text-mute);
+  --text-on-brand: #0b0e14;
+  --text-inverse: #0b0e14;
 
   /* ------------------------------------------------------- accent + semantic */
-  --accent: #315c91;
-  --accent-hover: #274a78;
-  --accent-soft: rgba(49, 92, 145, 0.12);
-  --accent-dim: rgba(49, 92, 145, 0.14);
+  --accent: var(--rf-accent);
+  --accent-hover: #9db5ff;
+  --accent-soft: rgba(124, 156, 255, 0.14);
+  --accent-dim: rgba(124, 156, 255, 0.2);
 
-  --ok: #168568;
-  --ok-soft: rgba(22, 133, 104, 0.13);
-  --warn: #d69a36;
-  --warn-soft: rgba(214, 154, 54, 0.15);
-  --bad: #d9534f;
-  --bad-soft: rgba(217, 83, 79, 0.13);
-  --info: #315c91;
-  --info-soft: rgba(49, 92, 145, 0.12);
-  --mute: #9aa5b5;
-  --mute-soft: rgba(120, 132, 151, 0.14);
+  --ok: var(--rf-ok);
+  --ok-soft: rgba(54, 201, 143, 0.14);
+  --ok-line: rgba(54, 201, 143, 0.34);
+  --warn: var(--rf-warn);
+  --warn-soft: rgba(231, 173, 82, 0.15);
+  --warn-line: rgba(231, 173, 82, 0.34);
+  --bad: var(--rf-bad);
+  --bad-soft: rgba(241, 107, 114, 0.14);
+  --bad-line: rgba(241, 107, 114, 0.34);
+  --info: var(--rf-info);
+  --info-soft: rgba(104, 165, 245, 0.14);
+  --info-line: rgba(104, 165, 245, 0.34);
+  --mute: var(--rf-text-mute);
+  --mute-soft: rgba(101, 112, 131, 0.18);
+
+  /* ------------------------------------------------------- harness rail (nav) */
+  --rail-bg: var(--rf-ink-850);
+  --rail-bg-deep: #0a0e14;
+  --rail-text: var(--rf-text-dim);
+  --rail-text-strong: var(--rf-text);
+  --rail-text-mute: #7b869a;
+  --rail-hover: rgba(255, 255, 255, 0.05);
+  --rail-active-bg: rgba(124, 156, 255, 0.12);
+  --rail-active-line: var(--rf-accent);
+  --rail-line: #1d2534;
 
   /* ---------------------------------------------------------------------- type */
   --sans: -apple-system, "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei",
     "PingFang SC", "Hiragino Sans GB", sans-serif;
   --mono: "Cascadia Mono", "JetBrains Mono", "Consolas", "SFMono-Regular", monospace;
 
+  --fs-2xs: 10.5px;
   --fs-xs: 11.5px;
   --fs-sm: 12.5px;
   --fs-md: 13.5px;
@@ -101,91 +136,105 @@
   --sp-8: 32px;
 
   /* ------------------------------------------------------------------ layout */
-  --sidebar-w: 252px;
-  --sidebar-w-collapsed: 68px;
-  --topbar-h: 56px;
+  --sidebar-w: 248px;
+  --sidebar-w-collapsed: 64px;
+  --topbar-h: 52px;
   --inspector-w: 344px;
   --content-max: 1440px;
 
   /* ------------------------------------------------------------------- radius */
-  --radius-xs: 4px;
-  --radius-sm: 6px;
-  --radius: 10px;
-  --radius-lg: 14px;
+  --radius-xs: 3px;
+  --radius-sm: 5px;
+  --radius: 8px;
+  --radius-lg: 10px;
   --radius-pill: 999px;
 
   /* ------------------------------------------------------------------- shadow */
-  --shadow-xs: 0 1px 2px rgba(23, 43, 77, 0.06);
-  --shadow-sm: 0 1px 3px rgba(23, 43, 77, 0.08), 0 1px 2px rgba(23, 43, 77, 0.05);
-  --shadow-md: 0 6px 18px rgba(23, 43, 77, 0.1), 0 2px 6px rgba(23, 43, 77, 0.06);
-  --shadow-lg: 0 18px 44px rgba(23, 43, 77, 0.18), 0 6px 14px rgba(23, 43, 77, 0.1);
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.45);
+  --shadow-md: 0 8px 22px rgba(0, 0, 0, 0.5);
+  --shadow-lg: 0 20px 48px rgba(0, 0, 0, 0.6);
 
   /* ------------------------------------------------------------ motion + focus */
   --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
   --dur-fast: 120ms;
   --dur: 180ms;
 
-  --focus-ring: 0 0 0 3px rgba(49, 92, 145, 0.35);
+  --focus-ring: 0 0 0 3px rgba(124, 156, 255, 0.38);
 
-  color-scheme: light;
+  color-scheme: dark;
 }
 
 /*
- * Dark shell: the same semantic tokens re-mapped to a deep navy surface so the
- * enterprise look is preserved instead of dropping to a flat near-black.
+ * Optional light theme. Kept for accessibility and for users who prefer it; it
+ * re-maps the same semantic tokens, so no component is theme-specific.
  */
-[data-theme="dark"] {
-  --bg: #0f1620;
-  --bg-elev: #141c27;
-  --panel: #161f2b;
-  --panel-2: #1b2533;
-  --panel-3: #223041;
-  --panel-hover: #1d2836;
-  --inset: #131c26;
+[data-theme="light"] {
+  --bg: #f5f7fa;
+  --bg-elev: #ffffff;
+  --panel: #ffffff;
+  --panel-2: #f8fafc;
+  --panel-3: #eef2f7;
+  --panel-hover: #f1f5fa;
+  --inset: #f4f6f9;
 
-  --line: #263241;
-  --line-strong: #36465c;
-  --line-faint: #1f2a38;
+  --line: #e3e8ef;
+  --line-strong: #cbd5e1;
+  --line-faint: #eef1f6;
 
-  --text: #e7ecf3;
-  --text-dim: #9fb0c4;
-  --text-mute: #6e7f92;
+  --text: #293447;
+  --text-dim: #6b7789;
+  --text-mute: #9aa5b5;
   --text-on-brand: #ffffff;
-  --text-inverse: #0f1620;
+  --text-inverse: #ffffff;
 
-  --brand: #6fa0dc;
-  --brand-2: #8fb8e4;
-  --brand-soft: rgba(111, 160, 220, 0.14);
-  --brand-soft-2: rgba(111, 160, 220, 0.2);
-  --brand-ink: #0f1620;
-  --gold: #d8b577;
-  --gold-soft: rgba(216, 181, 119, 0.18);
-  --ivory: #202c3a;
+  --brand: #315c91;
+  --brand-2: #274a78;
+  --brand-soft: rgba(49, 92, 145, 0.1);
+  --brand-soft-2: rgba(49, 92, 145, 0.16);
+  --brand-ink: #ffffff;
+  --gold: #8a6d3b;
+  --gold-soft: rgba(138, 109, 59, 0.12);
+  --ivory: #f7f5ef;
 
-  --accent: #8fb8e4;
-  --accent-hover: #a8c8ee;
-  --accent-soft: rgba(143, 184, 228, 0.16);
-  --accent-dim: rgba(143, 184, 228, 0.18);
+  --accent: #315c91;
+  --accent-hover: #274a78;
+  --accent-soft: rgba(49, 92, 145, 0.12);
+  --accent-dim: rgba(49, 92, 145, 0.16);
 
-  --ok: #34b98e;
-  --ok-soft: rgba(52, 185, 142, 0.16);
-  --warn: #e0a458;
-  --warn-soft: rgba(224, 164, 88, 0.18);
-  --bad: #e06a66;
-  --bad-soft: rgba(224, 106, 102, 0.18);
-  --info: #8fb8e4;
-  --info-soft: rgba(143, 184, 228, 0.16);
-  --mute: #6e7f92;
-  --mute-soft: rgba(110, 127, 146, 0.18);
+  --ok: #168568;
+  --ok-soft: rgba(22, 133, 104, 0.13);
+  --ok-line: rgba(22, 133, 104, 0.32);
+  --warn: #b07a1e;
+  --warn-soft: rgba(214, 154, 54, 0.15);
+  --warn-line: rgba(176, 122, 30, 0.32);
+  --bad: #c94b47;
+  --bad-soft: rgba(217, 83, 79, 0.13);
+  --bad-line: rgba(201, 75, 71, 0.32);
+  --info: #315c91;
+  --info-soft: rgba(49, 92, 145, 0.12);
+  --info-line: rgba(49, 92, 145, 0.32);
+  --mute: #9aa5b5;
+  --mute-soft: rgba(120, 132, 151, 0.14);
 
-  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.4);
-  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.5);
-  --shadow-md: 0 8px 22px rgba(0, 0, 0, 0.55);
-  --shadow-lg: 0 20px 48px rgba(0, 0, 0, 0.6);
+  --rail-bg: #172b4d;
+  --rail-bg-deep: #12203a;
+  --rail-text: #c9d6ea;
+  --rail-text-strong: #ffffff;
+  --rail-text-mute: #8fa3c0;
+  --rail-hover: rgba(255, 255, 255, 0.07);
+  --rail-active-bg: rgba(197, 164, 109, 0.16);
+  --rail-active-line: #c5a46d;
+  --rail-line: rgba(255, 255, 255, 0.08);
 
-  --focus-ring: 0 0 0 3px rgba(143, 184, 228, 0.4);
+  --shadow-xs: 0 1px 2px rgba(23, 43, 77, 0.06);
+  --shadow-sm: 0 1px 3px rgba(23, 43, 77, 0.08), 0 1px 2px rgba(23, 43, 77, 0.05);
+  --shadow-md: 0 6px 18px rgba(23, 43, 77, 0.1), 0 2px 6px rgba(23, 43, 77, 0.06);
+  --shadow-lg: 0 18px 44px rgba(23, 43, 77, 0.18), 0 6px 14px rgba(23, 43, 77, 0.1);
 
-  color-scheme: dark;
+  --focus-ring: 0 0 0 3px rgba(49, 92, 145, 0.35);
+
+  color-scheme: light;
 }
 
 /*
@@ -196,7 +245,7 @@
  * automatically instead of pinning a hard-coded colour.
  */
 :root,
-[data-theme="dark"] {
+[data-theme="light"] {
   --danger: var(--bad);
   --danger-soft: var(--bad-soft);
   --font-mono: var(--mono);

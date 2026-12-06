@@ -19,7 +19,7 @@ export interface NavGroup {
 }
 
 /**
- * The 19 workbench surfaces, grouped for the sidebar.
+ * The 25 workbench surfaces, grouped for the sidebar.
  *
  * Every item maps to a real page. The `badge` marks surfaces that need a live
  * runtime: `live` pages call the host's LiveClient, `dev` pages are exposed
@@ -31,6 +31,15 @@ export const NAV_GROUPS: NavGroup[] = [
     id: "workspace",
     label: "工作台",
     items: [
+      {
+        id: "conversation",
+        label: "对话",
+        short: "对话",
+        icon: "chat",
+        path: "/conversation",
+        desc: "自然语言对话创建项目并调度研究 Agent",
+        badge: "live",
+      },
       {
         id: "dashboard",
         label: "总览",
@@ -54,6 +63,60 @@ export const NAV_GROUPS: NavGroup[] = [
     id: "research",
     label: "科研与写作",
     items: [
+      {
+        id: "workflows",
+        label: "执行工作流",
+        short: "工作流",
+        icon: "workflow",
+        path: "/workflows",
+        desc: "启动本机任务与智能体运行",
+        badge: "live",
+      },
+      {
+        id: "review",
+        label: "审核",
+        short: "审核",
+        icon: "review",
+        path: "/review",
+        desc: "待决的人工审批与科研审核",
+        badge: "live",
+      },
+      {
+        id: "quality-gate",
+        label: "质量门禁",
+        short: "门禁",
+        icon: "shield",
+        path: "/quality-gate",
+        desc: "引用与论点核验、质量评分与自动返工",
+        badge: "live",
+      },
+      {
+        id: "collaboration",
+        label: "多 Agent 审稿",
+        short: "审稿",
+        icon: "agent",
+        path: "/collaboration",
+        desc: "专业审稿人并行审查与冲突检测",
+        badge: "live",
+      },
+      {
+        id: "research-loop",
+        label: "科研闭环",
+        short: "闭环",
+        icon: "research",
+        path: "/research-loop",
+        desc: "从课题到交付的端到端闭环与断点恢复",
+        badge: "live",
+      },
+      {
+        id: "knowledge",
+        label: "知识库",
+        short: "知识库",
+        icon: "knowledge",
+        path: "/knowledge",
+        desc: "项目文件与文献知识沉淀",
+        badge: "live",
+      },
       {
         id: "thesis",
         label: "论文工作台",
@@ -82,6 +145,15 @@ export const NAV_GROUPS: NavGroup[] = [
         badge: "live",
       },
       {
+        id: "capabilities",
+        label: "科研能力",
+        short: "能力",
+        icon: "shield",
+        path: "/capabilities",
+        desc: "统一注册并执行全部科研能力",
+        badge: "live",
+      },
+      {
         id: "pdf",
         label: "PDF 阅读",
         short: "PDF",
@@ -100,45 +172,21 @@ export const NAV_GROUPS: NavGroup[] = [
         badge: "live",
       },
       {
+        id: "evidence-graph",
+        label: "证据图谱",
+        short: "图谱",
+        icon: "branch",
+        path: "/evidence-graph",
+        desc: "论点到原始文献的可追溯证据链",
+        badge: "live",
+      },
+      {
         id: "research",
         label: "科研任务",
         short: "科研",
         icon: "research",
         path: "/research",
         desc: "阶段化科研运行与人工审核点",
-        badge: "live",
-      },
-    ],
-  },
-  {
-    id: "flow",
-    label: "协作与流程",
-    items: [
-      {
-        id: "workflows",
-        label: "执行工作流",
-        short: "工作流",
-        icon: "workflow",
-        path: "/workflows",
-        desc: "启动本机任务与智能体运行",
-        badge: "live",
-      },
-      {
-        id: "review",
-        label: "审核",
-        short: "审核",
-        icon: "review",
-        path: "/review",
-        desc: "待决的人工审批与科研审核",
-        badge: "live",
-      },
-      {
-        id: "knowledge",
-        label: "知识库",
-        short: "知识库",
-        icon: "knowledge",
-        path: "/knowledge",
-        desc: "项目文件与文献知识沉淀",
         badge: "live",
       },
     ],
@@ -167,19 +215,13 @@ export const NAV_GROUPS: NavGroup[] = [
       },
       {
         id: "market",
-        label: "扩展中心",
-        short: "市场",
+        label: "工具管理",
+        short: "工具",
         icon: "market",
         path: "/market",
-        desc: "已签名的扩展目录与安装",
+        desc: "已签名的扩展与工具目录、安装与移除",
         badge: "live",
       },
-    ],
-  },
-  {
-    id: "system",
-    label: "系统",
-    items: [
       {
         id: "models",
         label: "模型中心",
@@ -189,6 +231,12 @@ export const NAV_GROUPS: NavGroup[] = [
         desc: "模型与提供方配置",
         badge: "dev",
       },
+    ],
+  },
+  {
+    id: "system",
+    label: "系统",
+    items: [
       {
         id: "agent",
         label: "智能体设置",

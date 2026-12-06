@@ -1,6 +1,13 @@
 import { createContext, useContext, type ReactNode } from "react";
 
-import type { Bootstrap, History, LiveClient, RunInfo, WorkbenchClient } from "../../../contracts/ts/index";
+import type {
+  Bootstrap,
+  History,
+  LiveClient,
+  ProjectInfo,
+  RunInfo,
+  WorkbenchClient,
+} from "../../../contracts/ts/index";
 
 export type Theme = "light" | "dark";
 
@@ -17,6 +24,9 @@ export interface WorkbenchContextValue {
   boot: Bootstrap | null;
   runs: RunInfo[];
   history: History;
+  /** Project the user is currently working in; null until a page selects one. */
+  currentProject: ProjectInfo | null;
+  setCurrentProject: (project: ProjectInfo | null) => void;
   theme: Theme;
   setTheme: (theme: Theme) => void;
   toggleTheme: () => void;

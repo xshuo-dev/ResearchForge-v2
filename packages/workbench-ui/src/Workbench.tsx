@@ -1,7 +1,15 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ComponentType } from "react";
 
-import type { Bootstrap, History, LiveClient, RunInfo, WorkbenchClient } from "../../contracts/ts/index";
+import type {
+  Bootstrap,
+  History,
+  LiveClient,
+  ProjectInfo,
+  ProviderStatus,
+  RunInfo,
+  WorkbenchClient,
+} from "../../contracts/ts/index";
 import {
   WorkbenchContext,
   type Theme,
@@ -12,14 +20,21 @@ import { findNav } from "./lib/nav";
 import Sidebar from "./components/Sidebar";
 import Topbar from "./components/Topbar";
 import { Toast } from "./components/ui/Overlay";
+import type { RuntimeMode } from "./components/ui/Harness";
 
 import Dashboard from "./components/pages/Dashboard";
+import ConversationWorkspace from "./components/pages/ConversationWorkspace";
 import Projects from "./components/pages/Projects";
 import Thesis from "./components/pages/Thesis";
 import Writing from "./components/pages/Writing";
 import Literature from "./components/pages/Literature";
+import Capabilities from "./components/pages/Capabilities";
 import PdfReader from "./components/pages/PdfReader";
 import Evidence from "./components/pages/Evidence";
+import EvidenceGraph from "./components/pages/EvidenceGraph";
+import QualityGate from "./components/pages/QualityGate";
+import Collaboration from "./components/pages/Collaboration";
+import ResearchLoop from "./components/pages/ResearchLoop";
 import Research from "./components/pages/Research";
 import Workflows from "./components/pages/Workflows";
 import Review from "./components/pages/Review";
@@ -42,13 +57,19 @@ function normalizeHistory(value: History | { entries?: History["entries"] } | nu
 
 /** Map a route path to its page component. */
 const PAGES: Record<string, ComponentType> = {
+  "/conversation": ConversationWorkspace,
   "/dashboard": Dashboard,
   "/projects": Projects,
   "/thesis": Thesis,
   "/writing": Writing,
   "/literature": Literature,
+  "/capabilities": Capabilities,
   "/pdf": PdfReader,
   "/evidence": Evidence,
+  "/evidence-graph": EvidenceGraph,
+  "/quality-gate": QualityGate,
+  "/collaboration": Collaboration,
+  "/research-loop": ResearchLoop,
   "/research": Research,
   "/workflows": Workflows,
   "/review": Review,
@@ -63,7 +84,23 @@ const PAGES: Record<string, ComponentType> = {
   "/settings": Settings,
 };
 
-const THEME_KEY = "rf-workbench-theme";
+// v2: the harness ships dark-first, so a stored preference from the old
+// light-first build must not silently keep the light theme on first run.
+const THEME_KEY = "rf-workbench-theme.v2";
+
+/** Map the host bootstrap mode onto the harness runtime indicator. */
+function runtimeMode(mode: Bootstrap["app"]["mode"] | undefined): RuntimeMode {
+  switch (mode) {
+    case "live":
+      return "live";
+    case "replay":
+      return "degraded";
+    case "failed":
+      return "offline";
+    default:
+      return "checking";
+  }
+}
 
 export interface WorkbenchProps {
   client: WorkbenchClient;
@@ -79,14 +116,17 @@ export default function Workbench({ client: api, live }: WorkbenchProps) {
   const [fatal, setFatal] = useState<string | null>(null);
   const [toast, setToast] = useState<ToastInput | null>(null);
   const [collapsed, setCollapsed] = useState(false);
+  const [currentProject, setCurrentProject] = useState<ProjectInfo | null>(null);
+  const [provider, setProvider] = useState<ProviderStatus | null>(null);
 
   const [route, navigate] = useRoute();
   const path = route.split("?")[0];
   const activePath = path === "" || path === "/" ? "/dashboard" : path;
 
   const [theme, setTheme] = useState<Theme>(() => {
-    if (typeof window === "undefined") return "light";
-    return window.localStorage.getItem(THEME_KEY) === "dark" ? "dark" : "light";
+    if (typeof window === "undefined") return "dark";
+    const stored = window.localStorage.getItem(THEME_KEY);
+    return stored === "light" || stored === "dark" ? stored : "dark";
   });
 
   const toggleTheme = useCallback(() => {
@@ -118,9 +158,24 @@ export default function Workbench({ client: api, live }: WorkbenchProps) {
     void refresh();
   }, [refresh]);
 
-  // Normalise the landing route to the dashboard.
+  // Real provider/model routing for the header; a missing key is not an error here.
   useEffect(() => {
-    if (route === "/" || route === "") navigate("/dashboard");
+    let cancelled = false;
+    if (!api.getProviderStatus) return undefined;
+    api
+      .getProviderStatus()
+      .then((status) => {
+        if (!cancelled) setProvider(status);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [api]);
+
+  // Normalise the landing route to the conversation-first workspace.
+  useEffect(() => {
+    if (route === "/" || route === "") navigate("/conversation");
   }, [route, navigate]);
 
   const notify = useCallback((next: ToastInput) => {
@@ -167,6 +222,8 @@ export default function Workbench({ client: api, live }: WorkbenchProps) {
       boot,
       runs,
       history,
+      currentProject,
+      setCurrentProject,
       theme,
       setTheme,
       toggleTheme,
@@ -174,7 +231,19 @@ export default function Workbench({ client: api, live }: WorkbenchProps) {
       notify,
       refresh,
     }),
-    [api, live, boot, runs, history, theme, toggleTheme, navigate, notify, refresh],
+    [
+      api,
+      live,
+      boot,
+      runs,
+      history,
+      currentProject,
+      theme,
+      toggleTheme,
+      navigate,
+      notify,
+      refresh,
+    ],
   );
 
   if (fatal) {
@@ -212,14 +281,22 @@ export default function Workbench({ client: api, live }: WorkbenchProps) {
             theme={theme}
             onToggleTheme={toggleTheme}
             notifications={0}
-            status={
-              boot ? (
-                <span className="rf-topbar-status-pill">
-                  <span className={`rf-dot ${boot.app.mode === "live" ? "rf-dot--live" : "rf-dot--warn"}`} />
-                  {boot.app.modeLabel}
-                </span>
-              ) : null
+            project={currentProject ? { name: currentProject.name, path: currentProject.root } : null}
+            runtime={
+              boot
+                ? {
+                    mode: runtimeMode(boot.app.mode),
+                    label: boot.app.modeLabel,
+                    detail: boot.sidecar ? `sidecar :${boot.sidecar.port}` : boot.sidecarError ?? undefined,
+                  }
+                : { mode: "checking", label: "初始化中" }
             }
+            model={
+              provider
+                ? { model: provider.model || provider.provider, provider: provider.provider }
+                : null
+            }
+            onOpenSettings={() => navigate("/settings")}
           />
           <main className="rf-page-scroll">
             <Page />

@@ -10,7 +10,7 @@
 import type { ReactNode } from "react";
 
 export const ICON_NAMES = [
-  "dashboard", "projects", "thesis", "writing", "literature", "pdf", "evidence",
+  "dashboard", "chat", "projects", "thesis", "writing", "literature", "pdf", "evidence",
   "research", "workflow", "review", "knowledge", "skills", "mcp", "market",
   "model", "agent", "runtime", "usage", "settings",
   "search", "plus", "close", "chevronDown", "chevronRight", "chevronLeft",
@@ -30,6 +30,12 @@ const P: Record<IconName, ReactNode> = {
       <rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5" />
       <rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5" />
       <rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5" />
+    </>
+  ),
+  chat: (
+    <>
+      <path d="M4 5.5h16a1.5 1.5 0 0 1 1.5 1.5v7a1.5 1.5 0 0 1-1.5 1.5H9.5L5 20.5z" />
+      <path d="M8 9.5h8M8 12.5h5" />
     </>
   ),
   projects: <path d="M3 7.2A2.2 2.2 0 0 1 5.2 5h3.6l2 2.2h8A2.2 2.2 0 0 1 21 9.4v7.4A2.2 2.2 0 0 1 18.8 19H5.2A2.2 2.2 0 0 1 3 16.8z" />,
