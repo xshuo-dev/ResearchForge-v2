@@ -9,11 +9,17 @@ import type {
 import { useWorkbench } from "../WorkbenchContext";
 import { useAsync } from "../../lib/useAsync";
 import { Icon } from "../../lib/icons";
-import { eventTone, formatBytes, formatClock, stateLabel, stateTone } from "../../lib/format";
+import { formatBytes, formatClock, stateLabel, stateTone } from "../../lib/format";
 import { PageBody } from "./Page";
 import { DataCard, EmptyState, ErrorState, LoadingState, StatusBadge, type BadgeTone } from "../ui/Data";
 import { Button, IconButton } from "../ui/Button";
 import { Select } from "../ui/Form";
+import {
+  ExecutionLog,
+  ToolCallItem,
+  type ExecutionLogEntry,
+  type ExecutionStatus,
+} from "../ui/Harness";
 
 const EXAMPLE_GOALS = [
   "帮我创建一个计算机科学本科毕业论文项目，研究方向是人工智能在软件工程中的应用。",
@@ -22,6 +28,40 @@ const EXAMPLE_GOALS = [
 ];
 
 type RuntimeState = "checking" | "live" | "disconnected";
+
+const TOOL_EVENTS = new Set(["tool.started", "tool.finished", "tool.error"]);
+
+/** Map a raw runtime event type onto the harness execution status. */
+function eventStatus(type: string): ExecutionStatus {
+  if (type === "tool.error" || type === "task.failed") return "failed";
+  if (type === "task.cancelled" || type === "task.interrupted" || type === "task.paused") return "cancelled";
+  if (
+    type === "tool.started" ||
+    type === "task.created" ||
+    type === "task.started" ||
+    type === "agent.dispatched" ||
+    type === "approval.requested"
+  ) {
+    return "running";
+  }
+  if (
+    type === "tool.finished" ||
+    type === "artifact.created" ||
+    type === "approval.granted" ||
+    type === "approval.denied" ||
+    type === "task.completed"
+  ) {
+    return "completed";
+  }
+  return "pending";
+}
+
+/** Read a payload field as display text without inventing a value. */
+function payloadText(payload: Record<string, unknown> | undefined, key: string): string {
+  const value = payload?.[key];
+  if (value == null || value === "") return "";
+  return typeof value === "string" ? value : JSON.stringify(value, null, 2);
+}
 
 type Phase =
   | "empty"
@@ -60,7 +100,7 @@ const MODEL_OPTIONS = [
 ];
 
 export default function ConversationWorkspace() {
-  const { live, navigate, notify } = useWorkbench();
+  const { live, navigate, notify, setCurrentProject } = useWorkbench();
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [messages, setMessages] = useState<ConversationMessage[]>([]);
@@ -332,8 +372,53 @@ export default function ConversationWorkspace() {
     [projects.data, activeProjectId],
   );
 
+  // Publish the real active project to the workspace header.
+  useEffect(() => {
+    setCurrentProject(activeProject);
+  }, [activeProject, setCurrentProject]);
+
+  const toolCalls = useMemo(
+    () =>
+      [...events]
+        .filter((ev) => TOOL_EVENTS.has(ev.type))
+        .map((ev, index) => ({
+          id: `${ev.task_id}-${ev.seq}-${index}`,
+          name: payloadText(ev.payload, "tool_name") || ev.type,
+          status: eventStatus(ev.type),
+          ts: formatClock(ev.ts),
+          args: ev.type === "tool.started" ? payloadText(ev.payload, "action") : "",
+          result:
+            ev.type === "tool.finished"
+              ? payloadText(ev.payload, "observation")
+              : ev.type === "tool.error"
+                ? payloadText(ev.payload, "error")
+                : "",
+        }))
+        .reverse(),
+    [events],
+  );
+
+  const logEntries = useMemo<ExecutionLogEntry[]>(
+    () =>
+      [...events]
+        .filter((ev) => !TOOL_EVENTS.has(ev.type))
+        .map((ev, index) => ({
+          id: `${ev.task_id}-${ev.seq}-${index}`,
+          ts: formatClock(ev.ts),
+          type: ev.type,
+          status: eventStatus(ev.type),
+          message:
+            payloadText(ev.payload, "text") ||
+            payloadText(ev.payload, "summary") ||
+            payloadText(ev.payload, "error") ||
+            payloadText(ev.payload, "reason"),
+        }))
+        .reverse(),
+    [events],
+  );
+
   return (
-    <PageBody padded={false}>
+    <PageBody padded={false} className="rf-conv-page">
       <div className={["rf-conv-layout", rightCollapsed ? "is-right-collapsed" : ""].filter(Boolean).join(" ")}>
         {/* ---------------------------------------------------------- left rail */}
         <aside className="rf-conv-rail">
@@ -390,10 +475,6 @@ export default function ConversationWorkspace() {
         <section className="rf-conv-center">
           <div className="rf-conv-stage">
             <StatusBadge tone={PHASE_META[phase].tone} label={PHASE_META[phase].label} dot />
-            <span className="rf-conv-stage-model">
-              <Icon name="model" size={14} />
-              {modelChoice === "auto" ? "自动路由" : modelChoice}
-            </span>
             {activeTaskId ? (
               <span className="rf-conv-stage-task">
                 <Icon name="activity" size={14} />
@@ -495,6 +576,10 @@ export default function ConversationWorkspace() {
                 <div><dt>研究方向</dt><dd>{plan.researchDirection}</dd></div>
                 <div><dt>学科</dt><dd>{plan.discipline}</dd></div>
                 <div><dt>学位</dt><dd>{plan.degree}</dd></div>
+                {plan.goals.length ? <div><dt>研究目标</dt><dd>{plan.goals.join("；")}</dd></div> : null}
+                {plan.researchQuestions.length ? <div><dt>研究问题</dt><dd>{plan.researchQuestions.join("；")}</dd></div> : null}
+                {plan.scope ? <div><dt>研究范围</dt><dd>{plan.scope}</dd></div> : null}
+                {plan.method ? <div><dt>研究方法</dt><dd>{plan.method}</dd></div> : null}
               </dl>
               <ul className="rf-conv-tasks">
                 {plan.tasks.map((task, index) => (
@@ -543,7 +628,7 @@ export default function ConversationWorkspace() {
                 onChange={(event) => setModelChoice(event.target.value)}
                 className="rf-conv-agent-select"
               />
-              <StatusBadge tone={PHASE_META[phase].tone} label={PHASE_META[phase].label} dot />
+              <span className="rf-conv-hint">Enter 发送 · Shift+Enter 换行</span>
             </div>
             <div className="rf-conv-composer-row">
               <IconButton
@@ -567,8 +652,8 @@ export default function ConversationWorkspace() {
                 value={input}
                 placeholder={
                   live
-                    ? "描述你的研究目标或任务，Enter 发送，Shift+Enter 换行…"
-                    : "描述你的研究目标…（本地运行时未连接，可先输入并保存对话）"
+                    ? "描述你的研究目标或任务…"
+                    : "描述你的研究目标…（运行时未连接，可先输入并保存）"
                 }
                 onChange={(event) => setInput(event.target.value)}
                 onKeyDown={(event) => {
@@ -658,19 +743,40 @@ export default function ConversationWorkspace() {
               ) : null}
             </DataCard>
 
-            <DataCard title="工具调用记录" icon="activity" padded={false}>
-              {events.length === 0 ? (
-                <EmptyState icon="activity" title="暂无工具调用" message="Agent 执行时将实时显示工具事件" />
+            <DataCard
+              title="工具调用"
+              icon="chip"
+              padded={false}
+              actions={<StatusBadge tone={toolCalls.length ? "info" : "mute"} label={String(toolCalls.length)} />}
+            >
+              {toolCalls.length === 0 ? (
+                <EmptyState icon="chip" title="暂无工具调用" message="Agent 执行时将实时显示工具事件" />
               ) : (
-                <ul className="rf-conv-events">
-                  {[...events].reverse().slice(0, 50).map((ev, index) => (
-                    <li key={index} className="rf-conv-event">
-                      <StatusBadge tone={eventTone(ev.type) as BadgeTone} label={ev.type} />
-                      <span className="rf-conv-event-time">{formatClock(ev.ts)}</span>
-                    </li>
+                <div className="rf-conv-toolcalls">
+                  {toolCalls.slice(0, 30).map((call) => (
+                    <ToolCallItem
+                      key={call.id}
+                      name={`${call.name} · ${call.ts}`}
+                      status={call.status}
+                      args={call.args}
+                      result={call.result}
+                    />
                   ))}
-                </ul>
+                </div>
               )}
+            </DataCard>
+
+            <DataCard
+              title="执行日志"
+              icon="list"
+              padded={false}
+              actions={<StatusBadge tone={logEntries.length ? "info" : "mute"} label={String(logEntries.length)} />}
+            >
+              <ExecutionLog
+                entries={logEntries.slice(0, 60)}
+                maxHeight={260}
+                empty="任务开始后将记录生命周期事件"
+              />
             </DataCard>
 
             <DataCard title="文件变更" icon="file" padded={false}>
