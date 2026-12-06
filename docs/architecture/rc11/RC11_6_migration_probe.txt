@@ -1,0 +1,21 @@
+BUILD_DB_SCHEMA_VERSION= 22
+BUILD_TABLES= 50
+BUILD_ROWS= {'projects': 1, 'tasks': 1, 'events': 1, 'runs': 0, 'backup_runs': 0}
+REOPEN_CONST= 23
+REOPEN_DB_SCHEMA_VERSION= 23
+REOPEN_DURABLE_TABLES= event_heads,external_effects,schema_migration_meta,task_checkpoints,task_idempotency,tool_invocations
+REOPEN_TABLES= 56
+REOPEN_ROWS= {'projects': 1, 'tasks': 1, 'events': 1, 'runs': 0, 'backup_runs': 0}
+REOPEN_INTEGRITY= ok
+REOPEN_HAS_RESTORE= True
+REOPEN_HAS_BACKUP_RUN= True
+REOPEN_POST_WRITE_ROWS= {'projects': 1, 'tasks': 2, 'events': 2}
+REOPEN_POST_INTEGRITY= ok
+IDEM_DB_SCHEMA_VERSION= 23
+IDEM_TABLES= 56
+IDEM_ROWS= {'projects': 1, 'tasks': 2, 'events': 2}
+ROLLBACK_DB_SCHEMA_VERSION= 22
+ROLLBACK_DURABLE_TABLES= NONE
+ROLLBACK_ROWS= {'projects': 1, 'tasks': 2, 'events': 2, 'runs': 0, 'backup_runs': 0}
+ROLLBACK_INTEGRITY= ok
+PROBE_DONE

@@ -1,0 +1,93 @@
+{
+  "built_version": 22,
+  "built_tables": 50,
+  "built_core": {
+    "projects": 200,
+    "tasks": 1000,
+    "events": 1000,
+    "runs": 0,
+    "backup_runs": 0
+  },
+  "migrate_to_v23_version": 23,
+  "v23_durable": [
+    "event_heads",
+    "external_effects",
+    "schema_migration_meta",
+    "task_checkpoints",
+    "task_idempotency",
+    "tool_invocations"
+  ],
+  "v23_integrity": "ok",
+  "v23_fk": 0,
+  "v23_core": {
+    "projects": 200,
+    "tasks": 1000,
+    "events": 1000,
+    "runs": 0,
+    "backup_runs": 0
+  },
+  "v23_release_methods": {
+    "restore": true,
+    "backup_run": true
+  },
+  "v23_post_write": {
+    "projects": 201,
+    "tasks": 1001,
+    "events": 1001,
+    "runs": 0,
+    "backup_runs": 0
+  },
+  "idempotent_version": 23,
+  "idempotent_tables": 56,
+  "idempotent_core": {
+    "projects": 201,
+    "tasks": 1001,
+    "events": 1001,
+    "runs": 0,
+    "backup_runs": 0
+  },
+  "rollback_version": 22,
+  "rollback_durable": "NONE",
+  "rollback_integrity": "ok",
+  "rollback_core": {
+    "projects": 201,
+    "tasks": 1001,
+    "events": 1001,
+    "runs": 0,
+    "backup_runs": 0
+  },
+  "remigrate_version": 23,
+  "remigrate_durable": [
+    "event_heads",
+    "external_effects",
+    "schema_migration_meta",
+    "task_checkpoints",
+    "task_idempotency",
+    "tool_invocations"
+  ],
+  "remigrate_integrity": "ok",
+  "remigrate_core": {
+    "projects": 201,
+    "tasks": 1001,
+    "events": 1001,
+    "runs": 0,
+    "backup_runs": 0
+  },
+  "restore_version": 23,
+  "restore_integrity": "ok",
+  "restore_core": {
+    "projects": 201,
+    "tasks": 1001,
+    "events": 1001,
+    "runs": 0,
+    "backup_runs": 0
+  },
+  "restore_durable": [
+    "event_heads",
+    "external_effects",
+    "schema_migration_meta",
+    "task_checkpoints",
+    "task_idempotency",
+    "tool_invocations"
+  ]
+}

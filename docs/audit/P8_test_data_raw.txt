@@ -1,0 +1,43 @@
+# P8 test data — CloudBase scheduling/monitoring (raw outputs)
+# Tool: _rf_p8_monitor.py via Magpie gateway 127.0.0.1:3425, model=cloudbase/deepseek-v4.1-flash-1017
+
+## Baseline (BEFORE tuning: patience=default(1m), queue=4x120s)
+=== P8 monitor: concurrent=2 total=10 (steady) ===
+wall=52541ms ok=10/10 {'OK': 10}
+SUMMARY ok=10/10 upstream429=0 upstreamTimeout=0 upstreamNet=0 local429=0
+(steady 2-concurrent load is fine pre-tuning; 429s are burst/peak-driven)
+
+## After patience=2m ONLY (queue still 4x120s)
+=== P8 monitor: concurrent=6 total=12 (burst) ===
+wall=20573ms ok=5/12 {'OK': 5, 'LOCAL-429': 7}
+  LOCAL-429 requests returned in ~3-31ms (fast reject)
+SUMMARY ok=5/12 upstream429=0 upstreamTimeout=0 upstreamNet=0 local429=7
+-> patience absorbed all upstream-429 (0 upstream-429), but held requests occupy
+   concurrency slots longer, so the local queue(4) saturated under 6-concurrent burst.
+
+## After patience=2m + queue=8x120s (FINAL P8 config)
+=== P8 monitor: concurrent=4 total=12 (burst) ===
+wall=92678ms ok=12/12 {'OK': 12}
+  tail latency up to 88.8s (i=7) — patience held-and-retried, all eventually succeeded
+SUMMARY ok=12/12 upstream429=0 upstreamTimeout=0 upstreamNet=0 local429=0
+
+=== P8 monitor: concurrent=6 total=12 (harder burst) ===
+wall=110592ms ok=11/12 {'OK': 11, 'UPSTREAM-429': 1}
+  i=3 status=502 UPSTREAM-429 ms=110589 (patience exhausted after ~110s, one upstream 429 surfaced)
+SUMMARY ok=11/12 upstream429=1 upstreamTimeout=0 upstreamNet=0 local429=0
+-> queue(8) eliminated ALL local rejects (was 7). Only 1 upstream-429 remained (patience cap hit).
+
+## MaaS regression check (must be untouched)
+=== P8 monitor: model=maas/spark-x2.6 concurrent=2 total=4 ===
+wall=4894ms ok=4/4 {'OK': 4}
+SUMMARY ok=4/4 upstream429=0 upstreamTimeout=0 upstreamNet=0 local429=0
+-> MaaS main loop unaffected.
+
+## Routing-log error split (today, at time of P8 run)
+CloudBase attempts: 3118
+   UPSTREAM-429       2112   67.7%
+   OK                  731   23.4%
+   OTHER               228   7.3%   (upstream ESOCKETTIMEDOUT/gateway)
+   UPSTREAM-NET         42   1.3%
+   LOCAL-429             3   0.1%
+   UPSTREAM-TIMEOUT      2   0.1%

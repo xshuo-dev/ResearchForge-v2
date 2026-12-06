@@ -1,0 +1,20 @@
+ca595a5 HEAD@{0}: reset: moving to HEAD
+ca595a5 HEAD@{1}: commit: docs(github): record completed repository setup and first upload status
+4db9195 HEAD@{2}: commit: docs(github): add repository setup, security audit and collaboration docs
+02cb69c HEAD@{3}: commit: feat(ui): ResearchForge 2.0 Agent IDE conversation workspace checkpoint
+a65a06f HEAD@{4}: commit (amend): feat(desktop): Phase B Windows Release Acceptance
+bde89df HEAD@{5}: commit (amend): feat(desktop): Phase B Windows Release Acceptance
+4f617a5 HEAD@{6}: commit: feat(desktop): Phase B Windows Release Acceptance
+7e7b2c5 HEAD@{7}: commit: docs(acceptance): NSIS temp file error fix report
+9a7823b HEAD@{8}: commit: docs(ui): clarify which files are owned by the separate rc2 acceptance commit
+abe061c HEAD@{9}: commit: docs(acceptance): state preserved distributions precisely
+b3b2d0d HEAD@{10}: commit: docs(acceptance): record task baseline vs final landing commits
+d491991 HEAD@{11}: commit: docs(ui): Enterprise UI 2.0 design system, pages and build acceptance reports
+2e66503 HEAD@{12}: commit: docs(ui): add Enterprise UI 2.0 design system and pages reports
+60d7b0c HEAD@{13}: commit: docs(acceptance): 0.1.2-rc1 full-product acceptance, F6 AI writing, rc2 evidence
+273f499 HEAD@{14}: commit: feat(ui): add design tokens and full stylesheet for the enterprise UI
+b5b686e HEAD@{15}: commit: feat(ui): add the 19 enterprise workbench pages
+c1b277b HEAD@{16}: commit: feat(ui): add enterprise workbench shell with sidebar, topbar and theme context
+5c13df3 HEAD@{17}: commit: feat(ui): add shared UI design-system primitives and icon set
+5df94ad HEAD@{18}: commit: feat(ui): add read-only MCP status contract and Tauri command
+97ba835 HEAD@{19}: merge codex/brand-icon-redesign: Fast-forward

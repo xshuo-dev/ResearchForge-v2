@@ -1,0 +1,27 @@
+# P10 test data — Codex + DSH dual-agent stress & fault-recovery (raw)
+# Tool: _rf_p10_dual_stress.py via Magpie gateway 127.0.0.1:3425
+# Codex channel: maas/spark-x2.6 | DSH channel: group/dsh-fallback
+
+## Run 1 — moderate (3 rounds, Codex 2w x3, DSH 4w x3)
+R1 wall=11887ms  Codex ok=6/6  DSH ok=12/12
+R2 wall=12010ms  Codex ok=6/6  DSH ok=12/12
+R3 wall=10183ms  Codex ok=6/6  DSH ok=12/12
+AGGREGATE Codex: ok=18/18 rate=100.0% | DSH: ok=36/36 rate=100.0% | DSH errors: {'OK': 36}
+
+## Run 2 — high load (2 rounds, Codex 3w x5, DSH 6w x5)
+R1 wall=24716ms Codex ok=15/15 (p50=10940ms p95=17727ms)  DSH ok=30/30 (p50=2054ms p95=5448ms)
+R2 wall=16931ms Codex ok=15/15 (p50=1832ms p95=7406ms)    DSH ok=30/30 (p50=1801ms p95=5989ms)
+AGGREGATE Codex: ok=30/30 rate=100.0% | DSH: ok=60/60 rate=100.0% | DSH errors: {'OK': 60}
+
+## Routing-log P10 window (>= 2026-11-25T22:50)
+group/dsh-fallback requests: 108  status split {200: 108}  served-by-maas(failover) tries=110
+maas/spark-x2.6 (direct) requests: status split {200: 86}
+cloudbase/deepseek-v4.1-flash-1017 (direct) requests: status split {200: 15, 502: 2, 499: 3}
+
+Interpretation:
+- All 108 DSH group requests returned 200 to the agent (0 surfaced errors).
+- CloudBase produced 2x502 + 3x499 failures in the window; each was absorbed by
+  automatic failover to MaaS (served-by-maas tries=110 > 108 group requests,
+  i.e. some requests had both a CloudBase try and a MaaS try). No failure reached DSH.
+- Codex main-loop MaaS stayed 100% (86/86 direct, 100%) while also carrying DSH failover load.
+- Real upstream errors (CloudBase 502/499) vs local scheduling errors (0) clearly separated.

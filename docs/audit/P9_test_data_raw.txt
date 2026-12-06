@@ -1,0 +1,38 @@
+# P9 test data — DSH cross-model failover (raw)
+
+## Group definition
+magpie group dsh-fallback
+  routing   order
+  stays     auto
+  models    1 cloudbase/deepseek-v4.1-flash-1017  CloudBase Bridge · DeepSeek V4.1 Flash 1017
+            2 maas/spark-x2.6  MaaS · spark-x2.6
+
+## DSH config change
+agent-default-model: model: cloudbase/deepseek-v4.1-flash-1017  ->  model: group/dsh-fallback
+
+## Single group request via gateway
+POST /v1/chat/completions model=group/dsh-fallback
+  {"status":200,"served":"group/dsh-fallback","ms":5214,"text":"FBOK"}
+
+## Concurrent burst (6 workers x 12 requests) through group/dsh-fallback
+wall_ms 9171
+ok=12/12
+served_models: {'group/dsh-fallback': 12}
+  i=0..11 status=200 ms 1359..8649
+
+## Routing-log: which member actually served (group/dsh-fallback requests)
+status=200 provider=cloudbase served=spark-x2.6  tries=[200]              <- MaaS served
+status=200 provider=cloudbase served=spark-x2.6  tries=[200]              <- MaaS served
+status=200 provider=cloudbase served=spark-x2.6  tries=[429, 502, 200]   <- CloudBase 429 -> MaaS 200 (FAILOVER)
+status=200 provider=cloudbase served=spark-x2.6  tries=[200]              <- MaaS served
+status=200 provider=cloudbase served=spark-x2.6  tries=[429, 502, 200]   <- FAILOVER
+status=200 provider=cloudbase served=spark-x2.6  tries=[429, 502, 200]   <- FAILOVER
+status=200 provider=cloudbase served=spark-x2.6  tries=[502, 200]        <- FAILOVER (CloudBase 502 -> MaaS)
+status=200 provider=cloudbase served=spark-x2.6  tries=[200]              <- MaaS served
+status=200 provider=cloudbase served=spark-x2.6  tries=[502, 200]        <- FAILOVER
+status=200 provider=cloudbase served=spark-x2.6  tries=[429, 502, 200]   <- FAILOVER
+status=200 provider=cloudbase served=deepseek-v4.1-flash-1017  tries=[429, 200]  <- CloudBase 429 -> retry 200
+status=200 provider=cloudbase served=deepseek-v4.1-flash-1017  tries=[200]        <- CloudBase served
+
+Member try counts across group requests: maas=15, cloudbase=9
+-> Both members exercised. CloudBase 429/502 triggered automatic failover to MaaS spark-x2.6.
