@@ -73,7 +73,20 @@ def _digest(payload: bytes) -> str:
 
 
 def _operator_client(settings, db, email: str) -> TestClient:
+    """An app whose operator email allowlist seeds `is_operator` at registration.
+
+    Since S-02 the runtime check is the database role (`app_user.is_operator`),
+    not the allowlist. If the account already exists (registered on a different
+    client), grant the role directly — that is what an operator-grant does.
+    """
+    from sqlalchemy import text as _text
+
     operator_settings = dataclasses.replace(settings, operator_emails=(email.lower(),))
+    with db.begin() as conn:
+        conn.execute(
+            _text("UPDATE app_user SET is_operator = true WHERE email_key = :k"),
+            {"k": email.strip().lower()},
+        )
     return TestClient(create_app(operator_settings, db=db))
 
 

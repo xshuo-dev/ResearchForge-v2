@@ -17,6 +17,14 @@ from tests.cloud.support import login
 
 
 def _operator(settings, db, email: str) -> TestClient:
+    """Operator access is the database role (S-02); grant it for this account."""
+    from sqlalchemy import text as _text
+
+    with db.begin() as conn:
+        conn.execute(
+            _text("UPDATE app_user SET is_operator = true WHERE email_key = :k"),
+            {"k": email.strip().lower()},
+        )
     return TestClient(create_app(dataclasses.replace(settings, operator_emails=(email.lower(),)), db=db))
 
 

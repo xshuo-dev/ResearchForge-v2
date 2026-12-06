@@ -30,43 +30,87 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, urlparse
 
-import psutil
-
 if __package__ in (None, ""):  # allow `python runtime/sidecar/server.py`
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-    from runtime.sidecar.store import Store  # type: ignore
+    from runtime.sidecar.store import Store, StoreError  # type: ignore
     from runtime.sidecar import workspaces  # type: ignore
     from runtime.harness.runner import HarnessRunner, RunError  # type: ignore
     from runtime.harness import artifacts, hostinfo, projectfs  # type: ignore
     from runtime.harness.agent_runner import AgentError, AgentRunner  # type: ignore
+    from runtime.harness.runtime_adapter import AgentRuntime, ExecutionContext, RuntimeError_, RuntimeRegistry  # type: ignore
+    from runtime.adapters.openhands.agent_runtime import OpenHandsAgentRuntime  # type: ignore
+    from runtime.harness.agent_registry import AgentRegistry, get_registry  # type: ignore
+    from runtime.harness.conversation import ConversationError, ConversationService  # type: ignore
+    from runtime.harness.orchestrator import HarnessOrchestrator  # type: ignore
+    from runtime.harness.dag_scheduler import DagNode, DagScheduler, ResearchDirector  # type: ignore
+    from runtime.harness.pricing import PricingRegistry  # type: ignore
     from runtime.extensions.installer import InstallError as ExtensionInstallError, SkillInstaller  # type: ignore
     from runtime.extensions.plugins import PluginPolicy, PluginPolicyError  # type: ignore
     from runtime.extensions.registry import ExtensionRegistry, RegistryError  # type: ignore
     from runtime.thesis.pdf import PdfError, parse_pdf  # type: ignore
     from runtime.thesis.service import ThesisService, ThesisServiceError
+    from runtime.thesis.project_manager import ProjectError, ResearchProjectService
     from runtime.research.runner import ResearchError, ResearchRunner  # type: ignore
+    from runtime.research.capabilities import Context as CapabilityContext  # type: ignore
+    from runtime.research.capabilities import build_registry as build_research_registry  # type: ignore
     from runtime.mcp.manager import McpConfigError, McpManager, ServerSpec  # type: ignore
     from runtime.mcp.protocol import McpError  # type: ignore
     from runtime.security.secrets import SecretStore  # type: ignore
+    from runtime.costguard.budget import CostGuard  # type: ignore
+    from runtime.costguard.audit import RequestAuditor  # type: ignore
+    from runtime.research.budget import ResourceBudget, Limits  # type: ignore
+    from runtime.ops.release import ReleaseError, ReleaseService  # type: ignore
 else:
-    from .store import Store
+    from .store import Store, StoreError
     from . import workspaces
     from ..harness.runner import HarnessRunner, RunError
     from ..harness import artifacts, hostinfo, projectfs
     from ..harness import agent_config as config  # type: ignore
     from ..harness.agent_runner import AgentError, AgentRunner
+    from ..harness.runtime_adapter import AgentRuntime, ExecutionContext, RuntimeError_, RuntimeRegistry
+    from ..adapters.openhands.agent_runtime import OpenHandsAgentRuntime
+    from ..harness.agent_registry import AgentRegistry, get_registry  # type: ignore
+    from ..harness.conversation import ConversationError, ConversationService  # type: ignore
+    from ..harness.orchestrator import HarnessOrchestrator  # type: ignore
+    from ..harness.dag_scheduler import DagNode, DagScheduler, ResearchDirector  # type: ignore
+    from ..harness.pricing import PricingRegistry  # type: ignore
     from ..extensions.installer import InstallError as ExtensionInstallError, SkillInstaller
     from ..extensions.plugins import PluginPolicy, PluginPolicyError
     from ..extensions.registry import ExtensionRegistry, RegistryError
     from ..thesis.pdf import PdfError, parse_pdf
     from ..thesis.service import ThesisService, ThesisServiceError
+    from ..thesis.project_manager import ProjectError, ResearchProjectService
     from ..research.runner import ResearchError, ResearchRunner
+    from ..research.capabilities import Context as CapabilityContext
+    from ..research.capabilities import build_registry as build_research_registry
     from ..mcp.manager import McpConfigError, McpManager, ServerSpec
     from ..mcp.protocol import McpError
     from ..security.secrets import SecretStore
+    from ..costguard.budget import CostGuard
+    from ..costguard.audit import RequestAuditor
+    from ..research.budget import ResourceBudget, Limits
+    from ..ops.release import ReleaseError, ReleaseService
 
 VERSION = "0.1.0"
 MAX_BODY = 256 * 1024
+
+
+def _int_setting(store: Store, key: str, default: int) -> int:
+    raw = str(store.get_setting(key, "") or "")
+    try:
+        value = int(float(raw))
+    except ValueError:
+        return default
+    return value if value > 0 else default
+
+
+def _float_setting(store: Store, key: str, default: float) -> float:
+    raw = str(store.get_setting(key, "") or "")
+    try:
+        value = float(raw)
+    except ValueError:
+        return default
+    return value if value > 0 else default
 
 
 class Sidecar:
@@ -75,20 +119,302 @@ class Sidecar:
         self.store = store
         self.token = token
         self.projects_root = projects_root
+        self.secrets = SecretStore(store)
+        provider_factory = self._provider_factory
+        # --- P0 cost protection --------------------------------------------
+        # Built once at startup, backed by the store, so the daily budget, the
+        # circuit state and the request ledger all survive a sidecar restart.
+        # ``self.cost_guard`` gates money/token budget at the model-request
+        # boundary; ``self.request_budget`` is the pre-existing ResourceBudget
+        # wired into the same path (shared with the research runner).
+        self.cost_guard = CostGuard(store)
+        self.request_auditor = RequestAuditor(store)
+        self.request_budget = ResourceBudget(
+            limits=Limits(
+                max_tasks=_int_setting(store, "costguard.request_max_tasks", 2),
+                max_minutes=_float_setting(store, "costguard.request_max_minutes", 1440.0),
+                max_tokens=_int_setting(store, "costguard.request_token_cap", 2_000_000),
+            )
+        )
         self.runner = HarnessRunner(store)
-        self.agent = AgentRunner(store)
+        self.agent = AgentRunner(
+            store,
+            provider_factory=provider_factory,
+            guard=self.cost_guard,
+            auditor=self.request_auditor,
+            resource_budget=self.request_budget,
+        )
+        # RC11.2: the production execution path now goes through AgentRuntime.
+        # ResearchForge keeps ownership of tasks/runs/events; the runtime only
+        # executes the turn. OpenHands remains the default runtime.
+        self.runtime_registry = RuntimeRegistry(default="openhands")
+        self.runtime_registry.register(
+            "openhands",
+            lambda: OpenHandsAgentRuntime(self.agent, store=store),
+        )
+        self.runtime: AgentRuntime = self.runtime_registry.create("openhands")
+        self._agent_runtime = self.runtime
         self.registry = ExtensionRegistry(
             store=store,
             installer=SkillInstaller(Path(store.dir) / "skills", Path(store.dir) / "staging"),
         )
-        self.secrets = SecretStore(store)
         self.thesis = ThesisService(store)
+        # RC21.3: project-scoped RBAC. The launch user is seeded as admin/owner so
+        # the upgrade never locks anyone out; every other principal is deny-by-default.
+        try:
+            from runtime.security.rbac import RBACService  # type: ignore
+        except ImportError:  # package-relative context
+            from ..security.rbac import RBACService  # type: ignore
+
+        self.rbac = RBACService(store)
+        self.rbac.ensure_local_owner()
+        try:
+            from runtime.thesis.evidence_graph import EvidenceGraphService  # type: ignore
+        except ImportError:  # package-relative context
+            from ..thesis.evidence_graph import EvidenceGraphService  # type: ignore
+
+        self.graph = EvidenceGraphService(store)
+        self.projects_service = ResearchProjectService(store, graph=self.graph)
+        # RC13: attach the real literature search engine (OpenAlex / Crossref /
+        # Semantic Scholar / arXiv) so the project service can run live retrieval.
+        self.projects_service.search = _rc13_search_engine(store)
+        # RC13: attach the real document import service so uploaded PDF/DOCX files are
+        # parsed (reusing the RC6.3 PDF parser) and integrated into the collection + graph.
+        self.document_import = _rc13_document_import(store, self.graph, self.projects_service)
+        # RC13.5: attach an optional real-model literature reader built from the resolved
+        # provider; when no key is available it stays None and read_literature falls back to
+        # the deterministic reader rather than fabricating a model summary.
+        self.projects_service.reader = _rc13_literature_reader(self._provider_factory())
+        # RC16: real, isolated data analysis engine over project datasets.
+        self.data_analysis = _rc16_data_analysis(store)
+        self.quality_gate = _rc18_quality_gate(store)
+        self.collaboration = _rc19_collaboration(store, self.graph)
+        self.research_loop = _rc20_research_loop(
+            store, self.graph, self.thesis, self.quality_gate, self.collaboration
+        )
+        # RC10: release operations (manifest, health/metrics, preflight, verified backup/restore).
+        # The backup directory sits beside the store so backups are not lost with the state dir.
+        self.release = ReleaseService(store, version=VERSION, backup_dir=Path(store.dir) / "backups")
+        self.conversations = ConversationService(
+            store, HarnessOrchestrator(provider_factory=provider_factory), self.projects_root
+        )
         self.research = ResearchRunner(
             project_root=lambda project_id: projectfs.project_root(store, project_id),
             state_root=Path(store.dir),
+            budget=self.request_budget,
             literature=None if os.environ.get("RF_RESEARCH_LITERATURE", "on").lower() in {"off", "0", "none"} else _research_literature(),
         )
         self.mcp = McpManager(store=store, state_dir=Path(store.dir), secrets=self.secrets)
+        # DAG multi-agent orchestration (RC5): reuses the real AgentRunner per node.
+        self.dag = DagScheduler(store, self.agent)
+        # RC11.2: DAG node execution now routes through the unified AgentRuntime.
+        self.dag.bind_runtime(self.runtime)
+        # Reconcile DAGs orphaned by a previous sidecar process (honest state).
+        try:
+            self.dag.reconcile_orphaned_runs()
+        except Exception as error:  # noqa: BLE001 - startup must not depend on reconciliation
+            sys.stderr.write("dag reconciliation skipped: " + type(error).__name__ + ": " + str(error) + "\n")
+        self.pricing = PricingRegistry(store)
+        self.director = ResearchDirector(
+            store, self.agent, self.dag, orchestrator=HarnessOrchestrator(provider_factory=provider_factory)
+        )
+        # P4.1: the research capability registry is the single entry point for the product's
+        # research capabilities; it dispatches to the thesis / evidence / research services above.
+        self.capabilities = build_research_registry(
+            CapabilityContext(
+                store=store,
+                graph=self.graph,
+                thesis=self.thesis,
+                projects=self.projects_service,
+                runner=self.research,
+            )
+        )
+
+    def start_agent_run(
+        self,
+        project_id: str,
+        title: str,
+        prompt: str,
+        *,
+        approval_mode: str = "auto",
+        max_iterations: int = 8,
+        timeout_seconds: float = 900.0,
+    ) -> dict[str, Any]:
+        """Start one real agent turn through the unified AgentRuntime.
+
+        Raises :class:`AgentError` for bad input and :class:`RuntimeError_` when the
+        runtime cannot honour the request, so callers can map both to honest HTTP
+        errors rather than reporting a silent success.
+        """
+        project_id = str(project_id or "")
+        if not project_id:
+            raise AgentError("projectId must not be empty")
+        if not str(prompt or "").strip():
+            raise AgentError("prompt must not be empty")
+        context = ExecutionContext(
+            project_id=project_id,
+            title=str(title or "Agent task")[:200],
+            prompt=prompt,
+            runtime_type=getattr(self.runtime, "runtime_type", "openhands"),
+            workspace="",
+            project_root=str(self.store.get_project(project_id).get("root") or ""),
+            approval_mode=approval_mode,
+            max_iterations=int(max_iterations),
+            timeout_seconds=float(timeout_seconds),
+        )
+        start_result = getattr(self.runtime, "start_result", None)
+        if callable(start_result):
+            return start_result(context)
+        handle = self.runtime.start(context)
+        return {
+            "taskId": handle.task_id,
+            "runId": handle.run_id,
+            "state": "running",
+            "runtimeType": handle.runtime_type,
+            "runtimeSessionId": handle.runtime_session_id,
+        }
+
+    def runtime_action(self, run_id: str, action: str, note: str = "") -> dict[str, Any]:
+        """Run an approve/deny/cancel action through the unified runtime."""
+        if action == "approve":
+            status = self.runtime.approve(run_id, note=note)
+            return {"runId": run_id, "approved": True, "state": status.state}
+        if action == "deny":
+            status = self.runtime.deny(run_id, note=note)
+            return {"runId": run_id, "denied": True, "state": status.state}
+        if action == "cancel":
+            status = self.runtime.cancel(run_id, reason=note)
+            return {
+                "runId": run_id,
+                "cancelled": True,
+                "state": status.state,
+            }
+        raise AgentError(f"unknown agent run action {action}")
+
+    def _provider_factory(self) -> Any:
+        """Resolve the active LLM provider for every model call.
+
+        Precedence: an explicit ``RF_LLM_*`` environment block (operator override)
+        first; otherwise the stored, DPAPI-protected configuration (set through the
+        ``/v1/provider`` route) with the DSH credentials file as a dev fallback.
+        The key is never exposed in plaintext by any route.
+        """
+
+        import os
+
+        from runtime.llm_provider import ProviderConfig, resolve_provider
+
+        if any(
+            os.environ.get(name)
+            for name in ("RF_LLM_PROVIDER", "RF_LLM_BASE_URL", "RF_LLM_MODEL", "RF_LLM_KEY_ENV")
+        ):
+            return resolve_provider(os.environ)
+
+        base = resolve_provider({})  # defaults + DSH key fallback, no process env
+        name = str(self.store.get_setting("llm.provider", "") or base.name)
+        base_url = str(self.store.get_setting("llm.base_url", "") or base.base_url).rstrip("/")
+        model = str(self.store.get_setting("llm.model", "") or base.model)
+        key_env = str(self.store.get_setting("llm.key_env", "") or base.key_env)
+
+        api_key = os.environ.get(key_env, "").strip()
+        key_source = "process env"
+        if not api_key:
+            stored = self.secrets.get("llm", "api_key")
+            if stored:
+                api_key = stored
+                key_source = "secure store"
+            else:
+                api_key = base.api_key
+                key_source = base.key_source
+
+        return ProviderConfig(
+            name=name,
+            base_url=base_url,
+            model=model,
+            key_env=key_env,
+            api_key=api_key,
+            key_source=key_source,
+        )
+
+    def _provider(self, method: str, parts: list[str], query: dict[str, list[str]], body: bytes) -> tuple[int, dict[str, Any]]:
+        """Safe LLM provider configuration: masked status, DPAPI-protected key store."""
+
+        from runtime.llm_provider import ProviderError, litellm_model
+
+        if parts[1:] == ["provider"] and method == "GET":
+            return HTTPStatus.OK, {"provider": self._provider_factory().describe()}
+
+        if parts[1:] == ["provider"] and method == "POST":
+            payload = self._json(body)
+            provider = str(payload.get("provider") or "").strip().lower()
+            base_url = str(payload.get("baseUrl") or payload.get("base_url") or "").strip()
+            model = str(payload.get("model") or "").strip()
+            key_env = str(payload.get("keyEnv") or payload.get("key_env") or "").strip()
+            api_key = str(payload.get("apiKey") or payload.get("api_key") or "").strip()
+
+            allowed = {"deepseek", "openai", "openai-compatible", "qwen", "glm", "anthropic", "gemini"}
+            canonical = provider if provider in allowed else "deepseek"
+            if provider and provider not in allowed:
+                return HTTPStatus.BAD_REQUEST, {"error": f"unsupported provider: {provider}"}
+
+            self.store.set_setting("llm.provider", canonical)
+            if base_url:
+                self.store.set_setting("llm.base_url", base_url.rstrip("/"))
+            if model:
+                self.store.set_setting("llm.model", model)
+            if key_env:
+                self.store.set_setting("llm.key_env", key_env)
+            if api_key:
+                try:
+                    self.secrets.put("llm", "api_key", api_key)
+                except Exception as error:  # noqa: BLE001
+                    return HTTPStatus.BAD_REQUEST, {"error": f"could not store key: {error}"}
+
+            self.store.audit(
+                "provider_configured",
+                {"provider": canonical, "baseUrl": base_url, "model": model, "keyStored": bool(api_key)},
+            )
+            return HTTPStatus.OK, {"provider": self._provider_factory().describe()}
+
+        if parts[1:] == ["provider", "test"] and method == "POST":
+            import time
+
+            import litellm
+
+            config = self._provider_factory()
+            try:
+                api_key = config.require_key()
+            except ProviderError as error:
+                return HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(error), "provider": config.describe()}
+            try:
+                started = time.time()
+                response = litellm.completion(
+                    model=litellm_model(config),
+                    messages=[{"role": "user", "content": "Reply with exactly: ok"}],
+                    api_key=api_key,
+                    api_base=config.base_url,
+                    max_tokens=16,
+                )
+                elapsed = round(time.time() - started, 3)
+                content = ""
+                try:
+                    content = str(response.choices[0].message.content or "")
+                except (AttributeError, IndexError, TypeError):
+                    content = ""
+                return HTTPStatus.OK, {
+                    "ok": True,
+                    "elapsedSeconds": elapsed,
+                    "reply": content[:64],
+                    "provider": config.describe(),
+                }
+            except Exception as error:  # noqa: BLE001
+                return HTTPStatus.OK, {
+                    "ok": False,
+                    "error": f"{type(error).__name__}: {error}",
+                    "provider": config.describe(),
+                }
+
+        return HTTPStatus.NOT_FOUND, {"error": "unknown provider route"}
 
     def _market_key(self) -> str:
         """Where the publisher key comes from: the environment, or this state directory.
@@ -310,6 +636,7 @@ class Sidecar:
                     project_id,
                     stem=str(payload.get("stem") or "thesis"),
                     force_fallback=bool(payload.get("forceFallback")),
+                    format=str(payload.get("format") or "docx"),
                 )
             if rest == ["claims"] and method == "GET":
                 return HTTPStatus.OK, self.thesis.claims(project_id)
@@ -370,24 +697,455 @@ class Sidecar:
                     use_literature=bool(payload.get("useLiterature")),
                     save=bool(payload.get("save")),
                 )
+            if (
+                len(rest) == 3
+                and rest[0] == "chapters"
+                and rest[2] == "versions"
+                and method == "GET"
+            ):
+                return HTTPStatus.OK, {
+                    "versions": [
+                        _thesis_version_json(row)
+                        for row in self.thesis.chapter_versions(project_id, rest[1])
+                    ]
+                }
+            if (
+                len(rest) == 4
+                and rest[0] == "chapters"
+                and rest[2] == "versions"
+                and method == "GET"
+            ):
+                return HTTPStatus.OK, {
+                    "version": _thesis_version_json(
+                        self.thesis.chapter_version(project_id, rest[1], rest[3])
+                    )
+                }
+            if (
+                len(rest) == 5
+                and rest[0] == "chapters"
+                and rest[2] == "versions"
+                and rest[4] == "restore"
+                and method == "POST"
+            ):
+                return HTTPStatus.OK, {
+                    "restored": self.thesis.restore_chapter_version(
+                        project_id, rest[1], rest[3]
+                    )
+                }
+            if rest == ["writing-runs"] and method == "GET":
+                chapter = (query.get("chapterId") or [None])[0]
+                limit = int((query.get("limit") or ["100"])[0] or 100)
+                return HTTPStatus.OK, {
+                    "runs": [
+                        _thesis_writing_run_json(row)
+                        for row in self.thesis.writing_runs(
+                            project_id, chapter_id=chapter or None, limit=limit
+                        )
+                    ]
+                }
+            if rest == ["quality-gate"] and method == "POST":
+                payload = self._json(body)
+                return HTTPStatus.OK, {
+                    "gate": self.quality_gate.run(
+                        project_id,
+                        paper_ref=str(payload.get("paperRef") or ""),
+                        require_verified_citations=bool(
+                            payload.get("requireVerifiedCitations")
+                        ),
+                        min_quality_score=(
+                            float(payload["minQualityScore"])
+                            if payload.get("minQualityScore") is not None
+                            else None
+                        ),
+                        created_by=str(payload.get("createdBy") or ""),
+                    )
+                }
+            if rest == ["quality-gate", "runs"] and method == "GET":
+                limit = int((query.get("limit") or ["50"])[0] or 50)
+                return HTTPStatus.OK, {
+                    "runs": self.quality_gate.list_runs(project_id, limit=limit)
+                }
+            if (
+                len(rest) == 3
+                and rest[0] == "quality-gate"
+                and rest[1] == "runs"
+                and method == "GET"
+            ):
+                return HTTPStatus.OK, {
+                    "run": self.quality_gate.get_run(project_id, rest[2])
+                }
+            if rest == ["collaboration", "review"] and method == "POST":
+                payload = self._json(body)
+                roles = payload.get("roles")
+                if roles is not None and not isinstance(roles, list):
+                    raise ValueError("roles must be a list of reviewer roles")
+                return HTTPStatus.OK, self.collaboration.run_review(
+                    project_id,
+                    paper_ref=str(payload.get("paperRef") or ""),
+                    roles=[str(role) for role in roles] if roles else None,
+                    max_workers=(
+                        int(payload["maxWorkers"])
+                        if payload.get("maxWorkers") is not None
+                        else None
+                    ),
+                    max_retries=(
+                        int(payload["maxRetries"])
+                        if payload.get("maxRetries") is not None
+                        else None
+                    ),
+                    created_by=str(payload.get("createdBy") or ""),
+                )
+            if rest == ["collaboration", "runs"] and method == "GET":
+                limit = int((query.get("limit") or ["50"])[0] or 50)
+                return HTTPStatus.OK, {
+                    "runs": self.collaboration.list_runs(project_id, limit=limit)
+                }
+            if (
+                len(rest) == 3
+                and rest[0] == "collaboration"
+                and rest[1] == "runs"
+                and method == "GET"
+            ):
+                return HTTPStatus.OK, self.collaboration.get_run(project_id, rest[2])
+            if rest == ["research-loop"] and method == "POST":
+                payload = self._json(body)
+                return HTTPStatus.OK, self.research_loop.start(
+                    project_id,
+                    topic=str(payload.get("topic") or ""),
+                    paper_ref=str(payload.get("paperRef") or ""),
+                    export_format=str(payload.get("format") or "docx"),
+                    created_by=str(payload.get("createdBy") or ""),
+                )
+            if (
+                len(rest) == 4
+                and rest[0] == "research-loop"
+                and rest[1] == "runs"
+                and rest[3] == "resume"
+                and method == "POST"
+            ):
+                return HTTPStatus.OK, self.research_loop.resume(project_id, rest[2])
+            if rest == ["research-loop", "runs"] and method == "GET":
+                limit = int((query.get("limit") or ["50"])[0] or 50)
+                return HTTPStatus.OK, {
+                    "runs": self.research_loop.list_runs(project_id, limit=limit)
+                }
+            if (
+                len(rest) == 3
+                and rest[0] == "research-loop"
+                and rest[1] == "runs"
+                and method == "GET"
+            ):
+                return HTTPStatus.OK, self.research_loop.get_run(project_id, rest[2])
+            # ---- RC6.1 evidence graph: read + write over the real service ----
+            if rest == ["graph", "claims"] and method == "GET":
+                return HTTPStatus.OK, {"claims": self.graph.list_claims(project_id)}
+            if rest == ["graph", "claims"] and method == "POST":
+                payload = self._json(body)
+                return HTTPStatus.OK, {
+                    "claim": self.graph.create_claim(
+                        project_id,
+                        str(payload.get("text") or ""),
+                        claim_id=str(payload.get("claimId") or ""),
+                        kind=str(payload.get("kind") or "statement"),
+                        confidence=float(payload.get("confidence") or 0.0),
+                        created_by=str(payload.get("createdBy") or ""),
+                    )
+                }
+            if (
+                len(rest) == 3
+                and rest[0] == "graph"
+                and rest[1] == "claims"
+                and method == "GET"
+            ):
+                return HTTPStatus.OK, {
+                    "claim": self.graph.get_claim(project_id, rest[2])
+                }
+            if (
+                len(rest) == 4
+                and rest[0] == "graph"
+                and rest[1] == "claims"
+                and rest[3] == "graph"
+                and method == "GET"
+            ):
+                return HTTPStatus.OK, self.graph.get_claim_graph(project_id, rest[2])
+            if (
+                len(rest) == 4
+                and rest[0] == "graph"
+                and rest[1] == "claims"
+                and rest[3] == "trace"
+                and method == "GET"
+            ):
+                return HTTPStatus.OK, self.graph.trace_claim_to_source(project_id, rest[2])
+            if (
+                len(rest) == 4
+                and rest[0] == "graph"
+                and rest[1] == "claims"
+                and rest[3] == "evidence"
+                and method == "POST"
+            ):
+                payload = self._json(body)
+                return HTTPStatus.OK, {
+                    "link": self.graph.link_claim_evidence(
+                        project_id,
+                        rest[2],
+                        str(payload.get("evidenceId") or ""),
+                        str(payload.get("support") or "supports"),
+                    )
+                }
+            if rest == ["graph", "sources"] and method == "GET":
+                return HTTPStatus.OK, {"sources": self.graph.list_sources(project_id)}
+            if rest == ["graph", "sources"] and method == "POST":
+                payload = self._json(body)
+                authors = payload.get("authors")
+                if authors is not None and not isinstance(authors, list):
+                    raise ValueError("authors must be a list of names")
+                return HTTPStatus.OK, {
+                    "source": self.graph.create_source(
+                        project_id,
+                        str(payload.get("kind") or "article"),
+                        title=str(payload.get("title") or ""),
+                        authors=[str(name) for name in authors] if authors else None,
+                        doi=str(payload.get("doi") or ""),
+                        url=str(payload.get("url") or ""),
+                        year=(
+                            int(payload["year"])
+                            if payload.get("year") is not None
+                            else None
+                        ),
+                        doi_verification=str(
+                            payload.get("doiVerification") or "unverified"
+                        ),
+                        doi_source=str(payload.get("doiSource") or ""),
+                        confidence=float(payload.get("confidence") or 0.0),
+                        source_id=str(payload.get("sourceId") or ""),
+                        created_by=str(payload.get("createdBy") or ""),
+                    )
+                }
+            if (
+                len(rest) == 4
+                and rest[0] == "graph"
+                and rest[1] == "sources"
+                and rest[3] == "evidence"
+                and method == "GET"
+            ):
+                return HTTPStatus.OK, {
+                    "evidence": self.graph.get_source_evidence(project_id, rest[2])
+                }
+            if rest == ["graph", "evidence"] and method == "GET":
+                return HTTPStatus.OK, {"evidence": self.graph.list_evidence(project_id)}
+            if rest == ["graph", "evidence"] and method == "POST":
+                payload = self._json(body)
+                extensions = payload.get("extensions")
+                if extensions is not None and not isinstance(extensions, dict):
+                    raise ValueError("extensions must be an object")
+                return HTTPStatus.OK, {
+                    "evidence": self.graph.create_evidence(
+                        project_id,
+                        str(payload.get("quote") or ""),
+                        evidence_id=str(payload.get("evidenceId") or ""),
+                        confidence=float(payload.get("confidence") or 0.0),
+                        created_by=str(payload.get("createdBy") or ""),
+                        extensions=extensions,
+                    )
+                }
+            if (
+                len(rest) == 4
+                and rest[0] == "graph"
+                and rest[1] == "evidence"
+                and rest[3] == "sources"
+                and method == "POST"
+            ):
+                payload = self._json(body)
+                return HTTPStatus.OK, {
+                    "link": self.graph.link_evidence_source(
+                        project_id, rest[2], str(payload.get("sourceId") or "")
+                    )
+                }
+            if (
+                len(rest) == 4
+                and rest[0] == "graph"
+                and rest[1] == "evidence"
+                and rest[3] == "verify"
+                and method == "POST"
+            ):
+                payload = self._json(body)
+                detail = payload.get("detail")
+                if detail is not None and not isinstance(detail, dict):
+                    raise ValueError("detail must be an object")
+                return HTTPStatus.OK, {
+                    "verification": self.graph.verify_evidence(
+                        project_id,
+                        rest[2],
+                        str(payload.get("status") or ""),
+                        str(payload.get("method") or ""),
+                        claim_id=str(payload.get("claimId") or ""),
+                        detail=detail,
+                        verifier=str(payload.get("verifier") or ""),
+                    )
+                }
+            if rest == ["graph", "verifications"] and method == "GET":
+                claim = (query.get("claimId") or [None])[0]
+                return HTTPStatus.OK, {
+                    "verifications": self.graph.list_verifications(
+                        project_id, claim_id=claim or None
+                    )
+                }
         except ThesisServiceError as error:
+            return fail(error)
+        except StoreError as error:
             return fail(error)
         except ValueError as error:
             return fail(error)
         return HTTPStatus.NOT_FOUND, {"error": "unknown thesis route"}
 
-    def handle(self, method: str, raw_path: str, body: bytes) -> tuple[int, dict[str, Any]]:
+    def _conversation_or_agent(
+        self, method: str, parts: list[str], query: dict[str, list[str]], body: bytes
+    ) -> tuple[int, dict[str, Any]]:
+        """Conversation-first workspace and the specialized Agent Registry routes."""
+
+        # ------------------------------------------------------------ conversations
+        if parts[1:] == ["conversations"] and method == "GET":
+            return HTTPStatus.OK, {"conversations": self.store.list_conversations()}
+
+        if parts[1:] == ["conversations"] and method == "POST":
+            payload = self._json(body)
+            conversation = self.conversations.create_conversation(
+                title=str(payload.get("title") or "新对话"),
+                project_id=str(payload.get("projectId") or ""),
+                kind=str(payload.get("kind") or "general"),
+            )
+            return HTTPStatus.OK, {"conversation": conversation}
+
+        if len(parts) == 3 and parts[1] == "conversations" and method == "GET":
+            try:
+                conversation = self.store.get_conversation(parts[2])
+            except Exception:
+                return HTTPStatus.NOT_FOUND, {"error": f"unknown conversation {parts[2]}"}
+            conversation["messages"] = self.store.list_conversation_messages(parts[2])
+            return HTTPStatus.OK, {"conversation": conversation}
+
+        if len(parts) == 4 and parts[1] == "conversations" and parts[3] == "messages" and method == "POST":
+            payload = self._json(body)
+            try:
+                result = self.conversations.send_message(parts[2], str(payload.get("content") or ""))
+            except ConversationError as error:
+                return HTTPStatus.BAD_REQUEST, {"error": str(error)}
+            return HTTPStatus.OK, result
+
+        if len(parts) == 4 and parts[1] == "conversations" and parts[3] == "confirm" and method == "POST":
+            payload = self._json(body)
+            try:
+                result = self.conversations.confirm_plan(parts[2], payload.get("plan") or None)
+            except ConversationError as error:
+                return HTTPStatus.BAD_REQUEST, {"error": str(error)}
+            return HTTPStatus.OK, result
+
+        # ------------------------------------------------------------ agent registry
+        if parts[1:] == ["agents"] and method == "GET":
+            return HTTPStatus.OK, {"agents": get_registry().list()}
+
+        if len(parts) == 3 and parts[1] == "agents" and method == "GET":
+            agent = get_registry().get(parts[2])
+            if agent is None:
+                return HTTPStatus.NOT_FOUND, {"error": f"unknown agent {parts[2]}"}
+            return HTTPStatus.OK, {"agent": agent.describe()}
+
+        if len(parts) == 4 and parts[1] == "agents" and parts[3] == "run" and method == "POST":
+            payload = self._json(body)
+            agent = get_registry().get(parts[2])
+            if agent is None:
+                return HTTPStatus.NOT_FOUND, {"error": f"unknown agent {parts[2]}"}
+            prompt = str(payload.get("prompt") or "").strip()
+            if not prompt:
+                return HTTPStatus.BAD_REQUEST, {"error": "prompt must not be empty"}
+            project_id = str(payload.get("projectId") or "")
+            if not project_id:
+                return HTTPStatus.BAD_REQUEST, {"error": "projectId must not be empty"}
+            # The agent's real system instructions become the agent turn prompt;
+            # the user request is appended so the run stays grounded.
+            composed = f"{agent.system_instructions}\n\n任务请求：{prompt}"
+            try:
+                started = self.start_agent_run(
+                    project_id,
+                    str(payload.get("title") or f"{agent.name} task"),
+                    composed,
+                    approval_mode=str(payload.get("approvalMode") or "auto"),
+                    max_iterations=int(payload.get("maxIterations") or 8),
+                    timeout_seconds=float(payload.get("timeoutSeconds") or agent.timeout_seconds),
+                )
+            except (AgentError, RuntimeError_) as error:
+                return HTTPStatus.BAD_REQUEST, {"error": str(error)}
+            except Exception as error:  # noqa: BLE001 - report, never crash the sidecar
+                return HTTPStatus.INTERNAL_SERVER_ERROR, {"error": f"{type(error).__name__}: {error}"}
+            started["agent"] = agent.describe()
+            return HTTPStatus.OK, started
+
+        return HTTPStatus.NOT_FOUND, {"error": "unknown conversation or agent route"}
+    def _rbac_guard(
+        self, method: str, parts: list[str], principal: str
+    ) -> tuple[int, dict[str, Any]] | None:
+        """Deny-by-default project access; returns a refusal or ``None`` to continue."""
+        from runtime.security.rbac import PermissionDenied, RBACError
+
+        try:
+            user = self.rbac.resolve(principal)
+        except RBACError as error:
+            return HTTPStatus.FORBIDDEN, {"error": str(error)}
+        user_id = str(user["user_id"])
+
+        if parts[1:2] == ["users"]:
+            if not self.rbac.is_admin(user_id):
+                self.rbac.record_denial(user_id, "__users__", "manage", "admin role required")
+                return HTTPStatus.FORBIDDEN, {"error": "admin role required"}
+            return None
+
+        if parts[1:2] == ["permission-audit"]:
+            if not self.rbac.is_admin(user_id):
+                self.rbac.record_denial(user_id, "__audit__", "manage", "admin role required")
+                return HTTPStatus.FORBIDDEN, {"error": "admin role required"}
+            return None
+
+        if len(parts) < 3 or parts[1] not in {"projects", "thesis"}:
+            return None
+        project_id = parts[2]
+        if not project_id:
+            return None
+
+        need = "view" if method in {"GET", "HEAD"} else "edit"
+        if len(parts) >= 4 and parts[3] == "members":
+            need = "owner"
+        try:
+            self.rbac.require(project_id, user_id, need)
+        except PermissionDenied as error:
+            return HTTPStatus.FORBIDDEN, {"error": str(error)}
+        except RBACError as error:
+            return HTTPStatus.BAD_REQUEST, {"error": str(error)}
+        return None
+
+    def handle(
+        self, method: str, raw_path: str, body: bytes, principal: str = ""
+    ) -> tuple[int, dict[str, Any]]:
         url = urlparse(raw_path)
         parts = [segment for segment in url.path.split("/") if segment]
         query = parse_qs(url.query)
         if not parts or parts[0] != "v1":
             return HTTPStatus.NOT_FOUND, {"error": "unknown route"}
 
+        # RC21.3: server-side project permission check. The UI is never the boundary.
+        denied = self._rbac_guard(method, parts, principal)
+        if denied is not None:
+            return denied
 
         # ------------------------------------------------------------ thesis studio (P3)
         if parts[1:2] == ["thesis"]:
             return self._thesis(method, parts, query, body)
 
+        # ------------------------------------------------------------ conversation + agents (P0 harness)
+        if parts[1:2] == ["conversations"] or parts[1:2] == ["agents"]:
+            return self._conversation_or_agent(method, parts, query, body)
+        # ------------------------------------------------------------ provider config (P1)
+        if parts[1:2] == ["provider"]:
+            return self._provider(method, parts, query, body)
         # ------------------------------------------------------------ research (P4)
         if parts[1:2] == ["research"]:
             from .research_routes import handle_research
@@ -592,8 +1350,94 @@ class Sidecar:
             except RegistryError as error:
                 return HTTPStatus.BAD_REQUEST, {"error": str(error)}
 
+        if parts[1:] == ["users"] and method == "GET":
+            return HTTPStatus.OK, {"users": self.rbac.list_users()}
+
+        if parts[1:] == ["users"] and method == "POST":
+            payload = self._json(body)
+            from runtime.security.rbac import RBACError
+
+            try:
+                user = self.rbac.create_user(
+                    str(payload.get("userId") or ""),
+                    str(payload.get("displayName") or ""),
+                    str(payload.get("role") or "member"),
+                )
+            except RBACError as error:
+                return HTTPStatus.BAD_REQUEST, {"error": str(error)}
+            return HTTPStatus.OK, {"user": user}
+
+        if parts[1:] == ["permission-audit"] and method == "GET":
+            project = (query.get("projectId") or [""])[0]
+            limit = int((query.get("limit") or ["100"])[0] or 100)
+            return HTTPStatus.OK, {"entries": self.rbac.audit_log(project, limit)}
+
+        if (
+            len(parts) == 4
+            and parts[1] == "projects"
+            and parts[3] == "members"
+            and method == "GET"
+        ):
+            return HTTPStatus.OK, {"members": self.rbac.list_members(parts[2])}
+
+        if (
+            len(parts) == 4
+            and parts[1] == "projects"
+            and parts[3] == "members"
+            and method == "POST"
+        ):
+            payload = self._json(body)
+            from runtime.security.rbac import RBACError
+
+            try:
+                member = self.rbac.grant(
+                    parts[2],
+                    str(payload.get("userId") or ""),
+                    str(payload.get("role") or "viewer"),
+                )
+            except RBACError as error:
+                return HTTPStatus.BAD_REQUEST, {"error": str(error)}
+            return HTTPStatus.OK, {"member": member}
+
+        if (
+            len(parts) == 5
+            and parts[1] == "projects"
+            and parts[3] == "members"
+            and method == "DELETE"
+        ):
+            from runtime.security.rbac import RBACError
+
+            try:
+                return HTTPStatus.OK, {
+                    "member": self.rbac.revoke(parts[2], parts[4])
+                }
+            except RBACError as error:
+                return HTTPStatus.BAD_REQUEST, {"error": str(error)}
+
         if parts[1:] == ["projects"] and method == "GET":
-            return HTTPStatus.OK, {"projects": self.store.list_projects()}
+            query_text = query.get("q", [""])[0]
+            include_archived = query.get("includeArchived", ["0"])[0] == "1"
+            try:
+                user_id = str(self.rbac.resolve(principal)["user_id"])
+                visible = self.rbac.visible_projects(user_id)
+                if query_text.strip():
+                    projects = self.projects_service.search_projects(
+                        query_text, include_archived=include_archived
+                    )
+                else:
+                    projects = self.projects_service.list_projects(
+                        include_archived=include_archived
+                    )
+                if visible is not None:
+                    projects = [
+                        item for item in projects
+                        if str(item.get("project_id") or item.get("id") or "") in visible
+                    ]
+                return HTTPStatus.OK, {
+                    "projects": projects
+                }
+            except ProjectError as error:
+                return HTTPStatus.BAD_REQUEST, {"error": str(error)}
 
         if parts[1:] == ["projects"] and method == "POST":
             payload = self._json(body)
@@ -607,10 +1451,575 @@ class Sidecar:
                 root.relative_to(self.projects_root.resolve())
             except ValueError:
                 return HTTPStatus.BAD_REQUEST, {"error": "project root escapes the projects directory"}
-            return HTTPStatus.OK, {"project": self.store.add_project(name[:80], str(root))}
+            try:
+                project = self.projects_service.create_project(
+                    name[:80],
+                    str(root),
+                    topic=str(payload.get("topic", "")),
+                    description=str(payload.get("description", "")),
+                    discipline=str(payload.get("discipline", "")),
+                    research_questions=[
+                        str(q) for q in (payload.get("researchQuestions") or [])
+                        or payload.get("research_questions") or []
+                    ] if isinstance(payload.get("researchQuestions") or payload.get("research_questions"), list) else None,
+                    scope=str(payload.get("scope", "")),
+                    method=str(payload.get("method", "")),
+                    tags=[str(t) for t in (payload.get("tags") or [])]
+                    if isinstance(payload.get("tags"), list) else None,
+                    members=[str(m) for m in (payload.get("members") or [])]
+                    if isinstance(payload.get("members"), list) else None,
+                    config=payload.get("config") if isinstance(payload.get("config"), dict) else None,
+                    goals=[str(g) for g in (payload.get("goals") or [])]
+                    if isinstance(payload.get("goals"), list) else None,
+                )
+            except ProjectError as error:
+                return HTTPStatus.BAD_REQUEST, {"error": str(error)}
+            owner = str(self.rbac.resolve(principal)["user_id"])
+            project_id_value = str(project.get("project_id") or project.get("id") or "")
+            if project_id_value:
+                self.rbac.grant(project_id_value, owner, "owner")
+            return HTTPStatus.OK, {"project": project}
 
-        if len(parts) == 3 and parts[1] == "projects" and parts[2] == "archive" and method == "POST":
-            return HTTPStatus.NOT_FOUND, {"error": "unknown route"}
+        # RC9 research-project management routes.
+        if len(parts) == 4 and parts[1] == "projects" and parts[3] == "status" and method == "POST":
+            try:
+                project = self.projects_service.set_project_status(
+                    parts[2], str(self._json(body).get("status", ""))
+                )
+            except ProjectError as error:
+                return HTTPStatus.BAD_REQUEST, {"error": str(error)}
+            except Exception:
+                return HTTPStatus.NOT_FOUND, {"error": f"unknown project {parts[2]}"}
+            return HTTPStatus.OK, {"project": project}
+
+        if len(parts) == 3 and parts[1] == "projects" and method == "PATCH":
+            body_json = self._json(body)
+            rq = body_json.get("researchQuestions") or body_json.get("research_questions")
+            gl = body_json.get("goals")
+            try:
+                project = self.projects_service.update_project(
+                    parts[2],
+                    name=body_json.get("name"),
+                    topic=body_json.get("topic"),
+                    description=body_json.get("description"),
+                    discipline=body_json.get("discipline"),
+                    scope=body_json.get("scope"),
+                    method=body_json.get("method"),
+                    research_questions=[str(q) for q in rq] if isinstance(rq, list) else None,
+                    tags=[str(t) for t in (body_json.get("tags") or [])]
+                    if isinstance(body_json.get("tags"), list) else None,
+                    members=[str(m) for m in (body_json.get("members") or [])]
+                    if isinstance(body_json.get("members"), list) else None,
+                    config=body_json.get("config") if isinstance(body_json.get("config"), dict) else None,
+                    goals=[str(g) for g in gl] if isinstance(gl, list) else None,
+                )
+            except ProjectError as error:
+                return HTTPStatus.BAD_REQUEST, {"error": str(error)}
+            except Exception:
+                return HTTPStatus.NOT_FOUND, {"error": f"unknown project {parts[2]}"}
+            return HTTPStatus.OK, {"project": project}
+
+        if len(parts) == 4 and parts[1] == "projects" and parts[3] == "plan" and method == "GET":
+            try:
+                return HTTPStatus.OK, {"plan": self.projects_service.get_research_plan(parts[2])}
+            except Exception:
+                return HTTPStatus.NOT_FOUND, {"error": f"unknown project {parts[2]}"}
+
+        if len(parts) == 4 and parts[1] == "projects" and parts[3] == "phases" and method == "GET":
+            try:
+                return HTTPStatus.OK, {
+                    "phases": self.projects_service.list_phases(parts[2])
+                }
+            except Exception:
+                return HTTPStatus.NOT_FOUND, {"error": f"unknown project {parts[2]}"}
+
+        if len(parts) == 4 and parts[1] == "projects" and parts[3] == "milestones" and method == "GET":
+            try:
+                return HTTPStatus.OK, {
+                    "milestones": self.projects_service.list_milestones(parts[2])
+                }
+            except Exception:
+                return HTTPStatus.NOT_FOUND, {"error": f"unknown project {parts[2]}"}
+
+        # RC9.3 knowledge base / literature collection routes.
+        if len(parts) == 4 and parts[1] == "projects" and parts[3] == "knowledge-base" and method == "GET":
+            try:
+                return HTTPStatus.OK, {
+                    "knowledgeBase": self.projects_service.get_knowledge_base(parts[2])
+                }
+            except Exception:
+                return HTTPStatus.NOT_FOUND, {"error": f"unknown project {parts[2]}"}
+
+        if len(parts) == 4 and parts[1] == "projects" and parts[3] == "collect" and method == "POST":
+            payload = self._json(body)
+            try:
+                item = self.projects_service.add_to_collection(
+                    parts[2],
+                    title=str(payload.get("title", "")),
+                    authors=[str(a) for a in payload.get("authors") or []],
+                    doi=str(payload.get("doi", "")),
+                    year=payload.get("year"),
+                    url=str(payload.get("url", "")),
+                    source_id=str(payload.get("sourceId", "")),
+                    tags=[str(t) for t in payload.get("tags") or []],
+                    verification_state=str(payload.get("verificationState", "unverified")),
+                )
+            except ProjectError as error:
+                return HTTPStatus.BAD_REQUEST, {"error": str(error)}
+            except Exception:
+                return HTTPStatus.NOT_FOUND, {"error": f"unknown project {parts[2]}"}
+            return HTTPStatus.OK, {"item": item}
+
+        if len(parts) == 5 and parts[1] == "projects" and parts[3] == "collect" and method == "DELETE":
+            try:
+                self.projects_service.remove_from_collection(parts[2], parts[4])
+            except ProjectError as error:
+                return HTTPStatus.BAD_REQUEST, {"error": str(error)}
+            except Exception:
+                return HTTPStatus.NOT_FOUND, {"error": f"unknown collection item {parts[4]}"}
+            return HTTPStatus.OK, {"removed": parts[4]}
+
+        if len(parts) == 6 and parts[1] == "projects" and parts[3] == "collect" and parts[5] == "tags" and method == "PUT":
+            payload = self._json(body)
+            try:
+                item = self.projects_service.set_collection_tags(
+                    parts[2], parts[4], [str(t) for t in payload.get("tags") or []]
+                )
+            except ProjectError as error:
+                return HTTPStatus.BAD_REQUEST, {"error": str(error)}
+            except Exception:
+                return HTTPStatus.NOT_FOUND, {"error": f"unknown collection item {parts[4]}"}
+            return HTTPStatus.OK, {"item": item}
+
+        # RC13 literature search / DOI / search-history routes.
+        if len(parts) == 5 and parts[1] == "projects" and parts[3] == "literature" and parts[4] == "search" and method == "POST":
+            payload = self._json(body)
+            try:
+                result = self.projects_service.search_literature(
+                    parts[2],
+                    str(payload.get("query", "")),
+                    providers=[str(p) for p in payload.get("providers") or []] or None,
+                    limit=int(payload.get("limit", 10) or 10),
+                    collect=bool(payload.get("collect", False)),
+                    strategy=str(payload.get("strategy", "keyword")),
+                    keywords=[str(k) for k in payload.get("keywords") or []] or None,
+                )
+            except ProjectError as error:
+                return HTTPStatus.BAD_REQUEST, {"error": str(error)}
+            except Exception:
+                return HTTPStatus.NOT_FOUND, {"error": f"unknown project {parts[2]}"}
+            return HTTPStatus.OK, {"search": result}
+
+        if len(parts) == 5 and parts[1] == "projects" and parts[3] == "literature" and parts[4] == "doi" and method == "POST":
+            payload = self._json(body)
+            try:
+                result = self.projects_service.fetch_literature_by_doi(
+                    parts[2],
+                    str(payload.get("doi", "")),
+                    providers=[str(p) for p in payload.get("providers") or []] or None,
+                    collect=bool(payload.get("collect", False)),
+                )
+            except ProjectError as error:
+                return HTTPStatus.BAD_REQUEST, {"error": str(error)}
+            except Exception:
+                return HTTPStatus.NOT_FOUND, {"error": f"unknown project {parts[2]}"}
+            return HTTPStatus.OK, {"fetch": result}
+
+        if len(parts) == 5 and parts[1] == "projects" and parts[3] == "literature" and parts[4] == "search-history" and method == "GET":
+            try:
+                history_limit = int(query.get("limit", ["100"])[0] or 100)
+                history = self.projects_service.list_search_history(parts[2], limit=history_limit)
+            except Exception:
+                return HTTPStatus.NOT_FOUND, {"error": f"unknown project {parts[2]}"}
+            return HTTPStatus.OK, {"history": history}
+
+        # RC13.4 document upload / parse route. The document is uploaded as base64 in the
+        # JSON body, written into the project workspace, parsed for real, and integrated.
+        if len(parts) == 5 and parts[1] == "projects" and parts[3] == "literature" and parts[4] == "upload" and method == "POST":
+            payload = self._json(body)
+            import base64
+
+            kind = str(payload.get("kind", "")).lower()
+            if kind not in {"pdf", "docx"}:
+                return HTTPStatus.BAD_REQUEST, {"error": "kind must be 'pdf' or 'docx'"}
+            encoded = str(payload.get("data", ""))
+            try:
+                data = base64.b64decode(encoded, validate=True)
+            except Exception as error:
+                return HTTPStatus.BAD_REQUEST, {"error": f"invalid base64 document: {error}"}
+            try:
+                result = self.document_import.import_document(
+                    parts[2],
+                    kind=kind,
+                    data=data,
+                    filename=str(payload.get("filename", "")),
+                    doi=str(payload.get("doi", "")),
+                    url=str(payload.get("url", "")),
+                )
+            except ProjectError as error:
+                return HTTPStatus.BAD_REQUEST, {"error": str(error)}
+            except Exception as error:
+                return HTTPStatus.BAD_REQUEST, {"error": f"{type(error).__name__}: {error}"}
+            return HTTPStatus.OK, {"document": result.describe()}
+
+        # RC13.5 literature reading route over a collection item's real text/abstract.
+        if len(parts) == 6 and parts[1] == "projects" and parts[3] == "literature" and parts[5] == "read" and method == "POST":
+            payload = self._json(body)
+            try:
+                reading = self.projects_service.read_literature(
+                    parts[2],
+                    parts[4],
+                    text=str(payload.get("text", "")),
+                )
+            except ProjectError as error:
+                return HTTPStatus.BAD_REQUEST, {"error": str(error)}
+            except Exception:
+                return HTTPStatus.NOT_FOUND, {"error": f"unknown collection item {parts[4]}"}
+            return HTTPStatus.OK, {"reading": reading}
+
+        # RC13.5/RC13.6 literature notes scoped to a collection item.
+        if len(parts) == 6 and parts[1] == "projects" and parts[3] == "collect" and parts[5] == "notes":
+            try:
+                if method == "GET":
+                    note = self.projects_service.list_literature_notes(parts[2], parts[4])
+                    return HTTPStatus.OK, {"notes": note}
+                if method == "POST":
+                    payload = self._json(body)
+                    entry = self.projects_service.add_literature_note(
+                        parts[2],
+                        parts[4],
+                        body=str(payload.get("body", "")),
+                        kind=str(payload.get("kind", "note")),
+                    )
+                    return HTTPStatus.OK, {"note": entry}
+            except ProjectError as error:
+                return HTTPStatus.BAD_REQUEST, {"error": str(error)}
+            except Exception:
+                return HTTPStatus.NOT_FOUND, {"error": f"unknown collection item {parts[4]}"}
+
+        if len(parts) == 7 and parts[1] == "projects" and parts[3] == "collect" and parts[5] == "notes":
+            payload = self._json(body) if method == "PUT" else {}
+            try:
+                if method == "PUT":
+                    note = self.projects_service.update_literature_note(
+                        parts[2], parts[4], parts[6],
+                        body=str(payload.get("body", "")),
+                        kind=str(payload.get("kind")) if payload.get("kind") else None,
+                    )
+                    return HTTPStatus.OK, {"note": note}
+                if method == "DELETE":
+                    self.projects_service.remove_literature_note(parts[2], parts[4], parts[6])
+                    return HTTPStatus.OK, {"removed": parts[6]}
+            except ProjectError as error:
+                return HTTPStatus.BAD_REQUEST, {"error": str(error)}
+            except Exception:
+                return HTTPStatus.NOT_FOUND, {"error": f"unknown note {parts[6]}"}
+
+        # RC16 data analysis routes: dataset import, isolated analysis, statistics, runs, artifacts.
+        if len(parts) == 5 and parts[1] == "projects" and parts[3] == "analysis" and parts[4] == "datasets":
+            if method == "GET":
+                try:
+                    items = self.data_analysis.list_datasets(parts[2])
+                except Exception:
+                    return HTTPStatus.NOT_FOUND, {"error": f"unknown project {parts[2]}"}
+                return HTTPStatus.OK, {"datasets": items}
+            if method == "POST":
+                payload = self._json(body)
+                import base64
+                encoded = str(payload.get("data", ""))
+                try:
+                    raw = base64.b64decode(encoded, validate=True)
+                except Exception as error:
+                    return HTTPStatus.BAD_REQUEST, {"error": f"invalid base64 dataset: {error}"}
+                try:
+                    record = self.data_analysis.import_dataset(
+                        parts[2],
+                        str(payload.get("filename", "")),
+                        raw,
+                        kind=(str(payload.get("kind")) if payload.get("kind") else None),
+                        created_by=str(payload.get("created_by", "")),
+                    )
+                except ProjectError as error:
+                    return HTTPStatus.BAD_REQUEST, {"error": str(error)}
+                except Exception as error:
+                    return HTTPStatus.BAD_REQUEST, {"error": f"{type(error).__name__}: {error}"}
+                return HTTPStatus.OK, {"dataset": record}
+
+        if len(parts) == 5 and parts[1] == "projects" and parts[3] == "analysis" and parts[4] == "run" and method == "POST":
+            payload = self._json(body)
+            try:
+                run = self.data_analysis.run_analysis(
+                    parts[2],
+                    str(payload.get("dataset_id", "")),
+                    str(payload.get("code", "")),
+                    timeout=float(payload.get("timeout", 30) or 30),
+                    created_by=str(payload.get("created_by", "")),
+                )
+            except ProjectError as error:
+                return HTTPStatus.BAD_REQUEST, {"error": str(error)}
+            except Exception as error:
+                return HTTPStatus.BAD_REQUEST, {"error": f"{type(error).__name__}: {error}"}
+            return HTTPStatus.OK, {"run": run}
+
+        if len(parts) == 5 and parts[1] == "projects" and parts[3] == "analysis" and parts[4] == "stats" and method == "POST":
+            payload = self._json(body)
+            stats_kind = str(payload.get("stats_kind", "descriptive"))
+            dataset_id = str(payload.get("dataset_id", ""))
+            try:
+                if stats_kind == "descriptive":
+                    run = self.data_analysis.descriptive_statistics(
+                        parts[2], dataset_id,
+                        [str(c) for c in payload.get("columns") or []] or None,
+                    )
+                elif stats_kind == "correlation":
+                    run = self.data_analysis.correlation(
+                        parts[2], dataset_id,
+                        str(payload.get("column_x", "")), str(payload.get("column_y", "")),
+                    )
+                elif stats_kind == "ttest":
+                    run = self.data_analysis.t_test_independent(
+                        parts[2], dataset_id,
+                        str(payload.get("value_column", "")), str(payload.get("group_column", "")),
+                        str(payload.get("group_a", "")), str(payload.get("group_b", "")),
+                    )
+                elif stats_kind == "histogram":
+                    run = self.data_analysis.plot_histogram(
+                        parts[2], dataset_id, str(payload.get("column", "")),
+                    )
+                else:
+                    return HTTPStatus.BAD_REQUEST, {"error": f"unknown stats_kind: {stats_kind}"}
+            except ProjectError as error:
+                return HTTPStatus.BAD_REQUEST, {"error": str(error)}
+            except Exception as error:
+                return HTTPStatus.BAD_REQUEST, {"error": f"{type(error).__name__}: {error}"}
+            return HTTPStatus.OK, {"run": run}
+
+        if len(parts) == 5 and parts[1] == "projects" and parts[3] == "analysis" and parts[4] == "runs" and method == "GET":
+            try:
+                runs = self.data_analysis.list_runs(
+                    parts[2], dataset_id=(query.get("dataset_id", [None])[0] or None)
+                )
+            except Exception:
+                return HTTPStatus.NOT_FOUND, {"error": f"unknown project {parts[2]}"}
+            return HTTPStatus.OK, {"runs": runs}
+
+        if len(parts) == 5 and parts[1] == "projects" and parts[3] == "analysis" and parts[4] == "analysis-artifacts" and method == "GET":
+            try:
+                analysis_artifacts = self.data_analysis.list_artifacts(
+                    parts[2], run_id=(query.get("run_id", [None])[0] or None)
+                )
+            except Exception:
+                return HTTPStatus.NOT_FOUND, {"error": f"unknown project {parts[2]}"}
+            return HTTPStatus.OK, {"artifacts": analysis_artifacts}
+
+        # RC9.4 progress tracking + research log routes.
+        if len(parts) == 4 and parts[1] == "projects" and parts[3] == "progress" and method == "GET":
+            try:
+                return HTTPStatus.OK, {"progress": self.projects_service.get_progress(parts[2])}
+            except Exception:
+                return HTTPStatus.NOT_FOUND, {"error": f"unknown project {parts[2]}"}
+
+        if len(parts) == 4 and parts[1] == "projects" and parts[3] == "logs" and method == "GET":
+            try:
+                return HTTPStatus.OK, {"logs": self.projects_service.list_logs(parts[2])}
+            except Exception:
+                return HTTPStatus.NOT_FOUND, {"error": f"unknown project {parts[2]}"}
+
+        if len(parts) == 4 and parts[1] == "projects" and parts[3] == "log" and method == "POST":
+            payload = self._json(body)
+            try:
+                entry = self.projects_service.add_log_entry(
+                    parts[2],
+                    str(payload.get("event", "")),
+                    message=str(payload.get("message", "")),
+                    detail=payload.get("detail") or {},
+                )
+            except ProjectError as error:
+                return HTTPStatus.BAD_REQUEST, {"error": str(error)}
+            except Exception:
+                return HTTPStatus.NOT_FOUND, {"error": f"unknown project {parts[2]}"}
+            return HTTPStatus.OK, {"entry": entry}
+
+        # RC9.5 project export / import, snapshots and version view.
+        if len(parts) == 4 and parts[1] == "projects" and parts[3] == "export" and method == "GET":
+            try:
+                return HTTPStatus.OK, {"project": self.projects_service.export_project(parts[2])}
+            except ProjectError as error:
+                return HTTPStatus.BAD_REQUEST, {"error": str(error)}
+            except Exception:
+                return HTTPStatus.NOT_FOUND, {"error": f"unknown project {parts[2]}"}
+
+        if len(parts) == 3 and parts[1] == "projects" and parts[2] == "import" and method == "POST":
+            payload = self._json(body)
+            try:
+                project = self.projects_service.import_project(
+                    payload,
+                    new_project_id=str(payload.get("newProjectId") or ""),
+                    root=str(payload.get("root") or ""),
+                    overwrite=bool(payload.get("overwrite")),
+                )
+            except ProjectError as error:
+                return HTTPStatus.BAD_REQUEST, {"error": str(error)}
+            return HTTPStatus.OK, {"project": project}
+
+        if len(parts) == 4 and parts[1] == "projects" and parts[3] == "import" and method == "POST":
+            payload = self._json(body)
+            try:
+                project = self.projects_service.import_project(
+                    payload,
+                    new_project_id=parts[2],
+                    root="",
+                    overwrite=bool(payload.get("overwrite")),
+                )
+            except ProjectError as error:
+                return HTTPStatus.BAD_REQUEST, {"error": str(error)}
+            except Exception:
+                return HTTPStatus.NOT_FOUND, {"error": f"unknown project {parts[2]}"}
+            return HTTPStatus.OK, {"project": project}
+
+        if len(parts) == 4 and parts[1] == "projects" and parts[3] == "snapshot" and method == "POST":
+            try:
+                snapshot = self.projects_service.create_snapshot(
+                    parts[2], label=str(self._json(body).get("label", ""))
+                )
+            except ProjectError as error:
+                return HTTPStatus.BAD_REQUEST, {"error": str(error)}
+            except Exception:
+                return HTTPStatus.NOT_FOUND, {"error": f"unknown project {parts[2]}"}
+            return HTTPStatus.OK, {"snapshot": snapshot}
+
+        if len(parts) == 4 and parts[1] == "projects" and parts[3] == "snapshots" and method == "GET":
+            try:
+                return HTTPStatus.OK, {
+                    "snapshots": self.projects_service.list_snapshots(parts[2])
+                }
+            except Exception:
+                return HTTPStatus.NOT_FOUND, {"error": f"unknown project {parts[2]}"}
+
+        if len(parts) == 6 and parts[1] == "projects" and parts[3] == "snapshot" and parts[5] == "restore" and method == "POST":
+            try:
+                project = self.projects_service.restore_snapshot(parts[2], parts[4])
+            except ProjectError as error:
+                return HTTPStatus.BAD_REQUEST, {"error": str(error)}
+            except Exception:
+                return HTTPStatus.NOT_FOUND, {"error": f"unknown snapshot {parts[4]}"}
+            return HTTPStatus.OK, {"project": project}
+
+        if len(parts) == 4 and parts[1] == "projects" and parts[3] == "versions" and method == "GET":
+            try:
+                return HTTPStatus.OK, {"versions": self.projects_service.list_versions(parts[2])}
+            except Exception:
+                return HTTPStatus.NOT_FOUND, {"error": f"unknown project {parts[2]}"}
+
+        if len(parts) == 4 and parts[1] == "projects" and parts[3] == "archive" and method == "POST":
+            # RC9.1 archive. A project archived here is the same lifecycle state the service enforces.
+            try:
+                project = self.projects_service.archive_project(parts[2])
+            except ProjectError as error:
+                return HTTPStatus.BAD_REQUEST, {"error": str(error)}
+            except Exception:
+                return HTTPStatus.NOT_FOUND, {"error": f"unknown project {parts[2]}"}
+            return HTTPStatus.OK, {"project": project}
+
+        # RC12.1 project search, clone, memory, risks and budget.
+        if len(parts) == 3 and parts[1] == "projects" and parts[2] == "clone" and method == "POST":
+            payload = self._json(body)
+            source_id = str(payload.get("projectId") or "").strip()
+            if not source_id:
+                return HTTPStatus.BAD_REQUEST, {"error": "projectId must not be empty"}
+            try:
+                clone = self.projects_service.clone_project(source_id, name=str(payload.get("name", "")))
+            except ProjectError as error:
+                return HTTPStatus.BAD_REQUEST, {"error": str(error)}
+            except Exception:
+                return HTTPStatus.NOT_FOUND, {"error": f"unknown project {source_id}"}
+            return HTTPStatus.OK, {"project": clone}
+
+        if len(parts) == 4 and parts[1] == "projects" and parts[3] == "context" and method == "GET":
+            try:
+                return HTTPStatus.OK, {"context": self.projects_service.project_context(parts[2])}
+            except Exception:
+                return HTTPStatus.NOT_FOUND, {"error": f"unknown project {parts[2]}"}
+
+        if len(parts) == 4 and parts[1] == "projects" and parts[3] == "memory" and method == "GET":
+            kind = query.get("kind", [None])[0]
+            try:
+                return HTTPStatus.OK, {
+                    "memories": self.projects_service.list_memories(parts[2], kind=kind or None)
+                }
+            except Exception:
+                return HTTPStatus.NOT_FOUND, {"error": f"unknown project {parts[2]}"}
+
+        if len(parts) == 4 and parts[1] == "projects" and parts[3] == "memory" and method == "POST":
+            payload = self._json(body)
+            try:
+                memory = self.projects_service.add_memory(
+                    parts[2],
+                    str(payload.get("kind", "")),
+                    str(payload.get("body", "")),
+                    title=str(payload.get("title", "")),
+                )
+            except ProjectError as error:
+                return HTTPStatus.BAD_REQUEST, {"error": str(error)}
+            except Exception:
+                return HTTPStatus.NOT_FOUND, {"error": f"unknown project {parts[2]}"}
+            return HTTPStatus.OK, {"memory": memory}
+
+        if len(parts) == 5 and parts[1] == "projects" and parts[3] == "memory" and method == "PUT":
+            payload = self._json(body)
+            try:
+                memory = self.projects_service.update_memory(
+                    parts[2], parts[4],
+                    title=payload.get("title"), body=payload.get("body"),
+                )
+            except ProjectError as error:
+                return HTTPStatus.BAD_REQUEST, {"error": str(error)}
+            except Exception:
+                return HTTPStatus.NOT_FOUND, {"error": f"unknown project memory {parts[4]}"}
+            return HTTPStatus.OK, {"memory": memory}
+
+        if len(parts) == 4 and parts[1] == "projects" and parts[3] == "risks" and method == "GET":
+            status = query.get("status", [None])[0]
+            try:
+                return HTTPStatus.OK, {
+                    "risks": self.projects_service.list_risks(parts[2], status=status or None)
+                }
+            except Exception:
+                return HTTPStatus.NOT_FOUND, {"error": f"unknown project {parts[2]}"}
+
+        if len(parts) == 4 and parts[1] == "projects" and parts[3] == "risks" and method == "POST":
+            payload = self._json(body)
+            try:
+                risk = self.projects_service.add_risk(
+                    parts[2],
+                    str(payload.get("title", "")),
+                    detail=str(payload.get("detail", "")),
+                    severity=str(payload.get("severity", "medium")),
+                )
+            except ProjectError as error:
+                return HTTPStatus.BAD_REQUEST, {"error": str(error)}
+            except Exception:
+                return HTTPStatus.NOT_FOUND, {"error": f"unknown project {parts[2]}"}
+            return HTTPStatus.OK, {"risk": risk}
+
+        if len(parts) == 6 and parts[1] == "projects" and parts[3] == "risks" and parts[5] == "status" and method == "PUT":
+            payload = self._json(body)
+            try:
+                risk = self.projects_service.set_risk_status(
+                    parts[2], parts[4], str(payload.get("status", ""))
+                )
+            except ProjectError as error:
+                return HTTPStatus.BAD_REQUEST, {"error": str(error)}
+            except Exception:
+                return HTTPStatus.NOT_FOUND, {"error": f"unknown project risk {parts[4]}"}
+            return HTTPStatus.OK, {"risk": risk}
+
+        if len(parts) == 4 and parts[1] == "projects" and parts[3] == "budget" and method == "GET":
+            try:
+                progress = self.projects_service.get_progress(parts[2])
+                return HTTPStatus.OK, {"budget": progress["budget"]}
+            except Exception:
+                return HTTPStatus.NOT_FOUND, {"error": f"unknown project {parts[2]}"}
 
         if len(parts) == 4 and parts[1] == "projects" and parts[3] == "pdf" and method == "GET":
             project_id = parts[2]
@@ -782,15 +2191,15 @@ class Sidecar:
             if not prompt:
                 return HTTPStatus.BAD_REQUEST, {"error": "prompt must not be empty"}
             try:
-                started = self.agent.start(
-                    project_id=str(payload.get("projectId", "")),
-                    title=str(payload.get("title", "Agent task"))[:200],
-                    prompt=prompt,
+                started = self.start_agent_run(
+                    str(payload.get("projectId", "")),
+                    str(payload.get("title", "Agent task")),
+                    prompt,
                     approval_mode=str(payload.get("approvalMode", "auto")),
                     max_iterations=int(payload.get("maxIterations", 8)),
                     timeout_seconds=float(payload.get("timeoutSeconds", 900)),
                 )
-            except AgentError as error:
+            except (AgentError, RuntimeError_) as error:
                 return HTTPStatus.BAD_REQUEST, {"error": str(error)}
             except Exception as error:  # noqa: BLE001 - report, never crash the sidecar
                 return HTTPStatus.INTERNAL_SERVER_ERROR, {"error": f"{type(error).__name__}: {error}"}
@@ -799,13 +2208,12 @@ class Sidecar:
         if len(parts) == 5 and parts[1] == "agent" and parts[2] == "runs" and method == "POST":
             run_id, action = parts[3], parts[4]
             try:
-                if action == "approve":
-                    return HTTPStatus.OK, self.agent.approve(run_id)
-                if action == "deny":
-                    return HTTPStatus.OK, self.agent.deny(run_id, str(self._json(body).get("note", "operator denied")))
-                if action == "cancel":
-                    return HTTPStatus.OK, self.agent.cancel(run_id, str(self._json(body).get("reason", "operator cancelled")))
-            except AgentError as error:
+                return HTTPStatus.OK, self.runtime_action(
+                    run_id,
+                    action,
+                    str(self._json(body).get("note") or self._json(body).get("reason") or ""),
+                )
+            except (AgentError, RuntimeError_) as error:
                 return HTTPStatus.BAD_REQUEST, {"error": str(error)}
             return HTTPStatus.NOT_FOUND, {"error": f"unknown agent run action {action}"}
 
@@ -867,6 +2275,45 @@ class Sidecar:
                 "schema": workspaces.SCHEMA,
             }
 
+        # RC10 productization/release: manifest, real health/metrics, preflight,
+        # and verified SQLite backup/restore over the live store.
+        if parts[1:] == ["release", "manifest"] and method == "GET":
+            return HTTPStatus.OK, {"manifest": self.release.manifest()}
+
+        if parts[1:] == ["release", "health"] and method == "GET":
+            health = self.release.health()
+            status = HTTPStatus.OK if health["ok"] else HTTPStatus.SERVICE_UNAVAILABLE
+            return status, {"health": health}
+
+        if parts[1:] == ["release", "metrics"] and method == "GET":
+            return HTTPStatus.OK, {"metrics": self.release.metrics()}
+
+        if parts[1:] == ["release", "preflight"] and method == "GET":
+            preflight = self.release.preflight()
+            status = HTTPStatus.OK if preflight["ok"] else HTTPStatus.SERVICE_UNAVAILABLE
+            return status, {"preflight": preflight}
+
+        if parts[1:] == ["release", "backups"] and method == "GET":
+            limit = int(query.get("limit", ["100"])[0])
+            return HTTPStatus.OK, {"backups": self.release.backup_runs(limit)}
+
+        if parts[1:] == ["release", "backup"] and method == "POST":
+            try:
+                run = self.release.backup()
+            except ReleaseError as error:
+                return HTTPStatus.BAD_REQUEST, {"error": str(error)}
+            return HTTPStatus.OK, {"backup": run}
+
+        if len(parts) == 4 and parts[1] == "release" and parts[3] == "restore" and method == "POST":
+            payload = self._json(body)
+            try:
+                result = self.release.restore(
+                    parts[2], keep_previous=bool(payload.get("keepPrevious", True))
+                )
+            except ReleaseError as error:
+                return HTTPStatus.BAD_REQUEST, {"error": str(error)}
+            return HTTPStatus.OK, {"restore": result}
+
         if parts[1:] == ["runs"] and method == "GET":
             return HTTPStatus.OK, {"runs": workspaces.list_runs(self.root)}
 
@@ -907,7 +2354,167 @@ class Sidecar:
             limit = int(query.get("limit", ["40"])[0])
             return HTTPStatus.OK, {"entries": self.store.audit_tail(max(1, min(limit, 500)))}
 
+        # ------------------------------------------------------------ DAG / Research Director
+        if parts[1:] == ["dag", "runs"] and method == "POST":
+            payload = self._json(body)
+            project_id = str(payload.get("projectId") or "").strip()
+            goal = str(payload.get("goal") or "").strip()
+            if not project_id:
+                return HTTPStatus.BAD_REQUEST, {"error": "projectId must not be empty"}
+            if not goal:
+                return HTTPStatus.BAD_REQUEST, {"error": "goal must not be empty"}
+            try:
+                nodes = self._dag_nodes_from_payload(payload.get("nodes"))
+                result = self.director.direct(project_id, goal, nodes)
+            except ValueError as error:
+                return HTTPStatus.BAD_REQUEST, {"error": str(error)}
+            except KeyError as error:
+                return HTTPStatus.BAD_REQUEST, {"error": str(error)}
+            except Exception as error:  # noqa: BLE001 - report, never crash the sidecar
+                return HTTPStatus.INTERNAL_SERVER_ERROR, {"error": f"{type(error).__name__}: {error}"}
+            return HTTPStatus.OK, result
+
+        if parts[1:] == ["dag", "runs"] and method == "GET":
+            project = query.get("project", [None])[0]
+            return HTTPStatus.OK, {"runs": self.dag.list_runs(project)}
+
+        if len(parts) == 4 and parts[1] == "dag" and parts[2] == "runs" and method == "GET":
+            try:
+                run = self.dag.get_run(parts[3])
+            except Exception:
+                return HTTPStatus.NOT_FOUND, {"error": f"unknown dag run {parts[2]}"}
+            return HTTPStatus.OK, run
+
+        if len(parts) == 5 and parts[1] == "dag" and parts[2] == "runs" and parts[4] == "cancel" and method == "POST":
+            try:
+                return HTTPStatus.OK, self.dag.cancel(parts[3])
+            except Exception as error:  # noqa: BLE001
+                return HTTPStatus.BAD_REQUEST, {"error": str(error)}
+
+        if len(parts) == 5 and parts[1] == "dag" and parts[2] == "runs" and parts[4] == "pause" and method == "POST":
+            try:
+                return HTTPStatus.OK, self.dag.pause(parts[3])
+            except StoreError as error:
+                return HTTPStatus.BAD_REQUEST, {"error": str(error)}
+            except Exception as error:  # noqa: BLE001
+                return HTTPStatus.BAD_REQUEST, {"error": str(error)}
+
+        if len(parts) == 5 and parts[1] == "dag" and parts[2] == "runs" and parts[4] == "resume" and method == "POST":
+            try:
+                return HTTPStatus.OK, self.dag.resume(parts[3])
+            except StoreError as error:
+                return HTTPStatus.BAD_REQUEST, {"error": str(error)}
+            except Exception as error:  # noqa: BLE001
+                return HTTPStatus.BAD_REQUEST, {"error": str(error)}
+
+        if len(parts) == 7 and parts[1] == "dag" and parts[2] == "runs" and parts[4] == "nodes" and parts[6] == "approve" and method == "POST":
+            payload = self._json(body)
+            try:
+                node = self.dag.approve_node(
+                    parts[3], parts[5],
+                    str(payload.get("decision", "")),
+                    decided_by=str(payload.get("decidedBy", "user")),
+                )
+            except ValueError as error:
+                return HTTPStatus.BAD_REQUEST, {"error": str(error)}
+            except KeyError as error:
+                return HTTPStatus.NOT_FOUND, {"error": str(error)}
+            except Exception as error:  # noqa: BLE001
+                return HTTPStatus.BAD_REQUEST, {"error": str(error)}
+            return HTTPStatus.OK, {"node": node}
+
+        if len(parts) == 6 and parts[1] == "dag" and parts[2] == "runs" and parts[4] == "nodes" and method == "PATCH":
+            payload = self._json(body)
+            try:
+                node = self.store.patch_dag_node(
+                    parts[3], parts[5],
+                    title=payload.get("title"),
+                    prompt=payload.get("prompt"),
+                    agent=payload.get("agent"),
+                    depends_on=payload.get("dependsOn"),
+                    priority=payload.get("priority"),
+                    assignee=payload.get("assignee"),
+                    requires_approval=payload.get("requiresApproval"),
+                    outputs=payload.get("outputs"),
+                    log_path=payload.get("logPath"),
+                )
+            except StoreError as error:
+                return HTTPStatus.BAD_REQUEST, {"error": str(error)}
+            except Exception:
+                return HTTPStatus.NOT_FOUND, {"error": f"unknown dag node {parts[5]}"}
+            return HTTPStatus.OK, {"node": node}
+
+        if len(parts) == 5 and parts[1] == "dag" and parts[2] == "runs" and parts[4] == "events" and method == "GET":
+            try:
+                run = self.dag.get_run(parts[3])
+            except Exception:
+                return HTTPStatus.NOT_FOUND, {"error": f"unknown dag run {parts[2]}"}
+            dag = run["dag"]
+            coord = dag.get("coord_task_id")
+            since = int(query.get("since", ["0"])[0])
+            limit = max(1, min(int(query.get("limit", ["500"])[0]), 1000))
+            events = []
+            last_seq = 0
+            if coord:
+                try:
+                    events = self.store.events_page(coord, since_seq=since, limit=limit)
+                    last_seq = self.store.last_seq(coord)
+                except Exception:
+                    events = []
+            return HTTPStatus.OK, {
+                "dagId": parts[3],
+                "coordinatorTaskId": coord,
+                "events": events,
+                "lastSeq": last_seq,
+            }
+
+        # ------------------------------------------------------------ pricing registry
+        if parts[1:] == ["pricing"] and method == "GET":
+            return HTTPStatus.OK, {"models": self.pricing.list()}
+
+        if len(parts) == 3 and parts[1] == "pricing" and parts[2] == "usage" and method == "GET":
+            task_id = query.get("task", [None])[0]
+            if not task_id:
+                return HTTPStatus.BAD_REQUEST, {"error": "task query parameter is required"}
+            return HTTPStatus.OK, {"taskId": task_id, "usage": self.pricing.aggregate_usage(task_id)}
+
         return HTTPStatus.NOT_FOUND, {"error": "unknown route"}
+
+    @staticmethod
+    def _dag_nodes_from_payload(raw: Any) -> list[DagNode] | None:
+        """Build DAG nodes from a client payload, or None to let the Director plan."""
+        if not raw:
+            return None
+        if not isinstance(raw, list):
+            raise ValueError("nodes must be a list")
+        nodes: list[DagNode] = []
+        for item in raw:
+            if not isinstance(item, dict):
+                raise ValueError("each node must be an object")
+            agent = str(item.get("agent") or "").strip()
+            if not agent:
+                raise ValueError("each node needs an agent")
+            nodes.append(
+                DagNode(
+                    node_id=str(item.get("nodeId") or item.get("id") or ""),
+                    title=str(item.get("title") or ""),
+                    agent=agent,
+                    depends_on=[str(d) for d in (item.get("dependsOn") or [])],
+                    prompt=str(item.get("prompt") or ""),
+                    output_file=str(item.get("outputFile") or ""),
+                    max_attempts=int(item.get("maxAttempts") or 1),
+                    backoff_seconds=int(item.get("backoffSeconds") or 0),
+                    timeout_seconds=int(item.get("timeoutSeconds") or 600),
+                    max_iterations=int(item.get("maxIterations") or 8),
+                        priority=int(item.get("priority") or 0),
+                        assignee=str(item.get("assignee") or ""),
+                        requires_approval=bool(item.get("requiresApproval")),
+                        approval_state=str(item.get("approvalState") or ""),
+                        outputs=[str(o) for o in (item.get("outputs") or [])],
+                        log_path=str(item.get("logPath") or ""),
+                )
+            )
+        return nodes
 
     @staticmethod
     def _json(body: bytes) -> dict[str, Any]:
@@ -947,6 +2554,28 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
         self.wfile.write(data)
+
+    def _guard_stream(self) -> None:
+        """The stream path bypasses the path-shaped RBAC guard (it is a query string),
+        so it must enforce project view permission on the task's project itself.
+        """
+        assert self.sidecar is not None
+        query = parse_qs(urlparse(self.path).query)
+        task_id = (query.get("task") or [""])[0]
+        try:
+            task = self.sidecar.store.get_task(task_id)
+        except Exception:
+            self._send(HTTPStatus.NOT_FOUND, {"error": "unknown task"})
+            return
+        principal = self.headers.get("X-RF-User", "")
+        from runtime.security.rbac import PermissionDenied, RBACError
+        try:
+            user = self.sidecar.rbac.resolve(principal)
+            self.sidecar.rbac.require(str(task.get("project_id") or ""), str(user["user_id"]), "view")
+        except (PermissionDenied, RBACError) as error:
+            self._send(HTTPStatus.FORBIDDEN, {"error": str(error)})
+            return
+        self._stream()
 
     def _stream(self) -> None:
         """Server-sent events: every new rf.task.event.v1 record for one task."""
@@ -1001,15 +2630,16 @@ class Handler(BaseHTTPRequestHandler):
             self._send(HTTPStatus.UNAUTHORIZED, {"error": "missing or invalid launch token"})
             return
         if self.path.startswith("/v1/stream") and method == "GET":
-            self._stream()
+            self._guard_stream()
             return
         length = int(self.headers.get("Content-Length") or 0)
         if length > MAX_BODY:
             self._send(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, {"error": "body too large"})
             return
         body = self.rfile.read(length) if length else b""
+        principal = self.headers.get("X-RF-User", "")
         try:
-            status, payload = self.sidecar.handle(method, self.path, body)  # type: ignore[union-attr]
+            status, payload = self.sidecar.handle(method, self.path, body, principal)  # type: ignore[union-attr]
         except Exception as error:  # pragma: no cover - defensive boundary
             self._send(HTTPStatus.INTERNAL_SERVER_ERROR, {"error": f"{type(error).__name__}: {error}"})
             return
@@ -1054,6 +2684,160 @@ def _research_literature():
             ]
 
     return _Adapter()
+
+def _rc13_search_engine(store):
+    """Build the real RC13 literature search engine over the open provider adapters.
+
+    Every provider is the real adapter from :mod:`runtime.thesis.literature`. A provider that
+    cannot be imported is skipped rather than silently replaced, so the engine only ever runs
+    adapters that actually exist. The engine is wired to the project's store so each search is
+    recorded in the project's search history.
+    """
+    try:
+        from ..thesis.literature_search import LiteratureSearchEngine
+        from ..thesis.literature import Crossref, OpenAlex, SemanticScholar, Arxiv
+    except ImportError:  # pragma: no cover - direct module import path
+        from runtime.thesis.literature_search import LiteratureSearchEngine
+        from runtime.thesis.literature import Crossref, OpenAlex, SemanticScholar, Arxiv
+
+    providers = [Crossref(), OpenAlex(), SemanticScholar(), Arxiv()]
+    return LiteratureSearchEngine(providers, store=store)
+
+
+def _rc13_document_import(store, graph, projects_service):
+    """Build the real RC13 document import service over the project filesystem."""
+    try:
+        from ..harness.projectfs import project_root
+        from ..thesis.document_import import DocumentImportService
+    except ImportError:  # pragma: no cover - direct module import path
+        from runtime.harness.projectfs import project_root
+        from runtime.thesis.document_import import DocumentImportService
+
+    return DocumentImportService(
+        store,
+        project_root=lambda project_id: project_root(store, project_id),
+        evidence_graph=graph,
+        projects_service=projects_service,
+    )
+
+
+def _rc13_literature_reader(config):
+    """Build an optional model-backed literature reader from a resolved provider config.
+
+    Returns ``None`` when the provider cannot supply a key (no credentials configured), so the
+    reading agent falls back to the deterministic extractor rather than failing.
+    """
+    try:
+        from ..thesis.literature_reader import ModelLiteratureReader
+    except ImportError:  # pragma: no cover - direct module import path
+        from runtime.thesis.literature_reader import ModelLiteratureReader
+
+    try:
+        config.require_key()
+    except Exception:  # noqa: BLE001 - no key means deterministic reader only
+        return None
+    return ModelLiteratureReader(config)
+
+
+def _thesis_version_json(row: dict[str, Any]) -> dict[str, Any]:
+    """Serialize an RC17 chapter version row with the API's camelCase contract."""
+    payload = {
+        "versionId": row.get("version_id", ""),
+        "projectId": row.get("project_id", ""),
+        "chapterId": row.get("chapter_id", ""),
+        "version": int(row.get("version") or 0),
+        "title": row.get("title", ""),
+        "bodySha256": row.get("body_sha256", ""),
+        "createdAt": row.get("created_at", ""),
+        "createdBy": row.get("created_by", ""),
+    }
+    if "body" in row:
+        payload["body"] = row.get("body", "")
+    return payload
+
+
+def _thesis_writing_run_json(row: dict[str, Any]) -> dict[str, Any]:
+    """Serialize an RC17 writing-run row with the API's camelCase contract."""
+    return {
+        "runId": row.get("run_id", ""),
+        "projectId": row.get("project_id", ""),
+        "chapterId": row.get("chapter_id", ""),
+        "kind": row.get("kind", ""),
+        "mode": row.get("mode", ""),
+        "model": row.get("model", ""),
+        "provider": row.get("provider", ""),
+        "promptTokens": int(row.get("prompt_tokens") or 0),
+        "completionTokens": int(row.get("completion_tokens") or 0),
+        "totalTokens": int(row.get("total_tokens") or 0),
+        "elapsedMs": int(row.get("elapsed_ms") or 0),
+        "saved": bool(row.get("saved")),
+        "outputSha256": row.get("output_sha256", ""),
+        "createdAt": row.get("created_at", ""),
+    }
+
+
+def _rc18_quality_gate(store):
+    """Build the RC18 quality gate; the optional evaluator reuses the RC6.6 engine."""
+
+    def evaluate(project_id: str, paper_ref: str) -> dict[str, Any] | None:
+        try:
+            from ..thesis.evidence_graph import EvidenceGraphService
+            from ..thesis.quality_evaluator import QualityEvaluator
+        except ImportError:  # pragma: no cover - direct module import path
+            from runtime.thesis.evidence_graph import EvidenceGraphService
+            from runtime.thesis.quality_evaluator import QualityEvaluator
+        try:
+            return QualityEvaluator(EvidenceGraphService(store)).evaluate(
+                project_id, paper_ref
+            )
+        except Exception:  # noqa: BLE001 - scoring failure must not block the gate
+            return None
+
+    try:
+        from ..thesis.quality_gate import QualityGateService
+    except ImportError:  # pragma: no cover - direct module import path
+        from runtime.thesis.quality_gate import QualityGateService
+    return QualityGateService(store, evaluator=evaluate)
+
+
+def _rc19_collaboration(store, graph):
+    """Build the RC19 collaboration layer over the real review engine."""
+
+    try:
+        from ..thesis.collaboration import CollaborationService
+        from ..thesis.review_engine import ReviewEngine
+    except ImportError:  # pragma: no cover - direct module import path
+        from runtime.thesis.collaboration import CollaborationService
+        from runtime.thesis.review_engine import ReviewEngine
+    return CollaborationService(store, graph, ReviewEngine(graph, store))
+
+
+def _rc20_research_loop(store, graph, thesis, quality_gate, collaboration):
+    """Build the RC20 end-to-end loop over the real services."""
+
+    try:
+        from ..thesis.research_loop import ResearchLoopService
+    except ImportError:  # pragma: no cover - direct module import path
+        from runtime.thesis.research_loop import ResearchLoopService
+    return ResearchLoopService(store, graph, thesis, quality_gate, collaboration)
+
+
+def _rc16_data_analysis(store):
+    """Build the real RC16 data analysis engine over the project filesystem."""
+    try:
+        from ..thesis.data_analysis import DataAnalysisService
+    except ImportError:  # pragma: no cover - direct module import path
+        from runtime.thesis.data_analysis import DataAnalysisService
+
+    def _root(project_id):
+        try:
+            from ..harness.projectfs import project_root
+        except ImportError:  # pragma: no cover
+            from runtime.harness.projectfs import project_root
+        return project_root(store, project_id)
+
+    return DataAnalysisService(store, project_root=_root)
+
 
 def _detach_console(state_dir: Path) -> Path | None:
     """Detach stdout/stderr from the host pipes once the ready ticket is out.
@@ -1107,6 +2891,14 @@ def watch_parent(parent_pid: int, on_gone) -> None:
         time.sleep(1.0)
         if parent_pid <= 0:
             continue
+        # Imported lazily: psutil is only needed by the watchdog thread, and a
+        # module-level import would make even the pure-HTTP test surface depend
+        # on a C extension that can fail on a broken interpreter install.
+        try:
+            import psutil
+        except ImportError:
+            on_gone()
+            return
         if not psutil.pid_exists(parent_pid):
             on_gone()
             return

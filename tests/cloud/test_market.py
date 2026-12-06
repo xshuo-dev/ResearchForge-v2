@@ -34,9 +34,20 @@ def _manifest(**extra) -> dict:
 
 
 def _operator_client(settings, db, email: str) -> TestClient:
-    """A second app instance whose deployment allowlist contains `email`."""
+    """A second app instance whose operator has the database role.
+
+    Since S-02 the runtime check is `app_user.is_operator` (the env allowlist
+    only seeds the flag at registration), so an existing account is granted
+    the role directly — mirroring what a real operator-grant does.
+    """
+    from sqlalchemy import text as _text
 
     operator_settings = dataclasses.replace(settings, operator_emails=(email.lower(),))
+    with db.begin() as conn:
+        conn.execute(
+            _text("UPDATE app_user SET is_operator = true WHERE email_key = :k"),
+            {"k": email.strip().lower()},
+        )
     return TestClient(create_app(operator_settings, db=db))
 
 

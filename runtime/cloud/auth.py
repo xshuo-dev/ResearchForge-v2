@@ -93,11 +93,16 @@ class AuthService:
                 return {"status": "accepted"}
             user_id = new_id()
             workspace_id = new_id()
+            # Operator status is granted at registration only when the deployment
+            # owner pre-listed this address in RF_OPERATOR_EMAILS. The role lives in
+            # the database (app_user.is_operator) so it can be granted or revoked
+            # with a single UPDATE afterwards; the env list is just the seed.
+            seeded_operator = key in {item.strip().lower() for item in self.settings.operator_emails}
             execute(
                 conn,
-                "INSERT INTO app_user (id, email, email_key, password_hash) "
-                "VALUES (:id, :email, :k, :hash)",
-                {"id": user_id, "email": email.strip(), "k": key, "hash": password_hash},
+                "INSERT INTO app_user (id, email, email_key, password_hash, is_operator) "
+                "VALUES (:id, :email, :k, :hash, :op)",
+                {"id": user_id, "email": email.strip(), "k": key, "hash": password_hash, "op": seeded_operator},
             )
             execute(
                 conn,
@@ -123,11 +128,31 @@ class AuthService:
             )["n"]
         )
 
-    def _record_attempt(self, conn: Connection, key: str, ok: bool) -> None:
+    def _client_failures(self, conn: Connection, client_hint: str, window_minutes: int = 15) -> int:
+        """Failures recorded with the same client hint (IP-like), regardless of address.
+
+        Without this an attacker can lock any address out by feeding it `limit`
+        wrong passwords (S-03). The client-scoped counter caps how many distinct
+        addresses one client can hurt in a window.
+        """
+
+        if not client_hint:
+            return 0
+        return int(
+            fetch_one(
+                conn,
+                "SELECT count(*) AS n FROM login_attempt "
+                "WHERE client_hint = :c AND succeeded = false "
+                "AND attempted_at > now() - (:w || ' minutes')::interval",
+                {"c": client_hint[:64], "w": str(window_minutes)},
+            )["n"]
+        )
+
+    def _record_attempt(self, conn: Connection, key: str, ok: bool, client_hint: str = "") -> None:
         execute(
             conn,
-            "INSERT INTO login_attempt (email_key, succeeded) VALUES (:k, :ok)",
-            {"k": key, "ok": ok},
+            "INSERT INTO login_attempt (email_key, succeeded, client_hint) VALUES (:k, :ok, :c)",
+            {"k": key, "ok": ok, "c": (client_hint or "")[:64]},
         )
 
     def login(self, email: str, password: str, *, client_hint: str = "") -> tuple[Session, dict]:
@@ -143,6 +168,13 @@ class AuthService:
                 raise AuthError(
                     "Too many attempts, try again later", status=429, retry_after=900
                 )
+            # S-03: also cap what one client can do across addresses, so feeding
+            # wrong passwords to many accounts cannot mass-lock them.
+            client_cap = max(1, self.settings.login_attempts_per_15m * 3)
+            if self._client_failures(conn, client_hint) >= client_cap:
+                raise AuthError(
+                    "Too many attempts, try again later", status=429, retry_after=900
+                )
             user = fetch_one(
                 conn,
                 "SELECT id, password_hash, locked_until FROM app_user WHERE email_key = :k",
@@ -155,7 +187,7 @@ class AuthService:
                     )
 
             ok = user is not None and verify_password(password, user["password_hash"])
-            self._record_attempt(conn, key, ok)
+            self._record_attempt(conn, key, ok, client_hint)
             if not ok:
                 if user is not None and failures + 1 >= self.settings.login_attempts_per_15m:
                     execute(
@@ -227,11 +259,16 @@ class AuthService:
             if row["expires_at"] <= _now():
                 raise AuthError("session has expired", status=401)
             workspaces = _memberships(conn, row["user_id"])
-            owner = fetch_one(conn, "SELECT email FROM app_user WHERE id = :u", {"u": row["user_id"]})
+            owner = fetch_one(
+                conn,
+                "SELECT email, is_operator FROM app_user WHERE id = :u",
+                {"u": row["user_id"]},
+            )
         return {
             "sessionId": str(row["id"]),
             "userId": str(row["user_id"]),
             "email": None if owner is None else owner["email"],
+            "isOperator": bool(owner is not None and owner["is_operator"]),
             "csrfToken": row["csrf_token"],
             "workspaces": workspaces,
         }
