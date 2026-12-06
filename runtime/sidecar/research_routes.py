@@ -13,6 +13,9 @@ Routes
 ``POST /v1/research/commands``        run one external command under supervision
 ``GET  /v1/research/commands``        list supervised commands
 ``POST /v1/research/commands/<id>/cancel`` stop a command and verify its tree
+``GET  /v1/research/capabilities``    list the registered research capabilities
+``GET  /v1/research/capabilities/<id>`` one capability's full declaration
+``POST /v1/research/capabilities/<id>/execute`` run a capability against real services
 """
 
 from __future__ import annotations
@@ -22,6 +25,7 @@ from typing import Any
 
 from runtime.harness.projectfs import ProjectPathError
 from runtime.research.runner import ResearchError
+from runtime.research.registry import CapabilityError, ExecutionError
 
 
 def handle_research(sidecar: Any, method: str, parts: list[str], query: dict[str, list[str]], body: bytes) -> tuple[int, dict[str, Any]]:
@@ -38,6 +42,20 @@ def handle_research(sidecar: Any, method: str, parts: list[str], query: dict[str
     runner = sidecar.research
 
     try:
+        if parts[2:3] == ["capabilities"]:
+            registry = sidecar.capabilities
+            if len(parts) == 3 and method == "GET":
+                return HTTPStatus.OK, registry.describe()
+            if len(parts) >= 4 and method == "GET":
+                try:
+                    return HTTPStatus.OK, {"capability": registry.get(parts[3]).to_dict()}
+                except CapabilityError as error:
+                    # a declared-but-unknown capability is a missing resource, not a bad request
+                    return HTTPStatus.NOT_FOUND, {"error": str(error)}
+            if len(parts) == 5 and parts[4] == "execute" and method == "POST":
+                result = registry.execute(parts[3], **payload)
+                return HTTPStatus.OK, {"capabilityId": parts[3], "result": result}
+
         if parts[2:3] == ["runs"]:
             if len(parts) == 3 and method == "GET":
                 return HTTPStatus.OK, {"runs": runner.runs()}
@@ -93,6 +111,9 @@ def handle_research(sidecar: Any, method: str, parts: list[str], query: dict[str
         message = str(error)
         status = HTTPStatus.NOT_FOUND if message.startswith("unknown") else HTTPStatus.BAD_REQUEST
         return status, {"error": message}
+    except (CapabilityError, ExecutionError) as error:
+        # a refusal from the capability layer is a bad request, with the real reason
+        return HTTPStatus.BAD_REQUEST, {"error": str(error)}
     except Exception as error:  # noqa: BLE001 - boundary: never leak a traceback to the host
         return HTTPStatus.INTERNAL_SERVER_ERROR, {"error": f"{type(error).__name__}: {error}"}
 

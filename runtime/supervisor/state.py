@@ -16,6 +16,7 @@ FAILED_CANCELLATION
                   success, because the operator asked for the work to end
 COMPLETED         finished successfully
 FAILED            finished with an error
+INTERRUPTED       the owning process died before the work finished; never success
 
 Transitions (only these are legal)
 ----------------------------------
@@ -43,6 +44,7 @@ class TaskState(str, Enum):
     FAILED_CANCELLATION = "failed_cancellation"
     COMPLETED = "completed"
     FAILED = "failed"
+    INTERRUPTED = "interrupted"
 
 
 TERMINAL_STATES = frozenset(
@@ -51,6 +53,7 @@ TERMINAL_STATES = frozenset(
         TaskState.FAILED_CANCELLATION,
         TaskState.COMPLETED,
         TaskState.FAILED,
+        TaskState.INTERRUPTED,
     }
 )
 
@@ -81,6 +84,7 @@ ALLOWED: dict[TaskState, frozenset[TaskState]] = {
     TaskState.FAILED_CANCELLATION: frozenset(),
     TaskState.COMPLETED: frozenset(),
     TaskState.FAILED: frozenset(),
+    TaskState.INTERRUPTED: frozenset(),
 }
 
 

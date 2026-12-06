@@ -46,6 +46,25 @@ Rules:
 """
 
 
+class AgentTurnFailed(RuntimeError):
+    """A conversation turn reached a terminal error state.
+
+    The SDK does not raise for run-limit outcomes (for example
+    ``MaxIterationsReached``): ``conversation.run()`` returns normally and the
+    only evidence is ``execution_status == error`` plus a
+    ``ConversationErrorEvent``. Treating that return as success is exactly how a
+    failed agent turn used to be persisted as ``completed``. This exception
+    carries the SDK's own code and detail so the supervisor can fail the task
+    with the original error type.
+    """
+
+    def __init__(self, code: str, detail: str, *, classification: Any = None) -> None:
+        super().__init__(detail or code)
+        self.code = str(code or "AgentTurnFailed")
+        self.detail = str(detail or self.code)
+        self.classification = classification
+
+
 @dataclass
 class AdapterConfig:
     """Everything the adapter needs, with no global state."""
@@ -63,6 +82,16 @@ class AdapterConfig:
     enable_browser: bool = False
     terminal_type: str | None = None
     extra_env: dict[str, str] = field(default_factory=dict)
+    # --- P0 cost protection (all optional; absent = no guard, current behaviour)
+    # These are injected by AgentRunner so every real model request passes through
+    # the guarded proxy. None of them is a secret: the proxy only records provider
+    # and model names, never keys.
+    guard: Any = None
+    auditor: Any = None
+    resource_budget: Any = None
+    provider: str = ""
+    dag_id: str = ""
+    agent_name: str = ""
 
 
 class OpenHandsRuntimeAdapter:
@@ -82,6 +111,7 @@ class OpenHandsRuntimeAdapter:
         self._baseline: dict[str, tuple[int, int]] = {}
         self._cancel_event = threading.Event()
         self._last_usage: dict[str, Any] = {}
+        self._last_error: dict[str, Any] | None = None
 
     # ------------------------------------------------------------------ build
     def build(self) -> "OpenHandsRuntimeAdapter":
@@ -106,6 +136,24 @@ class OpenHandsRuntimeAdapter:
             num_retries=2,
             timeout=180,
         )
+        if self.config.guard is not None and self.config.auditor is not None:
+            # P0: put the cost guard on the exact object the agent uses, so no
+            # model request can bypass it. The proxy delegates every other
+            # attribute to the real SDK LLM, so tool handling, streaming and the
+            # provider abstraction are unchanged.
+            from runtime.costguard.guarded_llm import GuardedLLM
+
+            self.llm = GuardedLLM(
+                self.llm,
+                self.config.guard,
+                self.config.auditor,
+                resource_budget=self.config.resource_budget,
+                task_id=self.task_id,
+                dag_id=self.config.dag_id,
+                agent_name=self.config.agent_name,
+                provider=self.config.provider,
+                model=self.config.model,
+            )
         tools = get_default_tools(enable_browser=self.config.enable_browser)
         self.agent = Agent(
             llm=self.llm,
@@ -181,9 +229,28 @@ class OpenHandsRuntimeAdapter:
 
     def run_prompt(self, prompt: str) -> None:
         """Send one user turn and run the agent loop until it stops."""
+        self._last_error = None
         self.conversation.send_message(prompt)
         self.conversation.run()
         self._record_usage("run_prompt")
+        status = self.status()
+        if status == "error":
+            error = self._last_error or {}
+            code = str(error.get("code") or "ConversationError")
+            detail = str(error.get("detail") or "the agent conversation ended in an error state")
+            raise AgentTurnFailed(code, detail, classification=self._classify(code, detail))
+        if status == "stuck":
+            error = self._last_error or {}
+            code = str(error.get("code") or "AgentStuck")
+            detail = str(error.get("detail") or "the agent conversation is stuck")
+            raise AgentTurnFailed(code, detail, classification=self._classify(code, detail))
+        if status == "running":
+            # ``run()`` returned while the conversation still claims to be running:
+            # that is not evidence of completion, so it must not be a success.
+            raise AgentTurnFailed(
+                "AgentTurnDidNotSettle",
+                "conversation.run() returned while the execution status was still 'running'",
+            )
         if self.is_waiting_for_confirmation():
             self.recorder.record(
                 "approval.requested",
@@ -194,6 +261,16 @@ class OpenHandsRuntimeAdapter:
                 },
                 raw_event_type="supervisor.approval",
             )
+
+    @staticmethod
+    def _classify(code: str, detail: str) -> Any:
+        try:
+            from openhands.sdk.event.error_classification import classify_error
+
+            classification = classify_error(code, detail)
+            return classification.model_dump() if hasattr(classification, "model_dump") else str(classification)
+        except Exception:  # noqa: BLE001 - classification is metadata, not control flow
+            return {"kind": "unknown", "retryable": None}
 
     def status(self) -> str:
         if self.conversation is None:
@@ -210,8 +287,15 @@ class OpenHandsRuntimeAdapter:
             {"tool_name": None, "message": "operator approved pending actions"},
             raw_event_type="supervisor.approval",
         )
+        self._last_error = None
         self.conversation.run()
         self._record_usage("approve_and_continue")
+        status = self.status()
+        if status in ("error", "stuck"):
+            error = self._last_error or {}
+            code = str(error.get("code") or ("AgentStuck" if status == "stuck" else "ConversationError"))
+            detail = str(error.get("detail") or f"the approved agent turn ended in state {status}")
+            raise AgentTurnFailed(code, detail, classification=self._classify(code, detail))
 
     def reject_pending(self, reason: str = "operator rejected the action") -> None:
         self.conversation.reject_pending_actions(reason)
@@ -265,6 +349,12 @@ class OpenHandsRuntimeAdapter:
         """SDK callback: map a raw event into the product contract."""
         raw_type = type(event).__name__
         self._raw_counts[raw_type] = self._raw_counts.get(raw_type, 0) + 1
+        if raw_type == "ConversationErrorEvent":
+            self._last_error = {
+                "code": getattr(event, "code", None) or "ConversationError",
+                "detail": getattr(event, "detail", None),
+                "source": getattr(event, "source", None),
+            }
         try:
             mapped = rf_events.map_event(self.task_id, 0, event)
             if mapped:

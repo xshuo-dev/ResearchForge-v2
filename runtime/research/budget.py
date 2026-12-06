@@ -46,6 +46,10 @@ class ResourceBudget:
     _lock: threading.Lock = field(default_factory=threading.Lock)
     _clock: Any = time.monotonic
     _stopped: list[dict[str, Any]] = field(default_factory=list)
+    # Tokens charged through :meth:`charge_request` when a task does not hold a
+    # slot (the guarded model-request path). Kept separate from the per-slot
+    # accounting so a request-level charge is never silently dropped.
+    _request_tokens: int = 0
 
     # -- lifecycle ---------------------------------------------------------
     def acquire(self, task_id: str) -> dict[str, Any]:
@@ -93,7 +97,43 @@ class ResourceBudget:
             return self._snapshot_locked()
 
     def spent_tokens_locked(self) -> int:
-        return sum(slot.tokens for slot in self._slots.values())
+        return sum(slot.tokens for slot in self._slots.values()) + self._request_tokens
+
+    # -- request-path token ceiling (P0 cost protection) -------------------
+    def would_exceed(self, tokens: int) -> bool:
+        """Whether charging ``tokens`` more would break the shared token ceiling.
+
+        This is the pre-call check the guarded model path uses, so a request that
+        would push the run over the ceiling is refused *before* it reaches the
+        provider. It is a process-wide ceiling: every agent and every DAG node
+        shares it.
+        """
+        with self._lock:
+            self._expire_locked()
+            return self.spent_tokens_locked() + max(0, int(tokens)) > self.limits.max_tokens
+
+    def charge_request(self, task_id: str, tokens: int) -> dict[str, Any]:
+        """Record tokens for one model request against the shared token ceiling.
+
+        Unlike :meth:`charge`, this does not require the task to hold a slot, so it
+        is safe to call from the model-request boundary for any task. Raises
+        :class:`BudgetError` when the ceiling would be broken.
+        """
+        if tokens < 0:
+            raise BudgetError("token charge cannot be negative")
+        with self._lock:
+            self._expire_locked()
+            spent = self.spent_tokens_locked()
+            if spent + tokens > self.limits.max_tokens:
+                raise BudgetError(
+                    f"token budget exceeded: {spent + tokens} of {self.limits.max_tokens} tokens"
+                )
+            slot = self._slots.get(task_id)
+            if slot is not None:
+                slot.tokens += tokens
+            else:
+                self._request_tokens += tokens
+            return self._snapshot_locked()
 
     def overdue(self) -> list[str]:
         with self._lock:

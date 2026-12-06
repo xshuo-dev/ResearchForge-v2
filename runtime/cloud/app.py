@@ -174,9 +174,11 @@ def _require_user(request: Request) -> dict:
 
 def _require_operator(request: Request, container: Container) -> dict:
     identity = _require_user(request)
-    email = str(identity.get("email", "")).lower()
-    allowed = {item.lower() for item in container.settings.operator_emails}
-    if email not in allowed:
+    # The operator decision is the database role (`app_user.is_operator`), seeded
+    # from RF_OPERATOR_EMAILS at registration time only when the deployment owner
+    # explicitly listed it. A role can be revoked with one UPDATE; an allowlist
+    # that merely compares emails can be preempted by whoever registers first.
+    if not identity.get("isOperator"):
         raise TenantError("operator access is required for this endpoint", status=403)
     return identity
 

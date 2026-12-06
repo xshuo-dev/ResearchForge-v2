@@ -200,7 +200,14 @@ class ThesisService:
         self.store.audit("thesis_template_set", {"projectId": project_id, "sha256": template.sha256})
         return template.describe()
 
-    def export(self, project_id: str, *, stem: str = "thesis", force_fallback: bool = False) -> dict[str, Any]:
+    def export(
+        self,
+        project_id: str,
+        *,
+        stem: str = "thesis",
+        force_fallback: bool = False,
+        format: str = "docx",
+    ) -> dict[str, Any]:
         record = self.store.get_thesis_project(project_id)
         if record is None:
             raise ThesisServiceError(f"no thesis workspace for project {project_id}")
@@ -209,6 +216,9 @@ class ThesisService:
             raise ThesisServiceError(f"unknown project: {project_id}")
         profile = self._profile(record)
         out_dir = Path(project["root"]) / "thesis"
+        fmt = (format or "docx").strip().lower()
+        if fmt not in {"docx", "pdf"}:
+            raise ThesisServiceError(f"unsupported export format: {fmt}")
         template = None
         raw_template = record.get("template") or {}
         if raw_template.get("path"):
@@ -216,15 +226,28 @@ class ThesisService:
                 template = read_template(Path(raw_template["path"]))
             except ThesisError:
                 template = None
-        result: ExportResult = export_thesis(
-            profile,
-            out_dir,
-            bibliography=[item["body"] for item in self.store.list_thesis_documents(project_id, KIND_RECORD)],
-            evidence={"claims": [claim.describe() for claim in self.ledger(project_id).claims.values()]},
-            template=template,
-            stem=stem,
-            force_fallback=force_fallback,
-        )
+        bibliography = [
+            item["body"] for item in self.store.list_thesis_documents(project_id, KIND_RECORD)
+        ]
+        if fmt == "pdf":
+            try:
+                from runtime.thesis.pdf_export import PdfExportError, export_pdf
+
+                result: ExportResult = export_pdf(
+                    profile, out_dir, bibliography=bibliography, stem=stem
+                )
+            except PdfExportError as error:
+                raise ThesisServiceError(str(error)) from error
+        else:
+            result = export_thesis(
+                profile,
+                out_dir,
+                bibliography=bibliography,
+                evidence={"claims": [claim.describe() for claim in self.ledger(project_id).claims.values()]},
+                template=template,
+                stem=stem,
+                force_fallback=force_fallback,
+            )
         path = Path(result.path)
         digest = hashlib.sha256(path.read_bytes()).hexdigest() if path.exists() else ""
         self.store.audit(
@@ -240,9 +263,9 @@ class ThesisService:
     def _provider(self, name: str) -> Any:
         if self._search_factory is not None:
             return self._search_factory(name)
-        from runtime.thesis.literature import Arxiv, Crossref, OpenAlex
+        from runtime.thesis.literature import Arxiv, Crossref, OpenAlex, SemanticScholar
 
-        table = {"crossref": Crossref, "openalex": OpenAlex, "arxiv": Arxiv}
+        table = {"crossref": Crossref, "openalex": OpenAlex, "semantic_scholar": SemanticScholar, "arxiv": Arxiv}
         if name not in table:
             raise ThesisServiceError(f"unknown provider: {name}")
         return table[name]()
@@ -476,6 +499,14 @@ class ThesisService:
         described = result.describe()
         described["projectId"] = project_id
         self.store.save_thesis_document(project_id, KIND_OUTLINE, "outline", described)
+        self._record_writing_run(
+            project_id,
+            kind="outline",
+            chapter_id="",
+            mode="outline",
+            described=described,
+            saved=False,
+        )
         self.store.audit("thesis_outline_generated", {"projectId": project_id, "model": described["model"]})
         return described
 
@@ -545,6 +576,14 @@ class ThesisService:
         described["mode"] = mode
         described["saved"] = False
         if save:
+            self._append_chapter_version(
+                project_id,
+                chapter_id=chapter.chapter_id,
+                version=chapter.version,
+                title=chapter.title,
+                body=chapter.body,
+                created_by="before_ai_save",
+            )
             saved = self.store.save_thesis_chapter(
                 project_id,
                 {
@@ -555,13 +594,161 @@ class ThesisService:
                     "version": chapter.version + 1,
                 },
             )
+            self._append_chapter_version(
+                project_id,
+                chapter_id=chapter.chapter_id,
+                version=int(saved["version"]),
+                title=chapter.title,
+                body=result.text,
+                created_by=f"ai:{mode}",
+            )
             described["saved"] = True
             described["version"] = saved["version"]
             self.store.audit(
                 "thesis_chapter_ai_saved",
                 {"projectId": project_id, "chapterId": chapter_id, "mode": mode, "model": described["model"]},
             )
+        self._record_writing_run(
+            project_id,
+            kind="chapter",
+            chapter_id=chapter_id,
+            mode=mode,
+            described=described,
+            saved=bool(save),
+        )
         return described
+
+    # --------------------------------------------------- writing history (RC17)
+    def _append_chapter_version(
+        self,
+        project_id: str,
+        *,
+        chapter_id: str,
+        version: int,
+        title: str,
+        body: str,
+        created_by: str,
+    ) -> dict[str, Any]:
+        return self.store.add_thesis_chapter_version(
+            project_id,
+            "cv_" + hashlib.sha256(
+                f"{chapter_id}|{version}|{body}".encode("utf-8")
+            ).hexdigest()[:16] + "_" + hashlib.sha256(
+                f"{project_id}|{chapter_id}|{version}|{body}|{created_by}".encode("utf-8")
+            ).hexdigest()[:8],
+            chapter_id=chapter_id,
+            version=version,
+            title=title,
+            body=body,
+            created_by=created_by,
+        )
+
+    def _record_writing_run(
+        self,
+        project_id: str,
+        *,
+        kind: str,
+        chapter_id: str,
+        mode: str,
+        described: dict[str, Any],
+        saved: bool,
+    ) -> dict[str, Any]:
+        return self.store.create_thesis_writing_run(
+            project_id,
+            "wr_" + hashlib.sha256(
+                f"{project_id}|{chapter_id}|{kind}|{mode}|{described.get('text', '')}"
+                f"|{described.get('elapsedMs', 0)}".encode("utf-8")
+            ).hexdigest()[:16],
+            chapter_id=chapter_id,
+            kind=kind,
+            mode=mode,
+            model=str(described.get("model") or ""),
+            provider=str(described.get("provider") or ""),
+            prompt_tokens=int(described.get("promptTokens") or 0),
+            completion_tokens=int(described.get("completionTokens") or 0),
+            total_tokens=int(described.get("totalTokens") or 0),
+            elapsed_ms=int(described.get("elapsedMs") or 0),
+            saved=saved,
+            output_text=str(described.get("text") or ""),
+            created_by="thesis_writer",
+        )
+
+    def chapter_versions(self, project_id: str, chapter_id: str) -> list[dict[str, Any]]:
+        if self.store.get_thesis_project(project_id) is None:
+            raise ThesisServiceError(f"no thesis workspace for project {project_id}")
+        return self.store.list_thesis_chapter_versions(project_id, chapter_id)
+
+    def chapter_version(
+        self, project_id: str, chapter_id: str, version_id: str
+    ) -> dict[str, Any]:
+        if self.store.get_thesis_project(project_id) is None:
+            raise ThesisServiceError(f"no thesis workspace for project {project_id}")
+        snapshot = self.store.get_thesis_chapter_version(project_id, version_id)
+        if snapshot["chapter_id"] != chapter_id:
+            raise ThesisServiceError(
+                f"version {version_id} belongs to chapter {snapshot['chapter_id']}"
+            )
+        return snapshot
+
+    def restore_chapter_version(
+        self, project_id: str, chapter_id: str, version_id: str
+    ) -> dict[str, Any]:
+        """Restore an old version by appending it as a new version - history is never deleted."""
+        record = self.store.get_thesis_project(project_id)
+        if record is None:
+            raise ThesisServiceError(f"no thesis workspace for project {project_id}")
+        profile = self._profile(record)
+        chapter = profile.chapter(chapter_id)
+        snapshot = self.store.get_thesis_chapter_version(project_id, version_id)
+        if snapshot["chapter_id"] != chapter_id:
+            raise ThesisServiceError(
+                f"version {version_id} belongs to chapter {snapshot['chapter_id']}"
+            )
+        self._append_chapter_version(
+            project_id,
+            chapter_id=chapter.chapter_id,
+            version=chapter.version,
+            title=chapter.title,
+            body=chapter.body,
+            created_by="before_restore",
+        )
+        saved = self.store.save_thesis_chapter(
+            project_id,
+            {
+                "chapter_id": chapter.chapter_id,
+                "title": snapshot.get("title") or chapter.title,
+                "body": snapshot["body"],
+                "order_index": chapter.order_index,
+                "version": chapter.version + 1,
+            },
+        )
+        self._append_chapter_version(
+            project_id,
+            chapter_id=chapter.chapter_id,
+            version=int(saved["version"]),
+            title=str(snapshot.get("title") or chapter.title),
+            body=snapshot["body"],
+            created_by=f"restore:{version_id}",
+        )
+        self.store.audit(
+            "thesis_chapter_version_restored",
+            {"projectId": project_id, "chapterId": chapter_id, "versionId": version_id},
+        )
+        return {
+            "chapterId": chapter.chapter_id,
+            "version": saved["version"],
+            "restoredFrom": version_id,
+            "body": saved["body"],
+        }
+
+    def writing_runs(
+        self, project_id: str, *, chapter_id: str | None = None, limit: int = 100
+    ) -> list[dict[str, Any]]:
+        if self.store.get_thesis_project(project_id) is None:
+            raise ThesisServiceError(f"no thesis workspace for project {project_id}")
+        return self.store.list_thesis_writing_runs(
+            project_id, chapter_id=chapter_id, limit=limit
+        )
 
 
 __all__ = ["ThesisService", "ThesisServiceError"]

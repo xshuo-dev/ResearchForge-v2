@@ -30,6 +30,7 @@ from typing import Any, Callable
 CROSSREF_API = "https://api.crossref.org"
 OPENALEX_API = "https://api.openalex.org"
 ARXIV_API = "https://export.arxiv.org/api/query"
+SEMANTIC_SCHOLAR_API = "https://api.semanticscholar.org/graph/v1"
 
 DEFAULT_TIMEOUT = 20.0
 DEFAULT_INTERVAL = 1.0  # seconds between requests to the same provider
@@ -41,6 +42,23 @@ Transport = Callable[[str, float], tuple[int, dict[str, str], bytes]]
 
 class LiteratureError(RuntimeError):
     """A provider refused, timed out, or returned something we cannot interpret."""
+
+
+class RecordNotFound(LiteratureError):
+    """The provider answered, and it has no record for the identifier queried.
+
+    A 404 (or an empty result) is a statement about *that provider's catalogue*, not proof
+    the work does not exist. It is never equivalent to "not found" in the verification sense
+    unless the provider actually holds the record and could not locate it.
+    """
+
+
+class SourceUnavailable(LiteratureError):
+    """The provider could not answer at all: timeout, transport error, 5xx or rate limit.
+
+    Distinct from :class:`RecordNotFound` on purpose: an unreachable registry must never be
+    recorded as "the literature does not exist".
+    """
 
 
 @dataclass
@@ -76,6 +94,15 @@ class Work:
     provenance: Provenance | None = None
     verification: str = "unverified"  # verified | unverified | mismatch
     verification_note: str = ""
+    # RC13.2: full metadata surface carried through the pipeline. These are descriptive
+    # fields sourced from the provider; they never influence ``verification``, which is a
+    # separate fact established only by a provider confirming the record.
+    keywords: list[str] = field(default_factory=list)
+    citation_count: int = 0
+    literature_type: str = ""
+    data_source: str = ""
+    source_trust: str = "unknown"
+    quality_score: float = 0.0
 
     @property
     def key(self) -> str:
@@ -101,6 +128,11 @@ class Work:
             provenance=Provenance(**provenance) if isinstance(provenance, dict) else None,
             verification=str(payload.get("verification") or "unverified"),
             verification_note=str(payload.get("verificationNote") or ""),
+            keywords=[str(item) for item in (payload.get("keywords") or [])],
+            citation_count=int(payload.get("citation_count") or 0),
+            literature_type=str(payload.get("literature_type") or ""),
+            data_source=str(payload.get("data_source") or payload.get("source") or ""),
+            source_trust=str(payload.get("source_trust") or "unknown"),
         )
 
     def describe(self) -> dict[str, Any]:
@@ -116,6 +148,12 @@ class Work:
             "verification": self.verification,
             "verificationNote": self.verification_note,
             "provenance": self.provenance.describe() if self.provenance else None,
+            "keywords": list(self.keywords),
+            "citationCount": self.citation_count,
+            "literatureType": self.literature_type,
+            "dataSource": self.data_source or self.source,
+            "sourceTrust": self.source_trust,
+            "qualityScore": self.quality_score,
         }
 
 
@@ -155,7 +193,7 @@ class Provider:
             time.sleep(max(0.0, self._next_slot - now))
         self._next_slot = max(now, self._next_slot) + self.interval
 
-    def _get_json(self, url: str, *, query: str) -> tuple[Any, Provenance]:
+    def _get_json(self, url: str, *, query: str, not_found_raises: bool = False) -> tuple[Any, Provenance]:
         self._wait()
         started = time.monotonic()
         try:
@@ -163,7 +201,10 @@ class Provider:
         except LiteratureError:
             raise
         except Exception as error:  # noqa: BLE001 - network stack raises many shapes
-            raise LiteratureError(f"{self.name} request failed: {type(error).__name__}: {error}") from error
+            # A transport failure is a source-availability problem, never a "not found".
+            raise SourceUnavailable(
+                f"{self.name} request failed: {type(error).__name__}: {error}"
+            ) from error
         elapsed = int((time.monotonic() - started) * 1000)
         self.requests += 1
         retry_after = headers.get("Retry-After") or headers.get("retry-after")
@@ -181,13 +222,15 @@ class Provider:
             status=status,
         )
         if status == 429:
-            raise LiteratureError(f"{self.name} rate limited the request (429)")
+            raise SourceUnavailable(f"{self.name} rate limited the request (429)")
+        if status == 404 and not_found_raises:
+            raise RecordNotFound(f"{self.name} has no record for this identifier (404)")
         if status >= 400:
-            raise LiteratureError(f"{self.name} answered {status}")
+            raise SourceUnavailable(f"{self.name} answered {status}")
         try:
             return json.loads(body.decode("utf-8", errors="replace")), provenance
         except json.JSONDecodeError as error:
-            raise LiteratureError(f"{self.name} did not return json") from error
+            raise SourceUnavailable(f"{self.name} did not return json") from error
 
     def search(self, query: str, *, limit: int = 10) -> list[Work]:  # pragma: no cover - abstract
         raise NotImplementedError
@@ -207,6 +250,38 @@ def title_similarity(left: str, right: str) -> float:
 class Crossref(Provider):
     name = "crossref"
     interval = 1.0
+
+    def fetch_by_doi(self, doi: str) -> tuple[Work, Provenance]:
+        """Fetch one work precisely by DOI, returning its normalized metadata.
+
+        Unlike :meth:`verify` this reports a missing record distinctly from a service
+        failure, so a caller can tell "Crossref does not have this DOI" from "Crossref is
+        down" instead of conflating the two.
+        """
+
+        document, provenance = self._get_json(
+            f"{CROSSREF_API}/works/{urllib.parse.quote(doi)}",
+            query=doi,
+            not_found_raises=True,
+        )
+        message = (document or {}).get("message") or {}
+        registered_title = _first(message.get("title"))
+        if not registered_title:
+            raise RecordNotFound(f"crossref returned no title for {doi}")
+        return (
+            Work(
+                title=registered_title,
+                authors=[_author(author) for author in message.get("author") or []],
+                year=_year(message.get("issued")),
+                doi=str(message.get("DOI") or doi).lower(),
+                venue=_first(message.get("container-title")),
+                abstract=re.sub(r"<[^>]+>", "", str(message.get("abstract") or "")),
+                url=str(message.get("URL") or ""),
+                source="crossref",
+                provenance=provenance,
+            ),
+            provenance,
+        )
 
     def search(self, query: str, *, limit: int = 10) -> list[Work]:
         params = urllib.parse.urlencode(
@@ -260,6 +335,40 @@ class OpenAlex(Provider):
     name = "openalex"
     interval = 1.0
 
+    def fetch_by_doi(self, doi: str) -> tuple[Work, Provenance]:
+        """Fetch one work precisely by DOI from OpenAlex.
+
+        Distinguishes a genuine "no record" (404 / empty title) from an unreachable or
+        rate-limited service, mirroring :meth:`Crossref.fetch_by_doi`.
+        """
+
+        document, provenance = self._get_json(
+            f"{OPENALEX_API}/works/https://doi.org/{urllib.parse.quote(doi)}",
+            query=doi,
+            not_found_raises=True,
+        )
+        title = str((document or {}).get("title") or "")
+        if not title:
+            raise RecordNotFound(f"openalex returned no title for {doi}")
+        authors = [
+            str((entry.get("author") or {}).get("display_name") or "")
+            for entry in (document.get("authorships") or [])
+        ]
+        return (
+            Work(
+                title=title,
+                authors=[author for author in authors if author],
+                year=document.get("publication_year"),
+                doi=str(document.get("doi") or "").replace("https://doi.org/", "").lower(),
+                venue=str(((document.get("primary_location") or {}).get("source") or {}).get("display_name") or ""),
+                abstract=re.sub(r"<[^>]+>", "", str(document.get("abstract_inverted_index") or "")),
+                url=str(document.get("id") or ""),
+                source="openalex",
+                provenance=provenance,
+            ),
+            provenance,
+        )
+
     def search(self, query: str, *, limit: int = 10) -> list[Work]:
         params = urllib.parse.urlencode({"search": query, "per-page": max(1, min(limit, 50)), "mailto": MAILTO})
         document, provenance = self._get_json(f"{OPENALEX_API}/works?{params}", query=query)
@@ -301,6 +410,100 @@ class OpenAlex(Provider):
         work.verification = "verified" if similarity >= TITLE_MATCH_THRESHOLD else "mismatch"
         work.verification_note = f"openalex title similarity {similarity:.2f}"
         return work
+
+
+class SemanticScholar(Provider):
+    name = "semantic_scholar"
+    # Semantic Scholar's unauthenticated tier is the most rate-limited of the three;
+    # two seconds between requests is the conservative default and tests can lower it.
+    interval = 2.0
+
+    FIELDS = "title,abstract,year,authors,venue,externalIds,citationCount,url"
+    KEYWORD_FIELDS = FIELDS + ",s2FieldsOfStudy,publicationTypes"
+
+    def fetch_by_doi(self, doi: str) -> tuple[Work, Provenance]:
+        """Fetch one work precisely by DOI from Semantic Scholar.
+
+        Mirrors :meth:`Crossref.fetch_by_doi`: a genuine "no record" (404 or an
+        absent title) is reported as :class:`RecordNotFound`, an unreachable or
+        rate-limited service as :class:`SourceUnavailable`.
+        """
+
+        params = urllib.parse.urlencode({"fields": self.KEYWORD_FIELDS})
+        document, provenance = self._get_json(
+            f"{SEMANTIC_SCHOLAR_API}/paper/DOI:{urllib.parse.quote(doi)}?{params}",
+            query=doi,
+            not_found_raises=True,
+        )
+        title = str((document or {}).get("title") or "")
+        if not title:
+            raise RecordNotFound(f"semantic scholar returned no title for {doi}")
+        work = self._work(document, provenance)
+        return work, provenance
+
+    def search(self, query: str, *, limit: int = 10) -> list[Work]:
+        params = urllib.parse.urlencode(
+            {"query": query, "limit": max(1, min(limit, 50)), "fields": self.KEYWORD_FIELDS}
+        )
+        document, provenance = self._get_json(f"{SEMANTIC_SCHOLAR_API}/paper/search?{params}", query=query)
+        works = [self._work(item, provenance) for item in ((document or {}).get("data") or [])]
+        return [work for work in works if work.title]
+
+    def verify(self, work: Work) -> Work:
+        if not work.doi:
+            work.verification = "unverified"
+            work.verification_note = "this record has no DOI to check"
+            return work
+        params = urllib.parse.urlencode({"fields": self.KEYWORD_FIELDS})
+        try:
+            document, provenance = self._get_json(
+                f"{SEMANTIC_SCHOLAR_API}/paper/DOI:{urllib.parse.quote(work.doi)}?{params}",
+                query=work.doi,
+                not_found_raises=True,
+            )
+        except RecordNotFound:
+            work.verification = "unverified"
+            work.verification_note = "semantic scholar has no record for this DOI"
+            return work
+        title = str((document or {}).get("title") or "")
+        if not title:
+            work.verification = "unverified"
+            work.verification_note = "semantic scholar returned no title for this DOI"
+            return work
+        similarity = title_similarity(work.title, title)
+        work.provenance = provenance
+        work.verification = "verified" if similarity >= TITLE_MATCH_THRESHOLD else "mismatch"
+        work.verification_note = f"semantic scholar title similarity {similarity:.2f}"
+        return work
+
+    def _work(self, item: dict[str, Any], provenance: Provenance) -> Work:
+        external = item.get("externalIds") or {}
+        doi = str(external.get("DOI") or "").lower()
+        citation_count = item.get("citationCount")
+        publication_types = [str(entry) for entry in (item.get("publicationTypes") or [])]
+        keywords = [
+            str(entry.get("value") or "")
+            for entry in (item.get("s2FieldsOfStudy") or [])
+            if str(entry.get("value") or "")
+        ]
+        return Work(
+            title=str(item.get("title") or ""),
+            authors=[
+                str((entry.get("name") or ""))
+                for entry in (item.get("authors") or [])
+            ],
+            year=item.get("year"),
+            doi=doi,
+            venue=str(item.get("venue") or ""),
+            abstract=str(item.get("abstract") or ""),
+            url=str(item.get("url") or ""),
+            source="semantic_scholar",
+            provenance=provenance,
+            citation_count=int(citation_count) if citation_count else 0,
+            literature_type=";".join(publication_types),
+            keywords=keywords,
+            source_trust="peer_reviewed" if publication_types else "unknown",
+        )
 
 
 class Arxiv(Provider):
@@ -469,11 +672,13 @@ __all__ = [
     "ARXIV_API",
     "CROSSREF_API",
     "OPENALEX_API",
+    "SEMANTIC_SCHOLAR_API",
     "Arxiv",
     "Crossref",
     "LiteratureError",
     "OpenAlex",
     "Provenance",
+    "SemanticScholar",
     "Provider",
     "Work",
     "dedup",

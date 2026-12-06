@@ -80,6 +80,28 @@ EVENT_TYPES = (
     "task.cancellation_failed",
     "runtime.log",
     "token.usage",
+    # ---- DAG / Research Director orchestration --------------------------------
+    "task.ready",
+    "task.waiting_dependency",
+    "task.retrying",
+    "agent.dispatched",
+    "agent.started",
+    "agent.completed",
+    "agent.failed",
+    "agent.retrying",
+    "dag.started",
+    "dag.node.completed",
+    "dag.node.failed",
+    "dag.completed",
+    "dag.failed",
+    "dag.cancelled",
+    "dag.interrupted",
+    # ---- output integrity / isolation -----------------------------------------
+    "artifact.missing",
+    "artifact.rejected",
+    "artifact.registered",
+    "workspace.violation",
+    "deliverable.registered",
 )
 
 #: SDK events that are intentionally not mapped to an rf event, with the reason.
@@ -214,6 +236,14 @@ def _exit_code(observation: Any) -> int | None:
     return None
 
 
+def _first_line(text: str, limit: int = 400) -> str:
+    """The first non-empty line of tool output, for a compact error field."""
+    for line in str(text or "").splitlines():
+        if line.strip():
+            return line.strip()[:limit]
+    return ""
+
+
 def map_event(
     task_id: str,
     seq: int,
@@ -288,17 +318,23 @@ def map_event(
     if raw_type == "ObservationEvent":
         observation = getattr(event, "observation", None)
         text = _text_of(getattr(observation, "content", None)) or _text_of(observation)
+        exit_code = _exit_code(observation)
+        ok = exit_code is None or exit_code == 0
+        payload: dict[str, Any] = {
+            "tool_name": getattr(event, "tool_name", None),
+            "tool_call_id": getattr(event, "tool_call_id", None),
+            "ok": ok,
+            "exit_code": exit_code,
+            "observation": truncate(text),
+            "summary": getattr(event, "summary", None),
+            "observation_type": type(observation).__name__,
+        }
+        if not ok:
+            payload["error"] = _first_line(text) or f"tool exited with code {exit_code}"
         return [
             make(
                 "tool.finished",
-                {
-                    "tool_name": getattr(event, "tool_name", None),
-                    "tool_call_id": getattr(event, "tool_call_id", None),
-                    "ok": True,
-                    "exit_code": _exit_code(observation),
-                    "observation": truncate(text),
-                    "summary": getattr(event, "summary", None),
-                },
+                payload,
             )
         ]
 
