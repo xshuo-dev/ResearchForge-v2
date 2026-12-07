@@ -196,7 +196,7 @@ export default function LiteratureLibrary({
             <Field label="新增笔记">
               <Input value={noteBody} onChange={(event) => setNoteBody(event.target.value)} placeholder="记录对该文献的理解…" />
             </Field>
-            <Button onClick={() => void addNote()}>保存笔记</Button>
+            <Button onClick={() => void addNote()} disabled={!noteBody.trim()}>保存笔记</Button>
             {notes.loading ? (
               <LoadingState label="读取笔记…" />
             ) : (notes.data?.length ?? 0) === 0 ? (
@@ -217,7 +217,7 @@ export default function LiteratureLibrary({
           <h5 className="rf-detail-title">已导入文档：{docPreview.title || docPreview.relPath}</h5>
           <p className="rf-meta">
             类型 {docPreview.kind} · {docPreview.pageCount} 页 · {docPreview.sectionCount} 节 ·
-            {docPreview.textAvailable ? " 含原生文本" : " 无原生文本（可能为扫描件）"} · SHA {docPreview.sha256.slice(0, 12)}
+            {docPreview.textAvailable ? " 含原生文本" : " 无原生文本（可能为扫描件）"} · SHA {(docPreview.sha256 ?? "").slice(0, 12)}
           </p>
         </div>
       )}

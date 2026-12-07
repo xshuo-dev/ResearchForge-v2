@@ -195,7 +195,7 @@ export default function Workbench({ client: api, live }: WorkbenchProps) {
       const run = runs.find((item) => item.id === runId);
       if (!run) return;
       void api
-        .recordOpen(runId, runId, run.records, run.state === "completed" ? "completed" : run.state)
+        .recordOpen(runId, run.workspace || runId, run.records, run.state === "completed" ? "completed" : run.state)
         .then((next) => setHistory(normalizeHistory(next)))
         .catch(() => undefined);
     },
@@ -280,7 +280,6 @@ export default function Workbench({ client: api, live }: WorkbenchProps) {
             subtitle={nav?.desc}
             theme={theme}
             onToggleTheme={toggleTheme}
-            notifications={0}
             project={currentProject ? { name: currentProject.name, path: currentProject.root } : null}
             runtime={
               boot

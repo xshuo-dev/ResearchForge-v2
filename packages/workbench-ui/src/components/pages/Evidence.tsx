@@ -3,14 +3,16 @@ import { useState } from "react";
 import type { ThesisClaim, ThesisComment } from "../../../../contracts/ts/index";
 import { useWorkbench } from "../WorkbenchContext";
 import { useAsync } from "../../lib/useAsync";
+import { useQueryParam } from "../../lib/router";
 import { PageBody, PageHeader, LiveGuard, SectionTitle } from "./Page";
 import { DataCard, EmptyState, ErrorState, LoadingState, StatusBadge, Table, type TableColumn } from "../ui/Data";
 import { Button } from "../ui/Button";
 import { Field, Input, Select } from "../ui/Form";
 
 export default function Evidence() {
-  const { live, notify } = useWorkbench();
-  const [projectId, setProjectId] = useState("");
+  const { live, notify, navigate } = useWorkbench();
+  const seededProject = useQueryParam("project");
+  const [projectId, setProjectId] = useState(seededProject);
   const [claimText, setClaimText] = useState("");
   const [experiment, setExperiment] = useState("");
   const [adding, setAdding] = useState(false);
@@ -23,6 +25,10 @@ export default function Evidence() {
     () => (projectId && live ? live.thesisComments(projectId) : Promise.resolve<ThesisComment[]>([])),
     [projectId, Boolean(live)],
   );
+
+  // Hook must run unconditionally at the top level; the previous inline call
+  // inside the JSX conditional violated the rules of hooks.
+  const projects = useAsync(() => (live ? live.listProjects() : Promise.resolve([])), [Boolean(live)]);
 
   const addClaim = async () => {
     if (!live || !projectId || !claimText.trim()) return;
@@ -75,7 +81,7 @@ export default function Evidence() {
                   <Select
                     value={projectId}
                     onChange={(event) => setProjectId(event.target.value)}
-                    options={(useAsyncProjectOptions())}
+                    options={projects.data?.map((project) => ({ value: project.id, label: project.name })) ?? []}
                   />
                 </Field>
               </div>
@@ -86,7 +92,7 @@ export default function Evidence() {
                 <Input value={experiment} onChange={(event) => setExperiment(event.target.value)} placeholder="例如：实验 A（n=120）" />
               </Field>
               <div className="rf-form-actions">
-                <Button icon="check" variant="primary" onClick={() => void addClaim()} loading={adding}>添加主张</Button>
+                <Button icon="check" variant="primary" onClick={() => void addClaim()} loading={adding} disabled={!projectId || !claimText.trim()}>添加主张</Button>
               </div>
             </DataCard>
 
@@ -100,11 +106,11 @@ export default function Evidence() {
               ) : claims.data && claims.data.length ? (
                 <Table columns={claimColumns} rows={claims.data} rowKey={(row) => row.claimId} compact />
               ) : (
-                <EmptyState icon="evidence" title="还没有主张" />
+                <EmptyState icon="evidence" title="暂无主张" />
               )}
             </DataCard>
 
-            <div style={{ height: 18 }} />
+            <div className="rf-spacer-md" />
             <SectionTitle title="人工批注" hint="审阅者针对章节锚点的批注" />
             <DataCard title="批注" icon="review">
               {!projectId ? (
@@ -133,19 +139,20 @@ export default function Evidence() {
                   ))}
                 </ul>
               ) : (
-                <EmptyState icon="review" title="没有批注" />
+                <EmptyState icon="review" title="暂无批注" />
               )}
+              <div className="rf-card-foot">
+                <Button size="sm" icon="branch" onClick={() => navigate(`/evidence-graph?project=${projectId}`)} disabled={!projectId}>
+                  查看证据图谱
+                </Button>
+                <Button size="sm" icon="thesis" onClick={() => navigate(`/thesis?project=${projectId}`)} disabled={!projectId}>
+                  去写论文
+                </Button>
+              </div>
             </DataCard>
           </div>
         ) : null}
       </PageBody>
     </>
   );
-}
-
-/** Project options hook shared by evidence/writing pages (kept local to avoid extra imports). */
-function useAsyncProjectOptions() {
-  const { live } = useWorkbench();
-  const state = useAsync(() => (live ? live.listProjects() : Promise.resolve([])), [Boolean(live)]);
-  return (state.data ?? []).map((project) => ({ value: project.id, label: project.name }));
 }

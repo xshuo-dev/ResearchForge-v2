@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useRef, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 
 import { Icon, type IconName } from "../../lib/icons";
 
@@ -20,16 +20,60 @@ export interface TabsProps {
 
 /** Segmented tab control used inside pages and panels. */
 export function Tabs({ items, value, onChange, variant = "line", className }: TabsProps) {
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+
+  const focusTab = (index: number) => {
+    if (items.length === 0) return;
+    const next = (index + items.length) % items.length;
+    onChange(items[next].id);
+    requestAnimationFrame(() => tabRefs.current[next]?.focus());
+  };
+
+  const onKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    const index = items.findIndex((item) => item.id === value);
+    if (index < 0) return;
+    switch (event.key) {
+      case "ArrowRight":
+      case "ArrowDown":
+        event.preventDefault();
+        focusTab(index + 1);
+        break;
+      case "ArrowLeft":
+      case "ArrowUp":
+        event.preventDefault();
+        focusTab(index - 1);
+        break;
+      case "Home":
+        event.preventDefault();
+        focusTab(0);
+        break;
+      case "End":
+        event.preventDefault();
+        focusTab(items.length - 1);
+        break;
+      default:
+        break;
+    }
+  };
+
   return (
-    <div className={["rf-tabs", `rf-tabs--${variant}`, className ?? ""].filter(Boolean).join(" ")} role="tablist">
-      {items.map((item) => {
+    <div
+      className={["rf-tabs", `rf-tabs--${variant}`, className ?? ""].filter(Boolean).join(" ")}
+      role="tablist"
+      aria-orientation="horizontal"
+      onKeyDown={onKeyDown}
+    >
+      {items.map((item, index) => {
         const active = item.id === value;
         return (
           <button
             key={item.id}
+            ref={(el) => { tabRefs.current[index] = el; }}
             type="button"
             role="tab"
+            id={`rf-tab-${item.id}`}
             aria-selected={active}
+            tabIndex={active ? 0 : -1}
             className={["rf-tab", active ? "is-active" : ""].filter(Boolean).join(" ")}
             onClick={() => onChange(item.id)}
           >
@@ -67,7 +111,7 @@ export function Breadcrumb({ items, className }: BreadcrumbProps) {
               {item.label}
             </button>
           ) : (
-            <span>{item.label}</span>
+            <span aria-current={index === items.length - 1 ? "page" : undefined}>{item.label}</span>
           )}
           {index < items.length - 1 ? <span className="rf-crumb-sep"><Icon name="chevronRight" size={13} /></span> : null}
         </span>

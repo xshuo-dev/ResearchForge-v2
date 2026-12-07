@@ -38,12 +38,21 @@ export default function QualityGate() {
 
   const runGate = async () => {
     if (!live || !projectId) return;
+    const score = minScore.trim() ? Number(minScore) : NaN;
+    if (!Number.isFinite(score) && minScore.trim() !== "") {
+      notify({ tone: "bad", title: "参数无效", message: "最低质量分必须是数字" });
+      return;
+    }
+    if (Number.isFinite(score) && (score < 0 || score > 100)) {
+      notify({ tone: "bad", title: "参数无效", message: "最低质量分必须在 0–100 之间" });
+      return;
+    }
     setRunning(true);
     try {
       const result = await live.thesisQualityGate(projectId, {
         paperRef: paperRef.trim() || undefined,
         requireVerifiedCitations: requireVerified === "true",
-        minQualityScore: minScore.trim() ? Number(minScore) : undefined,
+        minQualityScore: Number.isFinite(score) ? score : undefined,
       });
       setLastRun(result.gate);
       runs.reload();
@@ -128,13 +137,13 @@ export default function QualityGate() {
           {projects.error ? <p className="rf-form-error">{projects.error}</p> : null}
         </DataCard>
 
-        <div style={{ height: 18 }} />
+        <div className="rf-spacer-md" />
 
         <SectionTitle title="最近一次门禁结果" />
         {running ? (
           <LoadingState label="执行质量门禁…" />
         ) : !active ? (
-          <EmptyState icon="shield" title="尚无门禁记录" message="选择项目后运行质量门禁。" />
+          <EmptyState icon="shield" title="暂无门禁记录" message="选择项目后运行质量门禁。" />
         ) : (
           <>
             <PageGrid cols={4}>
@@ -144,11 +153,11 @@ export default function QualityGate() {
               <StatCard label="返工项" value={active.rework?.length ?? 0} icon="refresh" />
             </PageGrid>
 
-            <div style={{ height: 14 }} />
+            <div className="rf-spacer-sm" />
 
             <DataCard title="原因明细" icon="alert" subtitle={`run ${active.runId}`}>
               {active.reasons.length === 0 ? (
-                <EmptyState icon="check" title="没有阻断原因" message="所有检查项均通过。" />
+                <EmptyState icon="check" title="暂无阻断原因" message="所有检查项均通过。" />
               ) : (
                 <ul className="rf-kv-list">
                   {active.reasons.map((reason, index) => (
@@ -163,7 +172,7 @@ export default function QualityGate() {
           </>
         )}
 
-        <div style={{ height: 18 }} />
+        <div className="rf-spacer-md" />
 
         <SectionTitle title="历史记录" hint={runs.data ? `${runs.data.length} 条` : undefined} />
         <DataCard title="门禁运行历史" icon="list">

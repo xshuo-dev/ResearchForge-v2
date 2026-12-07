@@ -15,7 +15,7 @@ export interface StatusBadgeProps {
 export function StatusBadge({ tone = "mute", label, dot = false, className }: StatusBadgeProps) {
   return (
     <span className={["rf-badge", `rf-badge--${tone}`, className ?? ""].filter(Boolean).join(" ")}>
-      {dot ? <span className="rf-badge-dot" /> : null}
+      {dot ? <span className="rf-badge-dot" aria-hidden="true" /> : null}
       {label}
     </span>
   );
@@ -40,7 +40,14 @@ export function ProgressBar({ value, label, tone = "accent", className, showValu
           {showValue ? <span className="rf-progress-value">{Math.round(clamped)}%</span> : null}
         </div>
       ) : null}
-      <div className="rf-progress-track">
+      <div
+        className="rf-progress-track"
+        role="progressbar"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.round(clamped)}
+        aria-label={typeof label === "string" ? label : undefined}
+      >
         <div className={`rf-progress-fill rf-progress-fill--${tone}`} style={{ width: `${clamped}%` }} />
       </div>
     </div>
@@ -63,20 +70,23 @@ export interface TableProps<T> {
   onRowClick?: (row: T, index: number) => void;
   compact?: boolean;
   className?: string;
+  /** Accessible name for the table; exposed via a visually hidden caption. */
+  ariaLabel?: string;
 }
 
 /** Generic data table with optional row click and a custom empty state. */
-export function Table<T>({ columns, rows, rowKey, empty, onRowClick, compact = false, className }: TableProps<T>) {
+export function Table<T>({ columns, rows, rowKey, empty, onRowClick, compact = false, className, ariaLabel }: TableProps<T>) {
   if (rows.length === 0) {
     return <div className="rf-table-empty">{empty ?? <EmptyState icon="inbox" title="暂无数据" />}</div>;
   }
   return (
     <div className={["rf-table-wrap", className ?? ""].filter(Boolean).join(" ")}>
       <table className={["rf-table", compact ? "is-compact" : ""].filter(Boolean).join(" ")}>
+        {ariaLabel ? <caption className="sr-only">{ariaLabel}</caption> : null}
         <thead>
           <tr>
             {columns.map((column) => (
-              <th key={column.key} style={column.width ? { width: column.width } : undefined} className={column.align ? `is-${column.align}` : undefined}>
+              <th key={column.key} scope="col" style={column.width ? { width: column.width } : undefined} className={column.align ? `is-${column.align}` : undefined}>
                 {column.label}
               </th>
             ))}
@@ -87,7 +97,18 @@ export function Table<T>({ columns, rows, rowKey, empty, onRowClick, compact = f
             <tr
               key={rowKey(row, index)}
               className={onRowClick ? "is-clickable" : undefined}
+              tabIndex={onRowClick ? 0 : undefined}
               onClick={onRowClick ? () => onRowClick(row, index) : undefined}
+              onKeyDown={
+                onRowClick
+                  ? (event) => {
+                      if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        onRowClick(row, index);
+                      }
+                    }
+                  : undefined
+              }
             >
               {columns.map((column) => (
                 <td key={column.key} className={column.align ? `is-${column.align}` : undefined}>
@@ -162,9 +183,68 @@ export interface LoadingStateProps {
 /** Inline loading placeholder. */
 export function LoadingState({ label = "加载中…", className }: LoadingStateProps) {
   return (
-    <div className={["rf-loading", className ?? ""].filter(Boolean).join(" ")}>
+    <div className={["rf-loading", className ?? ""].filter(Boolean).join(" ")} role="status" aria-live="polite">
       <span className="rf-spinner rf-spinner--lg" aria-hidden="true" />
       <span>{label}</span>
+    </div>
+  );
+}
+
+export interface SkeletonProps {
+  variant?: "text" | "title" | "pill" | "circle" | "block" | "row";
+  width?: string | number;
+  height?: string | number;
+  className?: string;
+}
+
+/**
+ * Content-shaped placeholder for surfaces that are still loading. It mirrors the
+ * final layout instead of showing a spinner, which keeps the page from jumping
+ * when data arrives.
+ */
+export function Skeleton({ variant = "text", width, height, className }: SkeletonProps) {
+  return (
+    <span
+      className={["rf-skeleton", `rf-skeleton--${variant}`, className ?? ""].filter(Boolean).join(" ")}
+      style={{ width, height }}
+      aria-hidden="true"
+    />
+  );
+}
+
+export interface SkeletonTextProps {
+  lines?: number;
+  className?: string;
+}
+
+/** Stack of text lines with slightly varied widths for a natural rhythm. */
+export function SkeletonText({ lines = 3, className }: SkeletonTextProps) {
+  const widths = ["100%", "92%", "78%", "86%", "64%"];
+  return (
+    <span className={["rf-skeleton-stack", className ?? ""].filter(Boolean).join(" ")} aria-hidden="true">
+      {Array.from({ length: lines }).map((_, index) => (
+        <Skeleton key={index} variant="text" width={widths[index % widths.length]} />
+      ))}
+    </span>
+  );
+}
+
+export interface SkeletonTableProps {
+  rows?: number;
+  columns?: number;
+  className?: string;
+}
+
+/** Tabular placeholder matching the column count of the table it stands in for. */
+export function SkeletonTable({ rows = 5, columns = 4, className }: SkeletonTableProps) {
+  return (
+    <div className={["rf-skeleton-stack", className ?? ""].filter(Boolean).join(" ")} aria-hidden="true">
+      <Skeleton variant="row" height={26} />
+      {Array.from({ length: rows }).map((_, index) => (
+        <div key={index} style={{ display: "grid", gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`, gap: 12 }}>
+          <Skeleton variant="row" height={30} />
+        </div>
+      ))}
     </div>
   );
 }
@@ -178,7 +258,7 @@ export interface ErrorStateProps {
 /** Error placeholder with an optional retry action. */
 export function ErrorState({ message, onRetry, className }: ErrorStateProps) {
   return (
-    <div className={["rf-error", className ?? ""].filter(Boolean).join(" ")}>
+    <div className={["rf-error", className ?? ""].filter(Boolean).join(" ")} role="alert">
       <span className="rf-error-icon"><Icon name="alert" size={20} /></span>
       <div className="rf-error-body">
         <strong>出错了</strong>

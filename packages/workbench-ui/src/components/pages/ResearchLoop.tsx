@@ -185,13 +185,13 @@ export default function ResearchLoop() {
           {projects.error ? <p className="rf-form-error">{projects.error}</p> : null}
         </DataCard>
 
-        <div style={{ height: 18 }} />
+        <div className="rf-spacer-md" />
 
         <SectionTitle title="本次运行" />
         {busy ? (
           <LoadingState label="执行科研闭环…" />
         ) : !active ? (
-          <EmptyState icon="research" title="尚无闭环运行" message="选择项目并启动闭环。" />
+          <EmptyState icon="research" title="暂无闭环运行" message="选择项目并启动闭环。" />
         ) : (
           <>
             <PageGrid cols={4}>
@@ -201,7 +201,7 @@ export default function ResearchLoop() {
               <StatCard label="失败步骤" value={active.run.failedSteps} icon="alert" tone={active.run.failedSteps ? "bad" : "ok"} />
             </PageGrid>
 
-            <div style={{ height: 14 }} />
+            <div className="rf-spacer-sm" />
 
             <DataCard
               title="步骤明细"
@@ -219,13 +219,13 @@ export default function ResearchLoop() {
                 columns={stepColumns}
                 rows={[...active.steps].sort((a, b) => a.ordinal - b.ordinal)}
                 rowKey={(row) => row.stepId}
-                empty={<EmptyState icon="inbox" title="没有步骤" />}
+                empty={<EmptyState icon="inbox" title="暂无步骤" />}
               />
             </DataCard>
           </>
         )}
 
-        <div style={{ height: 18 }} />
+        <div className="rf-spacer-md" />
 
         <SectionTitle title="历史运行" hint={runs.data ? `${runs.data.length} 条` : undefined} />
         <DataCard title="科研闭环历史" icon="list">

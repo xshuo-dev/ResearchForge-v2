@@ -1,7 +1,7 @@
 import { useWorkbench } from "../WorkbenchContext";
 import { Icon, type IconName } from "../../lib/icons";
 import { PageBody, PageHeader, PageGrid, SectionTitle } from "./Page";
-import { DataCard, EmptyState, StatusBadge } from "../ui/Data";
+import { DataCard, EmptyState, LoadingState, StatusBadge } from "../ui/Data";
 import { Button } from "../ui/Button";
 
 export default function Settings() {
@@ -34,12 +34,12 @@ export default function Settings() {
                 <li><span>侧车</span><strong>{boot?.sidecar ? boot.sidecar.endpoint : "未连接"}</strong></li>
               </ul>
             ) : (
-              <EmptyState icon="chip" title="正在读取应用信息" />
+              <LoadingState label="正在读取应用信息…" />
             )}
           </DataCard>
         </PageGrid>
 
-        <div style={{ height: 18 }} />
+        <div className="rf-spacer-md" />
 
         <SectionTitle title="工作区" hint="本地运行与文件存储位置" />
         <PageGrid cols={2}>
@@ -52,7 +52,7 @@ export default function Settings() {
                 <li><span>运行记录</span><strong>{runs.length} 条</strong></li>
               </ul>
             ) : (
-              <EmptyState icon="folder" title="尚未加载工作区" />
+              <EmptyState icon="folder" title="请选择工作区" />
             )}
           </DataCard>
 

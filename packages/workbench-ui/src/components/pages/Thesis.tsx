@@ -1,12 +1,14 @@
 import { useState } from "react";
 
 import { useWorkbench } from "../WorkbenchContext";
+import { useQueryParam } from "../../lib/router";
 import { ThesisPanel } from "../ThesisPanel";
 import { LiveGuard, PageBody, PageHeader } from "./Page";
 
 export default function Thesis() {
   const { live, navigate } = useWorkbench();
-  const [projectId, setProjectId] = useState("");
+  const seededProject = useQueryParam("project");
+  const [projectId, setProjectId] = useState(seededProject);
 
   return (
     <>

@@ -1,5 +1,7 @@
 import type { FileNode, RfEvent, RunInfo } from "../lib/types";
 import { formatBytes, formatTime, stateLabel, stateTone } from "../lib/format";
+import { StatusBadge, type BadgeTone } from "./ui/Data";
+import { Tabs } from "./ui/Nav";
 import Conversation from "./Conversation";
 import Inspector from "./Inspector";
 import RawLog from "./RawLog";
@@ -77,31 +79,25 @@ export default function RunView({
               </button>
             </div>
           </div>
-          <div className="chips">
+          <div className="rf-badge-row">
             {run && (
               <>
-                <span className={`chip dot-${stateTone(run.state)}`}>{stateLabel(run.state)}</span>
-                <span className="chip">{run.records} 条事件</span>
-                <span className="chip">{formatBytes(run.bytes)}</span>
-                <span className="chip">更新于 {formatTime(run.modified_ms)}</span>
-                <span className="chip mono">{run.task_id ?? "no-task-id"}</span>
+                <StatusBadge tone={stateTone(run.state) as BadgeTone} label={stateLabel(run.state)} dot />
+                <StatusBadge tone="mute" label={`${run.records} 条事件`} />
+                <StatusBadge tone="mute" label={formatBytes(run.bytes)} />
+                <StatusBadge tone="mute" label={`更新于 ${formatTime(run.modified_ms)}`} />
+                <StatusBadge tone="mute" label={<code>{run.task_id ?? "no-task-id"}</code>} />
               </>
             )}
           </div>
-          <nav className="tabs">
-            {TABS.map((item) => (
-              <button
-                key={item.key}
-                className={`tab ${tab === item.key ? "is-active" : ""}`}
-                onClick={() => onTab(item.key)}
-                title={item.hint}
-              >
-                {item.label}
-              </button>
-            ))}
-            <span className="tabs-spacer" />
-            {loading && <span className="loading">读取中…</span>}
-          </nav>
+          <div className="run-tabs">
+            <Tabs
+              items={TABS.map((item) => ({ id: item.key, label: item.label }))}
+              value={tab}
+              onChange={(id) => onTab(id as TabKey)}
+            />
+            {loading && <span className="muted small">读取中…</span>}
+          </div>
         </header>
 
         {error && <div className="error-banner">{error}</div>}

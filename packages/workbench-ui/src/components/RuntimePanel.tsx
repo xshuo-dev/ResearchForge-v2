@@ -10,6 +10,8 @@
 import { useCallback, useEffect, useState } from "react";
 
 import type { Bootstrap, RuntimeInfo, WorkbenchClient } from "../../../contracts/ts/index";
+import { Button } from "./ui/Button";
+import { StatusBadge } from "./ui/Data";
 
 interface RuntimePanelProps {
   client: WorkbenchClient;
@@ -88,9 +90,9 @@ export default function RuntimePanel({ client, boot, onClose, onRefresh }: Runti
           <span className="thesis-sub">Python 运行时 · Sidecar · 工作区（不含密钥）</span>
         </div>
         <div className="thesis-actions">
-          <button className="chip" onClick={() => void load()} disabled={busy}>刷新</button>
-          <button className="chip" onClick={() => void retry()} disabled={busy}>重试启动</button>
-          <button className="chip" onClick={onClose}>关闭</button>
+          <Button size="sm" variant="secondary" onClick={() => void load()} disabled={busy}>刷新</Button>
+          <Button size="sm" variant="secondary" onClick={() => void retry()} disabled={busy}>重试启动</Button>
+          <Button size="sm" variant="secondary" onClick={onClose}>关闭</Button>
         </div>
       </header>
 
@@ -98,9 +100,10 @@ export default function RuntimePanel({ client, boot, onClose, onRefresh }: Runti
         <dl className="runtime-grid">
           <dt>状态</dt>
           <dd>
-            <span className={`status-chip ${status === "live" ? "ok" : status === "failed" ? "bad" : "mute"}`}>
-              {STATUS_LABEL[status] ?? status}
-            </span>
+            <StatusBadge
+              tone={status === "live" ? "ok" : status === "failed" ? "bad" : "mute"}
+              label={STATUS_LABEL[status] ?? status}
+            />
           </dd>
 
           <dt>Python 路径</dt>

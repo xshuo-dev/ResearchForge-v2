@@ -11,6 +11,8 @@ import type {
   RfEvent,
 } from "../../../contracts/ts/index";
 import { formatBytes, formatClock, stateLabel, stateTone } from "../lib/format";
+import { Button } from "./ui/Button";
+import { StatusBadge, type BadgeTone } from "./ui/Data";
 
 /**
  * Live local execution panel.
@@ -336,10 +338,10 @@ export default function LivePanel({ live, onClose, onOpenFile, onProjectChange }
           <p>以下内容来自本机 sidecar 实时事件流，不是历史回放。</p>
         </div>
         <div className="live-head-actions">
-          <span className={`state-pill tone-${stateTone(state)}`}>{stateLabel(state)}</span>
-          <button type="button" className="ghost-button" onClick={onClose}>
+          <StatusBadge tone={stateTone(state) as BadgeTone} label={stateLabel(state)} dot />
+          <Button size="sm" variant="ghost" onClick={onClose}>
             关闭
-          </button>
+          </Button>
         </div>
       </header>
 
@@ -360,9 +362,9 @@ export default function LivePanel({ live, onClose, onOpenFile, onProjectChange }
           </label>
           <div className="live-row">
             <input value={projectName} onChange={(event) => setProjectName(event.target.value)} placeholder="新项目名称" />
-            <button type="button" className="ghost-button" onClick={createProject} disabled={busy}>
+            <Button size="sm" variant="secondary" onClick={createProject} disabled={busy}>
               新建项目
-            </button>
+            </Button>
           </div>
           <label>
             执行方式
@@ -396,12 +398,12 @@ export default function LivePanel({ live, onClose, onOpenFile, onProjectChange }
             </select>
           </label>
           <div className="live-row">
-            <button type="button" className="primary-button" onClick={start} disabled={busy || !projectId}>
+            <Button size="sm" variant="primary" onClick={start} disabled={busy || !projectId}>
               启动本地任务
-            </button>
-            <button type="button" className="ghost-button" onClick={() => action("cancel")} disabled={busy || !live_}>
+            </Button>
+            <Button size="sm" variant="ghost" onClick={() => action("cancel")} disabled={busy || !live_}>
               停止
-            </button>
+            </Button>
           </div>
           {approvals.length > 0 ? (
             <div className="live-approvals">
@@ -409,12 +411,12 @@ export default function LivePanel({ live, onClose, onOpenFile, onProjectChange }
               {approvals.slice(0, 4).map((item) => (
                 <div key={item.approvalId} className="live-approval-row">
                   <span className="live-task-title">{detailText(item)}</span>
-                  <button type="button" className="chip primary" onClick={() => void decide(item.approvalId, "approve")} disabled={busy}>
+                  <Button size="sm" variant="primary" onClick={() => void decide(item.approvalId, "approve")} disabled={busy}>
                     批准
-                  </button>
-                  <button type="button" className="chip" onClick={() => void decide(item.approvalId, "deny")} disabled={busy}>
+                  </Button>
+                  <Button size="sm" variant="secondary" onClick={() => void decide(item.approvalId, "deny")} disabled={busy}>
                     拒绝
-                  </button>
+                  </Button>
                 </div>
               ))}
             </div>
@@ -422,12 +424,12 @@ export default function LivePanel({ live, onClose, onOpenFile, onProjectChange }
           {waitingApproval ? (
             <div className="live-approval">
               <span>运行时正在等待审批</span>
-              <button type="button" className="primary-button" onClick={() => action("approve")} disabled={busy}>
+              <Button size="sm" variant="primary" onClick={() => action("approve")} disabled={busy}>
                 批准
-              </button>
-              <button type="button" className="ghost-button" onClick={() => action("deny")} disabled={busy}>
+              </Button>
+              <Button size="sm" variant="ghost" onClick={() => action("deny")} disabled={busy}>
                 拒绝
-              </button>
+              </Button>
             </div>
           ) : null}
 
@@ -504,9 +506,9 @@ export default function LivePanel({ live, onClose, onOpenFile, onProjectChange }
                 />
               </label>
               <div className="live-row">
-                <button type="button" className="chip primary" onClick={() => void saveProfile()} disabled={busy}>
+                <Button size="sm" variant="primary" onClick={() => void saveProfile()} disabled={busy}>
                   保存 Profile
-                </button>
+                </Button>
                 <span className="live-profile-note">{profileNote}</span>
               </div>
             </div>

@@ -3,6 +3,8 @@ import { useCallback, useEffect, useState } from "react";
 import type { LiveClient, MarketEntry } from "@rf/contracts";
 
 import { formatBytes } from "../lib/format";
+import { Button } from "./ui/Button";
+import { EmptyState, LoadingState, StatusBadge } from "./ui/Data";
 
 interface Props {
   live: LiveClient;
@@ -75,12 +77,12 @@ export default function MarketPanel({ live, onClose }: Props) {
             </div>
           </div>
           <div className="editor-actions">
-            <button className="chip" onClick={() => void refresh()}>
+            <Button size="sm" variant="secondary" onClick={() => void refresh()}>
               刷新
-            </button>
-            <button className="chip" onClick={onClose}>
+            </Button>
+            <Button size="sm" variant="secondary" onClick={onClose}>
               关闭
-            </button>
+            </Button>
           </div>
         </header>
 
@@ -93,7 +95,7 @@ export default function MarketPanel({ live, onClose }: Props) {
         {notice ? <div className="preview-notice">{notice}</div> : null}
 
         {loading ? (
-          <div className="empty-state">正在读取目录…</div>
+          <LoadingState label="正在读取目录…" />
         ) : (
           <div className="market-list">
             {entries.map((entry) => (
@@ -106,25 +108,28 @@ export default function MarketPanel({ live, onClose }: Props) {
                     </div>
                   </div>
                   <div className="market-entry-badges">
-                    <span className={`state-pill ${entry.installed ? "tone-ok" : "tone-muted"}`}>
-                      {entry.installed ? (entry.installedState ?? "已安装") : "未安装"}
-                    </span>
-                    <span className={`state-pill ${entry.available ? "tone-ok" : "tone-bad"}`}>
-                      {entry.available ? `${formatBytes(entry.bytes)}` : "归档缺失"}
-                    </span>
+                    <StatusBadge
+                      tone={entry.installed ? "ok" : "mute"}
+                      label={entry.installed ? (entry.installedState ?? "已安装") : "未安装"}
+                    />
+                    <StatusBadge
+                      tone={entry.available ? "ok" : "bad"}
+                      label={entry.available ? `${formatBytes(entry.bytes)}` : "归档缺失"}
+                    />
                   </div>
                 </div>
                 <p className="market-entry-body">{entry.description}</p>
                 <div className="market-entry-foot">
-                  <code className="market-digest">{entry.digest.slice(0, 16)}…</code>
+                  <code className="market-digest">{(entry.digest ?? "").slice(0, 16)}…</code>
                   <span className="market-perms">
                     {entry.permissions.length ? `权限：${entry.permissions.join("、")}` : "无需额外权限"}
                   </span>
                 </div>
                 <div className="market-entry-actions">
                   {!entry.installed ? (
-                    <button
-                      className="chip primary"
+                    <Button
+                      size="sm"
+                      variant="primary"
                       disabled={busy !== null || !verified || !entry.available}
                       onClick={() =>
                         void run(entry.id, "install", async () => {
@@ -134,11 +139,12 @@ export default function MarketPanel({ live, onClose }: Props) {
                       }
                     >
                       {busy?.id === entry.id && busy.action === "install" ? "安装中…" : "安装"}
-                    </button>
+                    </Button>
                   ) : (
                     <>
-                      <button
-                        className="chip"
+                      <Button
+                        size="sm"
+                        variant="secondary"
                         disabled={busy !== null}
                         onClick={() =>
                           void run(entry.id, "enable", async () => {
@@ -148,9 +154,10 @@ export default function MarketPanel({ live, onClose }: Props) {
                         }
                       >
                         {entry.installedState === "enabled" ? "停用" : "启用"}
-                      </button>
-                      <button
-                        className="chip danger"
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="danger"
                         disabled={busy !== null}
                         onClick={() =>
                           void run(entry.id, "remove", async () => {
@@ -160,13 +167,13 @@ export default function MarketPanel({ live, onClose }: Props) {
                         }
                       >
                         移除
-                      </button>
+                      </Button>
                     </>
                   )}
                 </div>
               </article>
             ))}
-            {!entries.length ? <div className="empty-state">本地目录里没有可用条目。</div> : null}
+            {!entries.length ? <EmptyState icon="market" title="暂无可用条目" message="安装扩展后会在这里显示。" /> : null}
           </div>
         )}
 

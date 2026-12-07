@@ -50,12 +50,17 @@ export default function Collaboration() {
 
   const start = async () => {
     if (!live || !projectId) return;
+    const workers = maxWorkers.trim() ? Number(maxWorkers) : NaN;
+    if (!Number.isFinite(workers)) {
+      notify({ tone: "bad", title: "参数无效", message: "最大并发数必须是数字" });
+      return;
+    }
     setRunning(true);
     try {
       const next = await live.runCollaborationReview(projectId, {
         paperRef: paperRef.trim() || undefined,
         roles: role ? [role] : undefined,
-        maxWorkers: maxWorkers.trim() ? Number(maxWorkers) : undefined,
+        maxWorkers: workers || undefined,
       });
       setResult(next);
       runs.reload();
@@ -155,13 +160,13 @@ export default function Collaboration() {
           {projects.error ? <p className="rf-form-error">{projects.error}</p> : null}
         </DataCard>
 
-        <div style={{ height: 18 }} />
+        <div className="rf-spacer-md" />
 
         <SectionTitle title="本次结果" />
         {running ? (
           <LoadingState label="并行审稿中…" />
         ) : !active ? (
-          <EmptyState icon="agent" title="尚无审稿结果" message="选择项目后开始多 Agent 审稿。" />
+          <EmptyState icon="agent" title="暂无审稿结果" message="选择项目后开始多 Agent 审稿。" />
         ) : (
           <>
             <PageGrid cols={4}>
@@ -171,18 +176,18 @@ export default function Collaboration() {
               <StatCard label="Token 总量" value={active.run.totalTokens} icon="usage" />
             </PageGrid>
 
-            <div style={{ height: 14 }} />
+            <div className="rf-spacer-sm" />
 
             <DataCard title="任务明细" icon="branch" subtitle={`run ${active.run.runId}`}>
               <Table
                 columns={taskColumns}
                 rows={active.tasks}
                 rowKey={(row) => row.taskId}
-                empty={<EmptyState icon="inbox" title="没有任务" />}
+                empty={<EmptyState icon="inbox" title="暂无任务" />}
               />
             </DataCard>
 
-            <div style={{ height: 14 }} />
+            <div className="rf-spacer-sm" />
 
             <DataCard title="审稿意见" icon="review" subtitle="每条意见都应带证据引用">
               {active.review ? (
@@ -190,13 +195,13 @@ export default function Collaboration() {
                   {JSON.stringify(active.review, null, 2)}
                 </pre>
               ) : (
-                <EmptyState icon="review" title="没有审稿意见" />
+                <EmptyState icon="review" title="暂无审稿意见" />
               )}
             </DataCard>
           </>
         )}
 
-        <div style={{ height: 18 }} />
+        <div className="rf-spacer-md" />
 
         <SectionTitle title="历史运行" hint={runs.data ? `${runs.data.length} 条` : undefined} />
         <DataCard title="协作审稿历史" icon="list">

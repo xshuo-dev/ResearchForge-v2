@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import type { Preview } from "../lib/types";
 import { formatBytes } from "../lib/format";
+import { Button } from "./ui/Button";
 import Markdown from "./Markdown";
 import { iconFor } from "./Conversation";
 import { CodeEditor, type EditorMode } from "./CodeEditor";
@@ -89,26 +90,26 @@ export default function PreviewOverlay({ preview, path, loading, onClose, onSave
           </div>
           {(preview?.kind === "code" || preview?.kind === "text") && (
             <div className="editor-actions">
-              <button className={mode === "readonly" ? "chip active" : "chip"} onClick={() => setMode("readonly")}>
+              <Button size="sm" variant={mode === "readonly" ? "primary" : "ghost"} onClick={() => setMode("readonly")}>
                 只读
-              </button>
+              </Button>
               {editable && (
-                <button className={mode === "edit" ? "chip active" : "chip"} onClick={() => setMode("edit")}>
+                <Button size="sm" variant={mode === "edit" ? "primary" : "ghost"} onClick={() => setMode("edit")}>
                   编辑
-                </button>
+                </Button>
               )}
-              <button className={mode === "diff" ? "chip active" : "chip"} onClick={() => setMode("diff")}>
+              <Button size="sm" variant={mode === "diff" ? "primary" : "ghost"} onClick={() => setMode("diff")}>
                 差异
-              </button>
+              </Button>
               {mode === "edit" && (
-                <button className="chip primary" onClick={save} disabled={saving || !dirty}>
+                <Button size="sm" variant="primary" onClick={save} disabled={saving || !dirty}>
                   {saving ? "保存中…" : "保存"}
-                </button>
+                </Button>
               )}
               {onDelete && (
-                <button className="chip danger" onClick={remove} disabled={saving}>
+                <Button size="sm" variant="danger" onClick={remove} disabled={saving}>
                   删除
-                </button>
+                </Button>
               )}
             </div>
           )}

@@ -115,7 +115,7 @@ export default function Review() {
                     ))}
                   </ul>
                 ) : (
-                  <EmptyState icon="check" title="没有待决审批" message="当前没有需要人工确认的文件或工具操作。" />
+                  <EmptyState icon="check" title="暂无待决审批" message="当前没有需要人工确认的文件或工具操作。" />
                 )}
               </DataCard>
 
@@ -142,12 +142,12 @@ export default function Review() {
                     ))}
                   </ul>
                 ) : (
-                  <EmptyState icon="research" title="没有等待审核的流程" message="科研流程会在此列出需要人工决策的审核点。" />
+                  <EmptyState icon="research" title="暂无待审核流程" message="科研流程会在此列出需要人工决策的审核点。" />
                 )}
               </DataCard>
             </div>
 
-            <div style={{ height: 18 }} />
+            <div className="rf-spacer-md" />
             <SectionTitle title="已决审批" hint="本次会话内的审批记录" />
             <DataCard title="决策历史" icon="clock">
               {approvals.data && approvals.data.length ? (

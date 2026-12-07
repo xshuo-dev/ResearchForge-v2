@@ -93,7 +93,7 @@ export default function Capabilities() {
         ) : listing.loading ? (
           <LoadingState />
         ) : capabilities.length === 0 ? (
-              <EmptyState title="没有已注册的能力" message="启动本机运行时后，这里会列出全部科研能力。" />
+              <EmptyState title="暂无已注册能力" message="启动本机运行时后，这里会列出全部科研能力。" />
         ) : (
           <div className="rf-grid-2">
             <DataCard title="已注册能力" icon="grid" subtitle={`${capabilities.length} 项能力由统一注册中心管理`}>
@@ -138,7 +138,7 @@ export default function Capabilities() {
                   ))}
                 </>
               ) : (
-                <EmptyState title="选择一项能力" message="查看它完整的输入输出声明与校验规则。" />
+                <EmptyState title="请选择一项能力" message="查看它完整的输入输出声明与校验规则。" />
               )}
             </DataCard>
 
@@ -159,7 +159,7 @@ export default function Capabilities() {
                   </Button>
                 </>
               ) : (
-                <EmptyState title="尚未选择能力" message="从左侧选择一项科研能力。" />
+                <EmptyState title="请选择一项能力" message="从左侧选择一项科研能力。" />
               )}
             </DataCard>
 
@@ -167,7 +167,7 @@ export default function Capabilities() {
               {error ? <ErrorState message={error} /> : result ? (
                 <pre className="rf-cap-result">{result}</pre>
               ) : (
-                <EmptyState title="还没有执行记录" message="执行一项能力后，这里显示后端的真实返回。" />
+                <EmptyState title="暂无执行记录" message="执行一项能力后，这里显示后端的真实返回。" />
               )}
             </DataCard>
           </div>

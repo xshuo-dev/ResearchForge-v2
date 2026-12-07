@@ -60,7 +60,7 @@ code,
 
 .app-shell {
   display: grid;
-  grid-template-columns: 252px minmax(0, 1fr);
+  grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
   /* One explicit row that is allowed to shrink: without this the grid row grows
      to its tallest child and the 1280x720 window starts scrolling the document. */
   grid-template-rows: minmax(0, 1fr);
@@ -71,7 +71,7 @@ code,
 
 .app-main {
   display: grid;
-  grid-template-rows: 46px minmax(0, 1fr) 28px;
+  grid-template-rows: var(--topbar-h) minmax(0, 1fr) var(--statusbar-h);
   min-width: 0;
   min-height: 0;
   overflow: hidden;
@@ -226,9 +226,9 @@ code,
   flex: none;
 }
 
-.dot.ok { background: var(--ok); box-shadow: 0 0 8px rgba(52, 211, 153, 0.6); }
-.dot.bad { background: var(--bad); box-shadow: 0 0 8px rgba(248, 113, 113, 0.55); }
-.dot.warn { background: var(--warn); box-shadow: 0 0 8px rgba(245, 178, 61, 0.5); }
+.dot.ok { background: var(--ok); box-shadow: 0 0 8px var(--ok-glow); }
+.dot.bad { background: var(--bad); box-shadow: 0 0 8px var(--bad-glow); }
+.dot.warn { background: var(--warn); box-shadow: 0 0 8px var(--warn-glow); }
 .dot.info { background: var(--info); }
 .dot.mute { background: var(--mute); }
 
@@ -1300,8 +1300,8 @@ code,
   color: var(--text);
 }
 
-.tok-key { color: #c792ea; }
-.tok-str { color: #97d6a0; }
+.tok-key { color: var(--code-keyword); }
+.tok-str { color: var(--code-string); }
 .tok-comment { color: var(--text-mute); font-style: italic; }
 
 .text-view {
@@ -1469,7 +1469,7 @@ code,
   font-size: 12px;
   border-radius: 999px;
   border: 1px solid var(--line);
-  background: rgba(45, 212, 191, 0.08);
+  background: var(--ok-soft);
   color: var(--accent);
 }
 
@@ -1521,8 +1521,8 @@ code,
   margin: 0;
   padding: 8px 12px;
   border-radius: 8px;
-  border: 1px solid rgba(232, 141, 145, 0.45);
-  background: rgba(232, 141, 145, 0.12);
+  border: 1px solid var(--bad-line);
+  background: var(--bad-soft);
   color: var(--danger);
   font-size: 12px;
 }
@@ -1582,8 +1582,8 @@ code,
   gap: 8px;
   padding: 8px 10px;
   border-radius: 8px;
-  border: 1px dashed rgba(237, 194, 120, 0.6);
-  background: rgba(237, 194, 120, 0.1);
+  border: 1px dashed var(--warn-line);
+  background: var(--warn-soft);
   font-size: 12px;
   color: var(--warn);
 }
@@ -1663,7 +1663,7 @@ code,
 }
 
 .live-event.tone-bad {
-  background: rgba(232, 141, 145, 0.12);
+  background: var(--bad-soft);
 }
 
 .live-seq {
@@ -2047,7 +2047,7 @@ code,
 .pdf-anchors { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .pdf-anchors li { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
 .pdf-canvas { display: flex; justify-content: center; align-items: flex-start; overflow: auto; }
-.pdf-canvas canvas { max-width: 100%; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+.pdf-canvas canvas { max-width: 100%; border: 1px solid var(--line); border-radius: 6px; background: var(--surface-paper); }
 
 .research-overlay {
   position: absolute;
@@ -2161,15 +2161,46 @@ code,
 
 /* Keyboard focus must be visible on every control: the app is used from the keyboard. */
 :focus-visible {
-  outline: 2px solid var(--accent, var(--accent));
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
 }
 
+/* Interactive surfaces get the token ring instead of a hand-rolled shadow so the
+   focus treatment follows the active theme. */
 button:focus-visible,
+a[href]:focus-visible,
+[role="tab"]:focus-visible,
+[role="menuitem"]:focus-visible,
+.rf-btn:focus-visible,
+.rf-icon-btn:focus-visible,
+.rf-input:focus-visible,
+.rf-select:focus-visible,
+.rf-search-input:focus-visible,
+.rf-dropdown-item:focus-visible,
 .chip:focus-visible,
 .ghost-button:focus-visible {
-  box-shadow: 0 0 0 3px rgba(79, 209, 197, 0.28);
+  outline: none;
+  box-shadow: var(--focus-ring);
+  border-radius: var(--radius-sm);
+}
+
+/* Hide the ring for pointer users but never for keyboard users. */
+:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* Screen-reader only helper for icon-only affordances and table captions. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 /* Very wide displays (4K): keep the working columns a readable width instead of
@@ -2184,17 +2215,17 @@ button:focus-visible,
 /* ---------------------------------------------------------------- runtime diagnostics */
 .status-chip.ok {
   color: var(--ok);
-  border-color: rgba(79, 209, 197, 0.45);
+  border-color: var(--ok-line);
 }
 
 .status-chip.bad {
   color: var(--bad);
-  border-color: rgba(255, 120, 120, 0.5);
+  border-color: var(--bad-line);
 }
 
 .status-chip.diag {
   cursor: pointer;
-  background: rgba(79, 209, 197, 0.08);
+  background: var(--accent-soft);
 }
 
 .status-chip.diag:hover {
@@ -2217,7 +2248,7 @@ button:focus-visible,
 }
 
 .runtime-grid dt {
-  color: var(--muted, #9aa4b2);
+  color: var(--muted);
 }
 
 .runtime-grid dd {
@@ -2236,8 +2267,8 @@ button:focus-visible,
 
 .runtime-error {
   white-space: pre-wrap;
-  background: rgba(255, 120, 120, 0.08);
-  border: 1px solid rgba(255, 120, 120, 0.35);
+  background: var(--bad-soft);
+  border: 1px solid var(--bad-line);
   border-radius: 8px;
   padding: 10px 12px;
   max-height: 220px;
@@ -2576,7 +2607,7 @@ button:focus-visible,
   padding: 0 4px;
   border-radius: 999px;
   background: var(--bad);
-  color: #fff;
+  color: var(--text-on-solid);
   font-size: 10px;
   display: grid;
   place-items: center;
@@ -2702,11 +2733,95 @@ button:focus-visible,
 .rf-btn--primary:disabled .rf-icon {
   color: var(--text-mute);
 }
+/* --- legacy class bases (compat shim for pre-rf- panels) ------------------ */
+
+.state-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  line-height: 1.5;
+  border: 1px solid var(--line-strong);
+  color: var(--text-dim);
+  background: var(--panel);
+  white-space: nowrap;
+}
+.state-pill::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.85;
+}
+.state-pill.tone-ok { color: var(--ok); border-color: var(--ok-line); background: var(--ok-soft); }
+.state-pill.tone-bad { color: var(--bad); border-color: var(--bad-line); background: var(--bad-soft); }
+.state-pill.tone-warn { color: var(--warn); border-color: var(--warn-line); background: var(--warn-soft); }
+.state-pill.tone-info { color: var(--info); border-color: var(--info-line); background: var(--info-soft); }
+.state-pill.tone-muted { color: var(--text-mute); border-color: var(--line); background: var(--panel-2); }
+
+.ghost-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line-strong);
+  background: var(--panel);
+  color: var(--text-dim);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease);
+}
+.ghost-button:hover:not(:disabled) { background: var(--panel-hover); border-color: var(--brand); color: var(--text); }
+.ghost-button:active:not(:disabled) { transform: translateY(1px); }
+.ghost-button:disabled { cursor: not-allowed; opacity: 0.45; }
+
+.primary-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--brand);
+  background: var(--brand);
+  color: var(--text-on-brand);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
+}
+.primary-button:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
+.primary-button:active:not(:disabled) { transform: translateY(1px); }
+.primary-button:disabled { cursor: not-allowed; opacity: 0.45; }
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 26px 18px;
+  text-align: center;
+  color: var(--text-dim);
+  font-size: var(--fs-sm);
+  border: 1px dashed var(--line);
+  border-radius: var(--radius);
+}
+.empty-state strong { color: var(--text); font-size: var(--fs-sm); }
+
 .rf-btn--sm { padding: 5px 10px; font-size: var(--fs-xs); }
 .rf-btn--md { padding: 8px 14px; }
 .rf-btn--lg { padding: 11px 20px; font-size: var(--fs-md); }
 .rf-btn--block { display: flex; width: 100%; }
-.rf-btn--primary { background: var(--brand); color: #fff; border-color: var(--brand); }
+.rf-btn--primary { background: var(--brand); color: var(--text-on-brand); border-color: var(--brand); }
 .rf-btn--primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
 [data-theme="dark"] .rf-btn--primary { color: var(--brand-ink); }
 [data-theme="dark"] .rf-btn--primary:disabled { color: var(--text-mute); }
@@ -2714,7 +2829,7 @@ button:focus-visible,
 .rf-btn--secondary:hover:not(:disabled) { background: var(--panel-hover); border-color: var(--brand); color: var(--brand); }
 .rf-btn--ghost { background: transparent; color: var(--text-dim); }
 .rf-btn--ghost:hover:not(:disabled) { background: var(--panel-3); color: var(--text); }
-.rf-btn--danger { background: var(--bad); color: #fff; border-color: var(--bad); }
+.rf-btn--danger { background: var(--bad); color: var(--text-on-solid); border-color: var(--bad); }
 .rf-btn--danger:hover:not(:disabled) { filter: brightness(0.94); }
 .rf-btn--subtle { background: var(--panel-3); color: var(--text); border-color: transparent; }
 .rf-btn--subtle:hover:not(:disabled) { background: var(--panel-hover); }
@@ -2746,7 +2861,7 @@ button:focus-visible,
 .rf-icon-btn--lg { width: 38px; height: 38px; }
 .rf-icon-btn--plain:hover:not(:disabled) { background: var(--panel-3); color: var(--text); }
 .rf-icon-btn--ghost:hover:not(:disabled) { background: var(--panel-3); color: var(--brand); }
-.rf-icon-btn--primary { background: var(--brand); color: #fff; }
+.rf-icon-btn--primary { background: var(--brand); color: var(--text-on-brand); }
 [data-theme="dark"] .rf-icon-btn--primary { color: var(--brand-ink); }
 
 /* ------------------------------------------------------------------ form */
@@ -3095,11 +3210,11 @@ button:focus-visible,
 .rf-empty-action { margin-top: 6px; }
 .rf-loading { display: flex; align-items: center; gap: 10px; padding: 24px; color: var(--text-dim); font-size: var(--fs-sm); }
 .rf-error { display: flex; align-items: center; gap: 12px; padding: 16px; border-radius: var(--radius); background: var(--bad-soft); border: 1px solid var(--bad); }
-.rf-error-icon { display: grid; place-items: center; width: 36px; height: 36px; flex: 0 0 auto; border-radius: var(--radius-sm); background: var(--bad); color: #fff; }
+.rf-error-icon { display: grid; place-items: center; width: 36px; height: 36px; flex: 0 0 auto; border-radius: var(--radius-sm); background: var(--bad); color: var(--text-on-solid); }
 .rf-error-body { flex: 1 1 auto; min-width: 0; }
 .rf-error-body strong { display: block; font-size: var(--fs-sm); }
 .rf-error-body p { margin: 2px 0 0; font-size: var(--fs-xs); color: var(--text-dim); }
-.rf-error-retry { display: inline-flex; align-items: center; gap: 5px; padding: 6px 10px; border-radius: var(--radius-sm); background: var(--bad); color: #fff; font-size: var(--fs-xs); cursor: pointer; }
+.rf-error-retry { display: inline-flex; align-items: center; gap: 5px; padding: 6px 10px; border-radius: var(--radius-sm); background: var(--bad); color: var(--text-on-solid); font-size: var(--fs-xs); cursor: pointer; }
 
 /* -------------------------------------------------------------------- flow */
 .rf-timeline { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
@@ -3127,11 +3242,11 @@ button:focus-visible,
 }
 .rf-timeline-item:last-child .rf-timeline-node::before { display: none; }
 .rf-timeline-connector { display: none; }
-.rf-timeline-item.is-done .rf-timeline-node { background: var(--ok); color: #fff; }
-.rf-timeline-item.is-active .rf-timeline-node { background: var(--brand); color: #fff; }
-.rf-timeline-item.is-error .rf-timeline-node { background: var(--bad); color: #fff; }
+.rf-timeline-item.is-done .rf-timeline-node { background: var(--ok); color: var(--text-on-solid); }
+.rf-timeline-item.is-active .rf-timeline-node { background: var(--brand); color: var(--text-on-brand); }
+.rf-timeline-item.is-error .rf-timeline-node { background: var(--bad); color: var(--text-on-solid); }
 .rf-timeline-item.is-pending .rf-timeline-node { background: var(--panel-3); color: var(--text-mute); border: 1px solid var(--line-strong); }
-.rf-timeline-pulse { width: 10px; height: 10px; border-radius: 999px; background: #fff; animation: rf-pulse 1.4s var(--ease) infinite; }
+.rf-timeline-pulse { width: 10px; height: 10px; border-radius: 999px; background: var(--text-on-solid); animation: rf-pulse 1.4s var(--ease) infinite; }
 .rf-timeline-body { padding-top: 2px; flex: 1 1 auto; min-width: 0; }
 .rf-timeline-head { display: flex; align-items: center; gap: 8px; }
 .rf-timeline-head strong { font-size: var(--fs-sm); }
@@ -4242,4 +4357,196 @@ button:focus-visible,
   .rf-topbar-search { width: 200px; }
   .rf-topbar-project { max-width: 150px; }
   .rf-model-provider { display: none; }
+}
+
+@media (max-width: 1024px) {
+  /* Two-column page grids collapse to one column on tablet widths. */
+  .rf-page-grid--2 { grid-template-columns: minmax(0, 1fr) !important; }
+  .rf-page-grid--3 { grid-template-columns: minmax(0, 1fr) !important; }
+  .rf-page-grid--4 { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .rf-page-grid--4 > * { min-width: 0; }
+
+  /* Field rows stack vertically. */
+  .rf-field-row { flex-direction: column; align-items: stretch !important; }
+
+  /* Thesis studio: three-column grid becomes single column. */
+  .thesis-grid { grid-template-columns: 1fr !important; }
+  .thesis-grid.wide { grid-template-columns: 1fr !important; }
+
+  /* Research overlay: allow scrolling instead of clipping. */
+  .research-overlay { overflow-y: auto !important; }
+  .research-grid { grid-template-columns: 1fr !important; }
+
+  /* Live panel and market panel grids collapse. */
+  .rf-live-grid { grid-template-columns: 1fr !important; }
+  .rf-market-grid { grid-template-columns: 1fr !important; }
+}
+
+/* ------------------------------------------------------------ design system v2
+ * Motion, skeleton, touch and table refinements. All values come from
+ * tokens.css so a theme change stays a one-file edit.
+ */
+
+/* Typographic rhythm: headings share a tighter line box and optical spacing, and
+   the eyebrow style gives section labels a consistent small-caps treatment. */
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  letter-spacing: var(--ls-tight);
+  line-height: var(--lh-tight);
+}
+
+.rf-eyebrow,
+.rf-group-label {
+  font-size: var(--fs-2xs);
+  font-weight: 600;
+  letter-spacing: var(--ls-caps);
+  text-transform: uppercase;
+  color: var(--text-mute);
+}
+
+/* Skeleton loading: content-shaped placeholders instead of a lone spinner. */
+@keyframes rf-skeleton-shine {
+  from { background-position: 120% 0; }
+  to { background-position: -20% 0; }
+}
+
+.rf-skeleton {
+  display: block;
+  border-radius: var(--radius-sm);
+  background-color: var(--skeleton-base);
+  background-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--skeleton-shine) 45%,
+    var(--skeleton-shine) 55%,
+    transparent 100%
+  );
+  background-size: 220% 100%;
+  background-repeat: no-repeat;
+  animation: rf-skeleton-shine 1.4s ease-in-out infinite;
+}
+
+.rf-skeleton--text { height: 10px; margin: 6px 0; }
+.rf-skeleton--title { height: 16px; width: 42%; margin-bottom: 10px; }
+.rf-skeleton--pill { height: 18px; width: 74px; border-radius: var(--radius-pill); }
+.rf-skeleton--circle { width: 32px; height: 32px; border-radius: 50%; }
+.rf-skeleton--block { height: 96px; }
+.rf-skeleton--row { height: 34px; margin-bottom: 6px; border-radius: var(--radius-xs); }
+
+.rf-skeleton-stack { display: grid; gap: var(--sp-2); }
+.rf-skeleton-card { padding: var(--sp-5); border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); }
+
+/* Keep spacing rhythm honest when several placeholders are used inline. */
+.rf-skeleton-inline { display: inline-block; vertical-align: middle; }
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+  .rf-skeleton {
+    animation: none;
+    background-image: none;
+  }
+  .rf-spinner {
+    animation-duration: 1.4s !important;
+    animation-iteration-count: infinite !important;
+  }
+}
+
+/* Coarse pointers (touch) get comfortable hit targets without changing density
+   for mouse users. */
+@media (pointer: coarse) {
+  .rf-btn--sm,
+  .rf-icon-btn--sm { min-height: 32px; min-width: 32px; }
+  .rf-tab { min-height: 36px; }
+  .rf-dropdown-item { min-height: 40px; }
+}
+
+/* Tables: header stays readable on long scrolls, rows are focusable when
+   clickable, and numeric cells align their digits. */
+.rf-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--panel);
+  backdrop-filter: blur(4px);
+}
+
+.rf-table th,
+.rf-table td { font-variant-numeric: tabular-nums; }
+
+.rf-table tr.is-clickable:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+/* Light theme: the scrollbar thumb needs a lighter frame than the dark canvas. */
+[data-theme="light"] ::-webkit-scrollbar-thumb {
+  border-color: var(--bg);
+  background: var(--line-strong);
+}
+
+/* Long-form thesis text reads better with a measured line length. */
+.thesis-body,
+.rf-prose {
+  max-width: 74ch;
+  line-height: var(--lh-body);
+}
+
+/* Disabled controls should read as inert but still pass contrast. */
+button:disabled,
+.rf-btn:disabled,
+.rf-icon-btn:disabled {
+  opacity: 0.5;
+  filter: saturate(0.6);
+}
+
+/* Layout utilities used by pages instead of ad-hoc inline spacers. */
+.rf-stack-sm { display: grid; gap: var(--sp-4); }.rf-stack-md { display: grid; gap: var(--sp-5); }
+.rf-stack-lg { display: grid; gap: var(--sp-6); }
+
+/* Horizontal row of status badges. */
+.rf-badge-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+/* Header row that pairs a tab strip with a trailing status label. */
+.run-tabs {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  min-width: 0;
+}
+
+/* Vertical rhythm between page sections, expressed in the spacing scale. */
+.rf-spacer-sm { height: var(--sp-4); }
+.rf-spacer-md { height: var(--sp-6); }
+.rf-spacer-lg { height: var(--sp-7); }
+
+/* Invalid controls: the border and focus ring both switch to the danger token so
+   the error is visible without relying on the message alone. */
+.rf-input.is-invalid,
+.rf-select[aria-invalid="true"],
+.rf-search-input[aria-invalid="true"] {
+  border-color: var(--bad);
+}
+
+.rf-input.is-invalid:focus-visible,
+.rf-select[aria-invalid="true"]:focus-visible,
+.rf-search-input[aria-invalid="true"]:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--bad-soft);
 }

@@ -60,7 +60,7 @@ export default function Knowledge() {
 
             <DataCard title="文件" icon="folder" subtitle={selected ? selected.name : "尚未选择项目"}>
               {!projectId ? (
-                <EmptyState icon="folder" title="选择一个项目" message="从工作区下拉中选择项目以浏览文件。" />
+                <EmptyState icon="folder" title="请选择项目" message="从工作区下拉中选择项目以浏览文件。" />
               ) : files.loading ? (
                 <LoadingState label="读取文件…" />
               ) : files.error ? (
@@ -80,21 +80,18 @@ export default function Knowledge() {
                   ))}
                 </ul>
               ) : (
-                <EmptyState icon="folder" title="空目录" message="该项目还没有文件。" />
+                <EmptyState icon="folder" title="暂无文件" message="该项目还没有文件。" />
               )}
             </DataCard>
 
             <PageGrid cols={2}>
-              <DataCard title="文献沉淀" icon="literature" subtitle="项目中的参考文献与主张">
-                <p className="rf-hint">文献检索与主张管理在“文献”和“证据”页面完成，这里汇总项目内的知识沉淀。</p>
+              <DataCard title="知识入口" icon="literature" subtitle="文献与主张管理在各自页面完成">
+                <p className="rf-hint">本页聚焦工作区文件浏览；文献检索、事实主张与人工批注在以下页面完成：</p>
                 <ul className="rf-kv-list">
-                  <li><span>文献来源</span><strong>{selected ? "见文献页" : "—"}</strong></li>
-                  <li><span>事实主张</span><strong>见证据页</strong></li>
-                  <li><span>人工批注</span><strong>见证据页</strong></li>
+                  <li><span>文献来源</span><Button size="sm" onClick={() => navigate("/literature")}>前往文献</Button></li>
+                  <li><span>事实主张</span><Button size="sm" onClick={() => navigate("/evidence")}>前往证据</Button></li>
+                  <li><span>人工批注</span><Button size="sm" onClick={() => navigate("/evidence")}>前往证据</Button></li>
                 </ul>
-                <div className="rf-card-foot">
-                  <Button size="sm" icon="literature" onClick={() => navigate("/literature")}>前往文献</Button>
-                </div>
               </DataCard>
 
               <DataCard title="文件统计" icon="chart" subtitle="按体积排序">

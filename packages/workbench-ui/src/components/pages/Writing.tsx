@@ -3,8 +3,9 @@ import { useEffect, useState } from "react";
 import type { ThesisWritingResult, ThesisWorkspace } from "../../../../contracts/ts/index";
 import { useWorkbench } from "../WorkbenchContext";
 import { useAsync } from "../../lib/useAsync";
+import { useQueryParam } from "../../lib/router";
 import { PageBody, PageHeader, LiveGuard } from "./Page";
-import { DataCard, EmptyState, StatusBadge } from "../ui/Data";
+import { DataCard, EmptyState, ErrorState, StatusBadge } from "../ui/Data";
 import { Button } from "../ui/Button";
 import { Field, Select } from "../ui/Form";
 import { Tabs } from "../ui/Nav";
@@ -17,8 +18,9 @@ const MODES = [
 ];
 
 export default function Writing() {
-  const { live, notify } = useWorkbench();
-  const [projectId, setProjectId] = useState("");
+  const { live, notify, navigate } = useWorkbench();
+  const seededProject = useQueryParam("project");
+  const [projectId, setProjectId] = useState(seededProject);
   const [chapterId, setChapterId] = useState("");
   const [mode, setMode] = useState("draft");
   const [requirement, setRequirement] = useState("");
@@ -108,8 +110,8 @@ export default function Writing() {
                 />
               </Field>
               <div className="rf-form-actions">
-                <Button icon="spark" onClick={() => void run(false)} disabled={busy}>生成预览</Button>
-                <Button variant="primary" icon="save" onClick={() => void run(true)} disabled={busy} loading={busy}>应用并保存</Button>
+                <Button icon="spark" onClick={() => void run(false)} disabled={busy || !projectId || !chapterId || !requirement.trim()}>生成预览</Button>
+                <Button variant="primary" icon="save" onClick={() => void run(true)} disabled={busy || !projectId || !chapterId || !requirement.trim()} loading={busy}>应用并保存</Button>
               </div>
             </DataCard>
 
@@ -129,9 +131,22 @@ export default function Writing() {
               }
             >
               {tab === "compose" ? (
-                <p className="rf-hint">填写写作要求后点击“生成预览”，结果会显示在“输出”页，确认后再保存。</p>
+                <>
+                  {projects.error && <ErrorState message={projects.error} onRetry={projects.reload} />}
+                  {thesis.error && <ErrorState message={thesis.error} onRetry={thesis.reload} />}
+                  {projectId && !thesis.loading && chapters.length === 0 ? (
+                    <EmptyState
+                      icon="thesis"
+                      title="该章节结构尚未创建"
+                      message="先到论文工作台生成大纲与章节，再回到这里写作。"
+                      action={<Button icon="thesis" onClick={() => navigate(`/thesis?project=${projectId}`)}>打开论文工作台</Button>}
+                    />
+                  ) : (
+                    <p className="rf-hint">填写写作要求后点击“生成预览”，结果会显示在“输出”页，确认后再保存。</p>
+                  )}
+                </>
               ) : !result ? (
-                <EmptyState icon="writing" title="还没有输出" message="生成后在此查看 AI 文本。" />
+                <EmptyState icon="writing" title="暂无输出" message="生成后在此查看 AI 文本。" />
               ) : (
                 <>
                   <div className="rf-result-meta">

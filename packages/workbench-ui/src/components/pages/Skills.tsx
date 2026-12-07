@@ -68,7 +68,7 @@ export default function Skills() {
                     ))}
                   </ul>
                 ) : (
-                  <EmptyState icon="skills" title="还没有技能" message="在“扩展中心”安装已签名的技能包。" />
+                  <EmptyState icon="skills" title="暂无技能" message="在“扩展中心”安装已签名的技能包。" />
                 )}
               </DataCard>
 
@@ -80,7 +80,7 @@ export default function Skills() {
                     ))}
                   </ul>
                 ) : (
-                  <EmptyState icon="lock" title="没有启用的技能" message="启用技能后会在运行时加载其能力。" />
+                  <EmptyState icon="lock" title="暂无启用的技能" message="启用技能后会在运行时加载其能力。" />
                 )}
                 <div className="rf-card-foot">
                   <Button size="sm" icon="market" onClick={() => navigate("/market")}>扩展中心</Button>
@@ -88,7 +88,7 @@ export default function Skills() {
               </DataCard>
             </PageGrid>
 
-            <div style={{ height: 18 }} />
+            <div className="rf-spacer-md" />
             <SectionTitle title="许可与来源" hint="技能均来自已签名的扩展目录" />
             <DataCard title="技能来源" icon="shield">
               {skills.data && skills.data.length ? (

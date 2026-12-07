@@ -35,3 +35,24 @@ export function useRoute(): [string, (path: string) => void] {
 export function splitPath(path: string): string[] {
   return path.split("/").filter(Boolean);
 }
+
+/** Read a query parameter from the hash route, or null when absent. */
+export function readQueryParam(name: string): string | null {
+  if (typeof window === "undefined") return null;
+  const raw = window.location.hash.replace(/^#/, "");
+  const queryIndex = raw.indexOf("?");
+  if (queryIndex < 0) return null;
+  const params = new URLSearchParams(raw.slice(queryIndex + 1));
+  const value = params.get(name);
+  return value && value.trim() ? value : null;
+}
+
+/**
+ * Seed local page state from a route query parameter (e.g. `?project=abc`).
+ * Pages call this once on mount so a hand-off from another page can preselect
+ * the project without a second picker.
+ */
+export function useQueryParam(name: string): string {
+  const [value] = useState<string>(() => readQueryParam(name) ?? "");
+  return value;
+}

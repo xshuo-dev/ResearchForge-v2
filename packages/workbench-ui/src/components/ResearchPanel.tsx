@@ -11,6 +11,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 
 import type { LiveClient, ResearchCommand, ResearchRun } from "../../../contracts/ts/index";
 import { formatClock } from "../lib/format";
+import { Button } from "./ui/Button";
+import { StatusBadge, type BadgeTone } from "./ui/Data";
 
 function shortPath(value: string): string {
   const parts = value.split(/[\\/]/).filter(Boolean);
@@ -71,7 +73,33 @@ function tone(status: string): string {
   if (["done", "approved", "pass", "ok", "supported"].includes(status)) return "tone-ok";
   if (["failed", "rejected", "mismatch", "unsupported"].includes(status)) return "tone-bad";
   if (["waiting", "partial", "needs_review"].includes(status)) return "tone-warn";
+  if (["running", "queued", "pending", "in_progress", "active"].includes(status)) return "tone-warn";
+  if (["cancelled", "canceled", "skipped", "idle"].includes(status)) return "tone-muted";
   return "";
+}
+
+/** Map the legacy tone class to the semantic badge tone used by StatusBadge. */
+function badgeTone(status: string): BadgeTone {
+  const value = tone(status);
+  if (value === "tone-ok") return "ok";
+  if (value === "tone-bad") return "bad";
+  if (value === "tone-warn") return "warn";
+  return "mute";
+}
+
+const TERMINAL_STAGE_STATUSES = ["done", "failed", "skipped", "cancelled", "completed", "pass", "approved", "rejected", "ok", "supported", "mismatch", "unsupported"];
+
+/** Derive the visible lifecycle label of a run: waiting > decision > finished > running. */
+function runState(run: ResearchRun | null): { label: string; tone: BadgeTone } {
+  if (!run) return { label: "未开始", tone: "mute" };
+  if (run.waiting) return { label: "等待审核", tone: "warn" };
+  if (run.decision === "approved") return { label: "已批准", tone: "ok" };
+  if (run.decision === "rejected") return { label: "已拒绝", tone: "bad" };
+  const statuses = (run.steps ?? []).map((step) => step.status ?? "");
+  if (statuses.length > 0 && statuses.every((status) => TERMINAL_STAGE_STATUSES.includes(status))) {
+    return { label: "已完成", tone: "ok" };
+  }
+  return { label: "运行中", tone: "warn" };
 }
 
 export function ResearchPanel({ live, projectId, onClose }: Props) {
@@ -210,12 +238,10 @@ export function ResearchPanel({ live, projectId, onClose }: Props) {
           <span className="muted">LangGraph 阶段图 + 本地执行器；人工审核点必须由你决定</span>
         </div>
         <div className="research-head-actions">
-          <span className={"state-pill " + (current?.waiting ? "tone-warn" : "tone-ok")}>
-            {current?.waiting ? "等待审核" : current ? "已完成" : "未开始"}
-          </span>
-          <button className="chip" onClick={onClose}>
+          <StatusBadge tone={runState(current).tone} label={runState(current).label} dot />
+          <Button size="sm" variant="secondary" onClick={onClose}>
             关闭
-          </button>
+          </Button>
         </div>
       </header>
 
@@ -245,18 +271,18 @@ export function ResearchPanel({ live, projectId, onClose }: Props) {
               <input value={dataset} onChange={(event) => setDataset(event.target.value)} />
             </label>
             <div className="research-actions">
-              <button className="chip primary" disabled={busy} onClick={() => void start()}>
+              <Button size="sm" variant="primary" disabled={busy} onClick={() => void start()}>
                 开始运行
-              </button>
-              <button className="chip" disabled={busy || !current || !current.waiting} onClick={() => void decide("approve")}>
+              </Button>
+              <Button size="sm" variant="secondary" disabled={busy || !current || !current.waiting} onClick={() => void decide("approve")}>
                 批准
-              </button>
-              <button className="chip danger" disabled={busy || !current || !current.waiting} onClick={() => void decide("reject")}>
+              </Button>
+              <Button size="sm" variant="danger" disabled={busy || !current || !current.waiting} onClick={() => void decide("reject")}>
                 拒绝
-              </button>
-              <button className="chip" disabled={busy || !current || !current.waiting} onClick={() => void cancelRun()}>
+              </Button>
+              <Button size="sm" variant="secondary" disabled={busy || !current || !current.waiting} onClick={() => void cancelRun()}>
                 取消
-              </button>
+              </Button>
             </div>
             <p className="muted small">项目：{projectId || "（先在“本地执行”里选择项目）"}</p>
           </div>
@@ -290,22 +316,27 @@ export function ResearchPanel({ live, projectId, onClose }: Props) {
             <strong>监督命令</strong>
             <div className="research-row">
               <input value={argvText} onChange={(event) => setArgvText(event.target.value)} />
-              <button className="chip" disabled={busy || !projectId} onClick={() => void runCommand()}>
+              <Button size="sm" variant="secondary" disabled={busy || !projectId} onClick={() => void runCommand()}>
                 运行
-              </button>
+              </Button>
             </div>
             <ul className="research-list commands">
               {commands.slice(0, 6).map((command) => (
                 <li key={command.runId}>
                   <code>{command.argv.join(" ")}</code>
-                  <span className={"state-pill " + (command.running ? "tone-warn" : command.exitCode === 0 ? "tone-ok" : "tone-bad")}>
-                    {command.running ? "运行中" : `exit ${command.exitCode === null || command.exitCode === undefined ? "?" : command.exitCode}`}
-                  </span>
+                  <StatusBadge
+                    tone={command.running ? "warn" : command.exitCode === 0 ? "ok" : "bad"}
+                    label={
+                      command.running
+                        ? "运行中"
+                        : `exit ${command.exitCode === null || command.exitCode === undefined ? "?" : command.exitCode}`
+                    }
+                  />
                   <span className="muted small">{command.seconds ? `${command.seconds}s` : ""}</span>
                   {command.running && (
-                    <button className="chip danger" onClick={() => void cancelCommand(command.runId)}>
+                    <Button size="sm" variant="danger" onClick={() => void cancelCommand(command.runId)}>
                       终止
-                    </button>
+                    </Button>
                   )}
                 </li>
               ))}
@@ -345,7 +376,7 @@ export function ResearchPanel({ live, projectId, onClose }: Props) {
                   <code>{claim.label}</code>
                   <span>{claim.claimed}</span>
                   <span className="muted small">{claim.actual === null || claim.actual === undefined ? "未找到" : claim.actual}</span>
-                  <span className={"state-pill " + tone(claim.status)}>{claim.status}</span>
+                  <StatusBadge tone={badgeTone(claim.status)} label={claim.status} />
                 </li>
               ))}
               {!claims.length && <li className="muted">没有可核验的数字</li>}
@@ -377,9 +408,7 @@ export function ResearchPanel({ live, projectId, onClose }: Props) {
                   <button className="link" onClick={() => setCurrent(run)}>
                     {run.createdAt ? formatClock(run.createdAt) : run.runId.slice(0, 10)}
                   </button>
-                  <span className={"state-pill " + (run.waiting ? "tone-warn" : "tone-ok")}>
-                    {run.waiting ? "待审核" : run.decision ?? "完成"}
-                  </span>
+                  <StatusBadge tone={runState(run).tone} label={runState(run).label} dot />
                   <span className="muted small">{run.degree === "postgraduate" ? "硕士" : "本科"}</span>
                 </li>
               ))}

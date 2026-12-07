@@ -1,7 +1,14 @@
-import { useRef, useState, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from "react";
+import { createContext, useContext, useId, useRef, useState, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from "react";
 
 import { Icon } from "../../lib/icons";
 import { IconButton } from "./Button";
+
+interface FieldControlContextValue {
+  describedBy?: string;
+  invalid?: boolean;
+}
+
+const FieldContext = createContext<FieldControlContextValue>({});
 
 export interface FieldProps {
   label?: ReactNode;
@@ -12,18 +19,35 @@ export interface FieldProps {
   className?: string;
 }
 
-/** Label + control + hint/error wrapper used across forms. */
+/**
+ * Label + control + hint/error wrapper used across forms. The label wraps the
+ * control (implicit association) and the hint/error text is linked to it through
+ * `aria-describedby`, so screen readers read the reason a field is invalid.
+ */
 export function Field({ label, hint, error, required, children, className }: FieldProps) {
+  const baseId = useId();
+  const hintId = `${baseId}-hint`;
+  const errorId = `${baseId}-error`;
+  const describedBy = error ? errorId : hint ? hintId : undefined;
+
   return (
     <label className={["rf-field", className ?? ""].filter(Boolean).join(" ")}>
       {label ? (
         <span className="rf-field-label">
           {label}
-          {required ? <span className="rf-req">*</span> : null}
+          {required ? <span className="rf-req" aria-hidden="true">*</span> : null}
         </span>
       ) : null}
-      {children}
-      {error ? <span className="rf-field-error">{error}</span> : hint ? <span className="rf-field-hint">{hint}</span> : null}
+      <FieldContext.Provider value={{ describedBy, invalid: !!error }}>{children}</FieldContext.Provider>
+      {error ? (
+        <span className="rf-field-error" id={errorId} role="alert">
+          {error}
+        </span>
+      ) : hint ? (
+        <span className="rf-field-hint" id={hintId}>
+          {hint}
+        </span>
+      ) : null}
     </label>
   );
 }
@@ -35,11 +59,17 @@ export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
 
 /** Text / number / password input with optional leading icon. */
 export function Input({ icon, invalid, className, ...rest }: InputProps) {
-  const classes = ["rf-input", invalid ? "is-invalid" : "", className ?? ""].filter(Boolean).join(" ");
+  const field = useContext(FieldContext);
+  const classes = ["rf-input", invalid || field.invalid ? "is-invalid" : "", className ?? ""].filter(Boolean).join(" ");
   return (
     <span className="rf-input-wrap">
       {icon ? <span className="rf-input-icon"><Icon name={icon} size={15} /></span> : null}
-      <input className={classes} {...rest} />
+      <input
+        className={classes}
+        aria-invalid={invalid || field.invalid || undefined}
+        aria-describedby={field.describedBy}
+        {...rest}
+      />
     </span>
   );
 }
@@ -54,10 +84,11 @@ export interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
 }
 
 export function Select({ options, className, children, ...rest }: SelectProps) {
+  const field = useContext(FieldContext);
   const classes = ["rf-select", className ?? ""].filter(Boolean).join(" ");
   return (
     <span className="rf-select-wrap">
-      <select className={classes} {...rest}>
+      <select className={classes} aria-invalid={field.invalid || undefined} aria-describedby={field.describedBy} {...rest}>
         {options
           ? options.map((option) => (
               <option key={option.value} value={option.value}>
@@ -66,7 +97,7 @@ export function Select({ options, className, children, ...rest }: SelectProps) {
             ))
           : children}
       </select>
-      <span className="rf-select-caret"><Icon name="chevronDown" size={14} /></span>
+      <span className="rf-select-caret" aria-hidden="true"><Icon name="chevronDown" size={14} /></span>
     </span>
   );
 }
@@ -86,6 +117,8 @@ export function SearchBar({ value, onChange, onSearch, placeholder = "搜索…"
       <span className="rf-search-icon"><Icon name="search" size={15} /></span>
       <input
         className="rf-search-input"
+        type="search"
+        aria-label={placeholder}
         value={value}
         placeholder={placeholder}
         onChange={(event) => onChange(event.target.value)}
@@ -124,6 +157,8 @@ export function FileUpload({ accept, multiple = false, onFiles, label, hint, cla
         accept={accept}
         multiple={multiple}
         hidden
+        tabIndex={-1}
+        aria-hidden="true"
         onChange={(event) => {
           const files = Array.from(event.target.files ?? []);
           if (files.length) {

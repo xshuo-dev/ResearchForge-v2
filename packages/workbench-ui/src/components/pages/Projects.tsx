@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import type {
   ProjectBudget,
@@ -17,6 +17,7 @@ import {
   EmptyState,
   ErrorState,
   LoadingState,
+  Skeleton,
   StatusBadge,
 } from "../ui/Data";
 import { Button, IconButton } from "../ui/Button";
@@ -39,7 +40,7 @@ const MEMORY_KINDS = [
 const RISK_SEVERITIES = ["low", "medium", "high", "critical"];
 
 export default function Projects() {
-  const { live, notify } = useWorkbench();
+  const { live, notify, navigate } = useWorkbench();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [newOpen, setNewOpen] = useState(false);
   const [name, setName] = useState("");
@@ -47,6 +48,13 @@ export default function Projects() {
   const [search, setSearch] = useState("");
   const [searchDebounced, setSearchDebounced] = useState("");
   const [editOpen, setEditOpen] = useState(false);
+  // Edit dialog holds its own draft fields; the read-only project row is
+  // only the starting point (previously the dialog was readOnly end-to-end,
+  // so saving could never change anything).
+  const [editName, setEditName] = useState("");
+  const [editTopic, setEditTopic] = useState("");
+  const [editDiscipline, setEditDiscipline] = useState("");
+  const searchTimer = useRef<number | undefined>(undefined);
   const [cloneOpen, setCloneOpen] = useState(false);
   const [cloneName, setCloneName] = useState("");
   const [cloning, setCloning] = useState(false);
@@ -116,9 +124,16 @@ export default function Projects() {
 
   const onSearchChange = (value: string) => {
     setSearch(value);
-    window.clearTimeout((window as unknown as { __rfSearchTimer?: number }).__rfSearchTimer);
-    const timer = window.setTimeout(() => setSearchDebounced(value), 250);
-    (window as unknown as { __rfSearchTimer?: number }).__rfSearchTimer = timer;
+    window.clearTimeout(searchTimer.current);
+    searchTimer.current = window.setTimeout(() => setSearchDebounced(value), 250);
+  };
+
+  const openEdit = () => {
+    if (!selected) return;
+    setEditName(selected.name);
+    setEditTopic(selected.topic ?? "");
+    setEditDiscipline(selected.discipline ?? "");
+    setEditOpen(true);
   };
 
   const saveEdit = async () => {
@@ -126,10 +141,10 @@ export default function Projects() {
     setSaving(true);
     try {
       const updated = await live.updateProject(selectedId, {
-        name: selected?.name,
-        topic: selected?.topic ?? "",
+        name: (editName.trim() || (selected?.name ?? "")),
+        topic: editTopic,
         description: selected?.description ?? "",
-        discipline: selected?.discipline ?? "",
+        discipline: editDiscipline,
       });
       setEditOpen(false);
       projects.reload();
@@ -140,6 +155,10 @@ export default function Projects() {
       setSaving(false);
     }
   };
+
+  const canCreate = Boolean(live) && name.trim().length > 0;
+  const canSaveEdit = Boolean(live) && Boolean(selectedId);
+  const canClone = Boolean(live) && Boolean(selectedId);
 
   const clone = async () => {
     if (!live || !selectedId) return;
@@ -252,7 +271,11 @@ export default function Projects() {
               }
             >
               {projects.loading ? (
-                <LoadingState label="读取项目…" />
+                <div className="rf-skeleton-stack" aria-hidden="true">
+                  {Array.from({ length: 5 }).map((_, index) => (
+                    <Skeleton key={index} variant="row" height={54} />
+                  ))}
+                </div>
               ) : projects.error ? (
                 <ErrorState message={projects.error} onRetry={projects.reload} />
               ) : projects.data && projects.data.length ? (
@@ -285,7 +308,7 @@ export default function Projects() {
               actions={
                 selected ? (
                   <div className="rf-row-actions">
-                    <IconButton icon="edit" title="编辑项目" onClick={() => setEditOpen(true)} />
+                    <IconButton icon="edit" title="编辑项目" onClick={() => void openEdit()} />
                     <IconButton icon="copy" title="克隆项目" onClick={() => setCloneOpen(true)} />
                     <IconButton icon="refresh" title="刷新" onClick={reloadAll} />
                   </div>
@@ -293,7 +316,7 @@ export default function Projects() {
               }
             >
               {!selectedId ? (
-                <EmptyState icon="folder" title="选择一个项目" message="从左侧选择项目以浏览其研究信息与文件。" />
+                <EmptyState icon="folder" title="请选择项目" message="从左侧选择项目以浏览其研究信息与文件。" />
               ) : (
                 <PageGrid cols={1}>
                   <section className="rf-section">
@@ -396,7 +419,7 @@ export default function Projects() {
                         <span className="rf-meta"><b>任务</b>{budget.data.tasks}</span>
                         <span className="rf-meta"><b>模型调用</b>{budget.data.calls}</span>
                         <span className="rf-meta"><b>Token</b>{budget.data.tokens}</span>
-                        <span className="rf-meta"><b>成本（元）</b>{budget.data.costCny.toFixed(4)}</span>
+                        <span className="rf-meta"><b>成本（元）</b>{(budget.data?.costCny ?? 0).toFixed(4)}</span>
                         <span className="rf-meta"><b>账本条目</b>{budget.data.ledgerEntries}</span>
                       </div>
                     ) : null}
@@ -422,17 +445,33 @@ export default function Projects() {
                         ))}
                       </ul>
                     ) : (
-                      <EmptyState icon="folder" title="空目录" message="该项目还没有文件。" />
+                      <EmptyState icon="folder" title="暂无文件" message="该项目还没有文件。" />
                     )}
                   </section>
                 </PageGrid>
               )}
+              {selectedId ? (
+                <div className="rf-card-foot">
+                  <Button size="sm" icon="literature" onClick={() => navigate(`/literature?project=${selectedId}`)}>
+                    文献检索
+                  </Button>
+                  <Button size="sm" icon="evidence" onClick={() => navigate(`/evidence?project=${selectedId}`)}>
+                    登记证据
+                  </Button>
+                  <Button size="sm" icon="thesis" onClick={() => navigate(`/thesis?project=${selectedId}`)}>
+                    论文工作台
+                  </Button>
+                  <Button size="sm" icon="writing" onClick={() => navigate(`/writing?project=${selectedId}`)}>
+                    AI 写作
+                  </Button>
+                </div>
+              ) : null}
             </DataCard>
           </PageGrid>
         ) : null}
       </PageBody>
 
-      <Dialog
+    <Dialog
         open={newOpen}
         onClose={() => setNewOpen(false)}
         title="新建项目"
@@ -440,7 +479,7 @@ export default function Projects() {
         footer={
           <>
             <Button variant="ghost" onClick={() => setNewOpen(false)}>取消</Button>
-            <Button variant="primary" icon="check" onClick={() => void create()} loading={creating}>创建</Button>
+            <Button variant="primary" icon="check" onClick={() => void create()} loading={creating} disabled={!canCreate}>创建</Button>
           </>
         }
       >
@@ -457,18 +496,18 @@ export default function Projects() {
         footer={
           <>
             <Button variant="ghost" onClick={() => setEditOpen(false)}>取消</Button>
-            <Button variant="primary" icon="check" onClick={() => void saveEdit()} loading={saving}>保存</Button>
+            <Button variant="primary" icon="check" onClick={() => void saveEdit()} loading={saving} disabled={!canSaveEdit}>保存</Button>
           </>
         }
       >
         <Field label="项目名称">
-          <Input value={selected?.name ?? ""} readOnly />
+          <Input value={editName} onChange={(e) => setEditName(e.target.value)} />
         </Field>
         <Field label="研究方向">
-          <Input value={selected?.topic ?? ""} readOnly />
+          <Input value={editTopic} onChange={(e) => setEditTopic(e.target.value)} />
         </Field>
         <Field label="学科领域">
-          <Input value={selected?.discipline ?? ""} readOnly />
+          <Input value={editDiscipline} onChange={(e) => setEditDiscipline(e.target.value)} />
         </Field>
       </Dialog>
 
@@ -480,7 +519,7 @@ export default function Projects() {
         footer={
           <>
             <Button variant="ghost" onClick={() => setCloneOpen(false)}>取消</Button>
-            <Button variant="primary" icon="copy" onClick={() => void clone()} loading={cloning}>克隆</Button>
+            <Button variant="primary" icon="copy" onClick={() => void clone()} loading={cloning} disabled={!canClone}>克隆</Button>
           </>
         }
       >

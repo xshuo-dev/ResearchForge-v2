@@ -8,6 +8,7 @@ import type {
 } from "../../../../contracts/ts/index";
 import { useWorkbench } from "../WorkbenchContext";
 import { useAsync } from "../../lib/useAsync";
+import { useQueryParam } from "../../lib/router";
 import { PageBody, PageHeader, PageGrid, StatCard, SectionTitle, LiveGuard } from "./Page";
 import { DataCard, EmptyState, ErrorState, LoadingState, StatusBadge, Table, type TableColumn } from "../ui/Data";
 import { Button } from "../ui/Button";
@@ -23,7 +24,8 @@ const STATUS_TONE: Record<string, "ok" | "warn" | "bad" | "mute" | "info"> = {
 
 export default function EvidenceGraph() {
   const { live } = useWorkbench();
-  const [projectId, setProjectId] = useState("");
+  const seededProject = useQueryParam("project");
+  const [projectId, setProjectId] = useState(seededProject);
   const [claimId, setClaimId] = useState("");
 
   const projects = useAsync(
@@ -55,7 +57,7 @@ export default function EvidenceGraph() {
   const claimColumns: TableColumn<EvidenceClaim>[] = [
     { key: "text", label: "论点", render: (row) => <span>{row.text}</span> },
     { key: "kind", label: "类型", width: "110px" },
-    { key: "confidence", label: "置信度", width: "90px", align: "right", render: (row) => row.confidence.toFixed(2) },
+    { key: "confidence", label: "置信度", width: "90px", align: "right", render: (row) => Number(row.confidence ?? 0).toFixed(2) },
     { key: "createdAt", label: "创建时间", width: "170px" },
   ];
 
@@ -113,7 +115,7 @@ export default function EvidenceGraph() {
           {claims.error ? <p className="rf-form-error">{claims.error}</p> : null}
         </DataCard>
 
-        <div style={{ height: 18 }} />
+        <div className="rf-spacer-md" />
 
         <SectionTitle title="论点列表" hint={claims.data ? `${claims.data.length} 条` : undefined} />
         <DataCard title="论点" icon="list">
@@ -132,11 +134,11 @@ export default function EvidenceGraph() {
           )}
         </DataCard>
 
-        <div style={{ height: 18 }} />
+        <div className="rf-spacer-md" />
 
         <SectionTitle title="溯源结果" hint="只有来源 DOI 已核验且存在定位信息才算完全可追溯" />
         {!claimId ? (
-          <EmptyState icon="evidence" title="尚未选择论点" message="选择一条论点查看其证据图谱与溯源链。" />
+          <EmptyState icon="evidence" title="请选择论点" message="选择一条论点查看其证据图谱与溯源链。" />
         ) : graph.loading ? (
           <LoadingState label="构建证据图谱…" />
         ) : graph.error ? (
@@ -157,7 +159,7 @@ export default function EvidenceGraph() {
               />
             </PageGrid>
 
-            <div style={{ height: 14 }} />
+            <div className="rf-spacer-sm" />
 
             <DataCard title="论点" icon="evidence">
               <p>{node.claim.text}</p>
@@ -167,17 +169,17 @@ export default function EvidenceGraph() {
               </div>
             </DataCard>
 
-            <div style={{ height: 14 }} />
+            <div className="rf-spacer-sm" />
 
             {node.evidence.length === 0 ? (
-              <EmptyState icon="evidence" title="该论点尚无证据" message="证据关系必须由服务层显式建立，不能由模型自行声明。" />
+              <EmptyState icon="evidence" title="该论点暂无证据" message="证据关系必须由服务层显式建立，不能由模型自行声明。" />
             ) : (
               node.evidence.map((item) => (
                 <DataCard
                   key={item.evidenceId}
                   title={`证据 · ${item.support}`}
                   icon="evidence"
-                  subtitle={`sha256 ${item.quoteSha256.slice(0, 16)}…`}
+                  subtitle={`sha256 ${(item.quoteSha256 ?? "").slice(0, 16)}…`}
                 >
                   <p>{item.quote}</p>
                   <ul className="rf-kv-list">
@@ -208,7 +210,7 @@ export default function EvidenceGraph() {
               ))
             )}
 
-            <div style={{ height: 14 }} />
+            <div className="rf-spacer-sm" />
 
             <DataCard title="溯源链" icon="branch" subtitle="Claim → Evidence → Source → Locator">
               {trace.loading ? (
@@ -216,7 +218,7 @@ export default function EvidenceGraph() {
               ) : trace.error ? (
                 <ErrorState message={trace.error} onRetry={trace.reload} />
               ) : !tr || tr.chains.length === 0 ? (
-                <EmptyState icon="branch" title="没有可追溯链" message="证据尚未关联到任何原始来源。" />
+                <EmptyState icon="branch" title="暂无可追溯链" message="证据尚未关联到任何原始来源。" />
               ) : (
                 <ul className="rf-kv-list">
                   {tr.chains.map((chain, index) => (

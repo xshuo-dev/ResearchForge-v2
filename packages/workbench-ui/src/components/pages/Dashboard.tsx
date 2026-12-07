@@ -1,13 +1,16 @@
+import { useState } from "react";
+
 import { useWorkbench } from "../WorkbenchContext";
 import { useAsync } from "../../lib/useAsync";
 import { Icon, type IconName } from "../../lib/icons";
 import { formatBytes, relativeTime, stateLabel, stateTone } from "../../lib/format";
 import { PageBody, PageHeader, PageGrid, StatCard, SectionTitle } from "./Page";
-import { DataCard, EmptyState, StatusBadge, Table, type BadgeTone, type TableColumn } from "../ui/Data";
+import { DataCard, EmptyState, ErrorState, LoadingState, Skeleton, StatusBadge, Table, type BadgeTone, type TableColumn } from "../ui/Data";
 import { Button } from "../ui/Button";
 
 export default function Dashboard() {
-  const { client, live, boot, runs, navigate } = useWorkbench();
+  const { client, live, boot, runs, navigate, notify } = useWorkbench();
+  const [refreshing, setRefreshing] = useState(false);
 
   const projects = useAsync(
     () => (live ? live.listProjects() : Promise.resolve([])),
@@ -45,12 +48,27 @@ export default function Dashboard() {
         title="总览"
         subtitle="ResearchForge 运行状态、项目与运行时的全局视图"
         actions={
-          <Button icon="refresh" onClick={() => void client.bootstrap().then(() => navigate("/dashboard"))}>
+          <Button icon="refresh" onClick={async () => {
+            setRefreshing(true);
+            try {
+              await client.bootstrap();
+              await navigate("/dashboard");
+            } catch (cause) {
+              notify({ tone: "bad", title: "刷新失败", message: client.errorMessage(cause) });
+            } finally {
+              setRefreshing(false);
+            }
+          }} loading={refreshing}>
             刷新
           </Button>
         }
       />
       <PageBody>
+        {projects.error ? (
+          <div className="rf-stack-sm">
+            <ErrorState message={client.errorMessage(projects.error)} onRetry={projects.reload} />
+          </div>
+        ) : null}
         <PageGrid cols={4}>
           <StatCard label="运行记录" value={runs.length} hint={`${running} 个进行中`} icon="activity" tone="accent" />
           <StatCard
@@ -62,7 +80,7 @@ export default function Dashboard() {
           />
           <StatCard
             label="项目"
-            value={projects.data ? projects.data.length : "—"}
+            value={projects.loading ? <Skeleton variant="pill" /> : projects.data ? projects.data.length : "—"}
             hint={live ? "本机项目" : "该宿主无本地运行时"}
             icon="projects"
           />
@@ -75,7 +93,7 @@ export default function Dashboard() {
           />
         </PageGrid>
 
-        <div style={{ height: 18 }} />
+        <div className="rf-spacer-md" />
 
         <PageGrid cols={2}>
           <DataCard
@@ -89,7 +107,7 @@ export default function Dashboard() {
             }
           >
             {runs.length === 0 ? (
-              <EmptyState icon="inbox" title="还没有运行记录" message="在“执行工作流”中启动一次真实任务。" />
+              <EmptyState icon="inbox" title="暂无运行记录" message="在“执行工作流”中启动一次真实任务。" />
             ) : (
               <Table columns={columns} rows={runs.slice(0, 8)} rowKey={(row) => row.id} compact />
             )}
@@ -97,7 +115,10 @@ export default function Dashboard() {
 
           <DataCard title="运行时" subtitle="侧车进程与解释器诊断" icon="runtime">
             {!boot ? (
-              <EmptyState icon="refresh" title="正在读取运行时" />
+              <div className="rf-stack-sm">
+                <Skeleton variant="title" />
+                <LoadingState label="正在读取运行时…" />
+              </div>
             ) : (
               <ul className="rf-kv-list">
                 <li><span>模式</span><strong>{boot.app.modeLabel}</strong></li>
@@ -118,7 +139,7 @@ export default function Dashboard() {
           </DataCard>
         </PageGrid>
 
-        <div style={{ height: 18 }} />
+        <div className="rf-spacer-md" />
 
         <SectionTitle title="快捷入口" hint="直达常用工作面" />
         <div className="rf-quick-grid">

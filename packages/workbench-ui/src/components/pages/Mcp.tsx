@@ -60,7 +60,7 @@ export default function Mcp() {
                     ))}
                   </ul>
                 ) : (
-                  <EmptyState icon="mcp" title="没有 MCP 服务器" message="尚未配置外部 MCP 集成。" />
+                  <EmptyState icon="mcp" title="暂无 MCP 服务器" message="尚未配置外部 MCP 集成。" />
                 )}
               </DataCard>
 
@@ -72,7 +72,7 @@ export default function Mcp() {
                     ))}
                   </ul>
                 ) : (
-                  <EmptyState icon="plug" title="没有活跃会话" message="运行外部工具时会在此显示活跃通道。" />
+                  <EmptyState icon="plug" title="暂无活跃会话" message="运行外部工具时会在此显示活跃通道。" />
                 )}
               </DataCard>
 
@@ -90,7 +90,7 @@ export default function Mcp() {
             </PageGrid>
 
             {data.servers.some((server) => server.tools.length) ? (
-              <div style={{ height: 18 }} />
+              <div className="rf-spacer-md" />
             ) : null}
 
             {data.servers.map((server) =>

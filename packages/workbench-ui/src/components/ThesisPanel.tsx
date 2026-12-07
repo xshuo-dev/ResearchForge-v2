@@ -13,6 +13,7 @@ import { Editor } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 
 import type { LiveClient } from "../../../contracts/ts/index";
+import { Button } from "./ui/Button";
 
 type Tab = "chapters" | "literature" | "evidence" | "proof" | "export";
 
@@ -177,23 +178,19 @@ export function ThesisPanel({
   const [aiError, setAiError] = useState<string | null>(null);
   const [aiOutline, setAiOutline] = useState<any | null>(null);
   const [aiPreview, setAiPreview] = useState<any | null>(null);
-
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  const [projectsError, setProjectsError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
     void (async () => {
       try {
         const list = await live.listProjects();
-        if (!cancelled) setProjects(list.map((item: any) => ({ id: item.id, name: item.name })));
-      } catch {
-        // A dead runtime is reported by the diagnostics panel, not by this list.
+        if (!cancelled) {
+          setProjects(list.map((item: any) => ({ id: item.id, name: item.name })));
+          setProjectsError(null);
+        }
+      } catch (cause) {
+        if (!cancelled) setProjectsError(live.errorMessage(cause));
       }
     })();
     return () => {
@@ -225,6 +222,19 @@ export function ThesisPanel({
 
   const chapters = useMemo(() => (space?.chapters || []) as any[], [space]);
   const current = chapters.find((item) => item.chapterId === active) || chapters[0];
+
+  const dirty = Boolean(space && current && draft !== (current.body || ""));
+
+  // Escape closes the panel, but only after confirming unsaved chapter edits.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      if (dirty && !window.confirm("当前章节有未保存的修改，确定要关闭吗？")) return;
+      onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose, dirty]);
 
   useEffect(() => {
     if (current) setDraft(current.body || "");
@@ -264,6 +274,25 @@ export function ThesisPanel({
       setSpace(payload);
       setActive(payload.chapters[0]?.chapterId || "ch_intro");
     });
+
+  /**
+   * A hand-off from another page (or a reopened panel) arrives with a project id.
+   * Adopt it and load the workspace once, instead of asking the user to pick the
+   * same project and press 载入 again.
+   */
+  const handoffRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!initialProjectId || handoffRef.current === initialProjectId) return;
+    handoffRef.current = initialProjectId;
+    setProjectId(initialProjectId);
+    void guard(async () => {
+      const payload = await live.loadThesis(initialProjectId);
+      setSpace(payload);
+      setActive(payload.chapters[0]?.chapterId || "ch_intro");
+    });
+    // guard/live are stable for the lifetime of the panel.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialProjectId]);
 
   const save = () =>
     guard(async () => {
@@ -339,6 +368,10 @@ export function ThesisPanel({
       }
       setAiError(null);
       setAiOutline(null);
+      if (!aiReq.trim()) {
+        setNotice({ tone: "bad", text: "请先填写写作要求。" });
+        return;
+      }
       try {
         const payload = await live.thesisOutline(projectId, aiReq);
         setAiOutline(payload);
@@ -356,6 +389,10 @@ export function ThesisPanel({
       }
       setAiError(null);
       setAiPreview(null);
+      if (!aiReq.trim()) {
+        setNotice({ tone: "bad", text: "请先填写写作要求。" });
+        return;
+      }
       try {
         const payload = await live.thesisWriteChapter(projectId, current.chapterId, {
           requirement: aiReq,
@@ -398,9 +435,9 @@ export function ThesisPanel({
           </span>
         </div>
         <div className="thesis-actions">
-          <button className="chip" onClick={load} disabled={busy || !projectId}>载入</button>
-          <button className="chip" onClick={create} disabled={busy}>新建工作区</button>
-          <button className="chip" onClick={onClose}>关闭</button>
+          <Button size="sm" variant="secondary" onClick={load} disabled={busy || !projectId}>载入</Button>
+          <Button size="sm" variant="secondary" onClick={create} disabled={busy}>新建工作区</Button>
+          <Button size="sm" variant="secondary" onClick={onClose} disabled={busy}>关闭</Button>
         </div>
       </header>
 
@@ -415,6 +452,7 @@ export function ThesisPanel({
               ))}
             </select>
           </label>
+          {projectsError && <p className="thesis-hint thesis-ai-error">{projectsError}</p>}
           <label>
             新建项目
             <span className="thesis-newproject">
@@ -423,7 +461,7 @@ export function ThesisPanel({
                 placeholder="例如：注意力机制小样本复现"
                 onChange={(event) => setNewProjectName(event.target.value)}
               />
-              <button className="chip" onClick={createProject} disabled={busy}>新建项目</button>
+              <Button size="sm" variant="secondary" onClick={createProject} disabled={busy}>新建项目</Button>
             </span>
           </label>
           <label>标题<input value={title} onChange={(event) => setTitle(event.target.value)} /></label>
@@ -479,10 +517,10 @@ export function ThesisPanel({
                 <div className="thesis-toolbar">
                   <strong>{current?.title}</strong>
                   <div>
-                    <button className="chip" onClick={() => setView(view === "rich" ? "markdown" : "rich")}>
+                    <Button size="sm" variant="secondary" onClick={() => setView(view === "rich" ? "markdown" : "rich")}>
                       {view === "rich" ? "查看 Markdown" : "所见即所得"}
-                    </button>
-                    <button className="chip primary" onClick={save} disabled={busy || !current}>保存</button>
+                    </Button>
+                    <Button size="sm" variant="primary" onClick={save} disabled={busy || !current}>保存</Button>
                   </div>
                 </div>
                 {view === "rich" ? (
@@ -500,7 +538,7 @@ export function ThesisPanel({
                 <div className="thesis-ai">
                   <div className="thesis-toolbar">
                     <strong>AI 写作（DeepSeek）</strong>
-                    <button className="chip" onClick={runOutline} disabled={busy || !projectId}>生成大纲</button>
+                    <Button size="sm" variant="secondary" onClick={runOutline} disabled={busy || !projectId}>生成大纲</Button>
                   </div>
                   <div className="thesis-row">
                     <input
@@ -525,14 +563,15 @@ export function ThesisPanel({
                   </div>
                   <div className="thesis-row">
                     {WRITE_MODES.map((item) => (
-                      <button
+                      <Button
                         key={item.id}
-                        className="chip"
+                        size="sm"
+                        variant="secondary"
                         onClick={() => runWrite(item.id)}
                         disabled={busy || !current}
                       >
                         {item.label}
-                      </button>
+                      </Button>
                     ))}
                   </div>
                   {aiError && <p className="thesis-hint thesis-ai-error">{aiError}</p>}
@@ -548,9 +587,9 @@ export function ThesisPanel({
                         <span className="thesis-meta">
                           {modeLabel(aiPreview.mode)} · {aiPreview.model} · {aiPreview.totalTokens} tokens · 尚未保存
                         </span>
-                        <button className="chip primary" onClick={adoptAi} disabled={busy}>
+                        <Button size="sm" variant="primary" onClick={adoptAi} disabled={busy}>
                           采纳并保存
-                        </button>
+                        </Button>
                       </div>
                       <pre className="thesis-plain small">{aiPreview.text}</pre>
                     </div>
@@ -576,7 +615,7 @@ export function ThesisPanel({
                     <option value="arxiv">arXiv</option>
                   </select>
                   <input value={query} onChange={(event) => setQuery(event.target.value)} />
-                  <button className="chip primary" onClick={search} disabled={busy}>检索</button>
+                  <Button size="sm" variant="primary" onClick={search} disabled={busy}>检索</Button>
                 </div>
                 <ul className="thesis-works">
                   {works.map((work) => (
@@ -601,7 +640,7 @@ export function ThesisPanel({
                   value={bibtex}
                   onChange={(event) => setBibtex(event.target.value)}
                 />
-                <button className="chip" onClick={importRecords} disabled={busy || !bibtex.trim()}>导入 BibTeX</button>
+                <Button size="sm" variant="secondary" onClick={importRecords} disabled={busy || !bibtex.trim()}>导入 BibTeX</Button>
               </aside>
             </div>
           )}
@@ -615,7 +654,7 @@ export function ThesisPanel({
                 </div>
                 <div className="thesis-row">
                   <input placeholder="登记一条断言（无来源会被标为 unsupported）" value={claimText} onChange={(event) => setClaimText(event.target.value)} />
-                  <button className="chip" onClick={addClaim} disabled={busy || claimText.trim().length < 8}>登记</button>
+                  <Button size="sm" variant="secondary" onClick={addClaim} disabled={busy || claimText.trim().length < 8}>登记</Button>
                 </div>
                 <ul className="thesis-claims">
                   {claims.map((claim) => (
@@ -644,9 +683,9 @@ export function ThesisPanel({
                     <li key={`${problem.kind}-${problem.target}-${index}`}>
                       <em className="pill bad">{problem.kind}</em>
                       <span>{problem.target}：{problem.reason}</span>
-                      <button className="chip" onClick={() => { setTab("chapters"); setActive(problem.chapter); }}>
+                      <Button size="sm" variant="secondary" onClick={() => { setTab("chapters"); setActive(problem.chapter); }}>
                         跳到 {problem.chapter}
-                      </button>
+                      </Button>
                     </li>
                   ))}
                   {!(space.numbering?.problems || []).length && <li className="thesis-meta">未发现失效引用</li>}
@@ -673,14 +712,14 @@ export function ThesisPanel({
                 </div>
                 <div className="thesis-row">
                   <input placeholder="学校 .docx 模板的绝对路径" value={templatePath} onChange={(event) => setTemplatePath(event.target.value)} />
-                  <button className="chip" onClick={applyTemplate} disabled={busy || !templatePath.trim()}>读取模板</button>
+                  <Button size="sm" variant="secondary" onClick={applyTemplate} disabled={busy || !templatePath.trim()}>读取模板</Button>
                 </div>
                 <p className="thesis-hint">
                   {space.project?.template?.sha256
                     ? `当前模板 ${String(space.project.template.sha256).slice(0, 12)}…，正文样式 ${space.project.template.bodyStyle || "—"}`
                     : "尚未设置学校模板：将使用默认页面与标题样式"}
                 </p>
-                <button className="chip primary" onClick={runExport} disabled={busy}>生成 Word 文档</button>
+                <Button size="sm" variant="primary" onClick={runExport} disabled={busy}>生成 Word 文档</Button>
                 {exported && (
                   <div className="thesis-export">
                     <div><strong>{exported.format}</strong> · {(exported.bytes / 1024).toFixed(1)} KB · {exported.fallback ? "降级导出" : "原生 docx"}</div>
@@ -750,14 +789,14 @@ export function PdfViewer({
       <header>
         <strong>PDF 原文</strong>
         <span className="thesis-meta">第 {page} / {pages || "?"} 页</span>
-        <button className="chip" onClick={onClose}>关闭</button>
+        <Button size="sm" variant="secondary" onClick={onClose}>关闭</Button>
       </header>
       {error && <p className="thesis-notice bad">渲染失败：{error}</p>}
       <div className="pdf-anchor-body">
         <ol className="pdf-anchors">
           {anchors.map((anchor, index) => (
             <li key={`${anchor.page}-${index}`}>
-              <button className="chip" onClick={() => setPage(anchor.page)}>第 {anchor.page} 页</button>
+              <Button size="sm" variant="secondary" onClick={() => setPage(anchor.page)}>第 {anchor.page} 页</Button>
               <span>{anchor.text}</span>
             </li>
           ))}

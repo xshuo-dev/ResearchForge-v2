@@ -31,7 +31,7 @@ export default function Usage() {
           <StatCard label="CPU 使用" value={hostInfo ? `${Math.round(hostInfo.cpu.usagePercent)}%` : "—"} hint={hostInfo?.cpu.logical ? `${hostInfo.cpu.logical} 逻辑核` : undefined} icon="chart" />
         </PageGrid>
 
-        <div style={{ height: 18 }} />
+        <div className="rf-spacer-md" />
 
         <DevStatus
           icon="usage"
@@ -40,7 +40,7 @@ export default function Usage() {
           hint="此处不显示任何预估或占位金额，避免误导。"
         />
 
-        <div style={{ height: 18 }} />
+        <div className="rf-spacer-md" />
 
         <SectionTitle title="主机资源" hint="本机 CPU、内存与磁盘" />
         <PageGrid cols={2}>
@@ -57,7 +57,7 @@ export default function Usage() {
                 </div>
               </>
             ) : (
-              <EmptyState icon="activity" title="该宿主没有主机信息" message="只有拥有本地运行时的桌面宿主才会提供主机诊断。" />
+              <EmptyState icon="activity" title="该宿主不提供主机信息" message="只有拥有本地运行时的桌面宿主才会提供主机诊断。" />
             )}
           </DataCard>
 

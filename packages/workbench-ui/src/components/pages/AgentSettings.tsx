@@ -4,7 +4,7 @@ import type { AgentProfile } from "../../../../contracts/ts/index";
 import { useWorkbench } from "../WorkbenchContext";
 import { useAsync } from "../../lib/useAsync";
 import { PageBody, PageHeader, LiveGuard } from "./Page";
-import { DataCard, EmptyState, ErrorState, LoadingState, StatusBadge } from "../ui/Data";
+import { DataCard, ErrorState, LoadingState, StatusBadge } from "../ui/Data";
 import { Button } from "../ui/Button";
 import { Field, Input, Select } from "../ui/Form";
 import { SectionTitle } from "./Page";
@@ -105,7 +105,7 @@ export default function AgentSettings() {
                   </div>
                 </>
               ) : (
-                <EmptyState icon="agent" title="无法读取画像" />
+                <ErrorState message="画像读取失败" onRetry={profileState.reload} />
               )}
             </DataCard>
 
@@ -121,7 +121,7 @@ export default function AgentSettings() {
               </div>
             </DataCard>
 
-            <div style={{ height: 18 }} />
+            <div className="rf-spacer-md" />
             <SectionTitle title="安全提示" hint="审批策略决定智能体的自主边界" />
             <DataCard title="建议" icon="lock">
               <p className="rf-hint">生产环境建议开启“执行前审批”与“写入前审批”，所有文件改动与工具调用都会先进入人工审核队列，在“审核”页面决策。</p>

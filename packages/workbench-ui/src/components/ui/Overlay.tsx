@@ -1,7 +1,10 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 
 import { Icon, type IconName } from "../../lib/icons";
 import { Button } from "./Button";
+
+const FOCUSABLE =
+  'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 export interface DialogProps {
   open: boolean;
@@ -11,27 +14,85 @@ export interface DialogProps {
   size?: "sm" | "md" | "lg";
   footer?: ReactNode;
   children: ReactNode;
+  /** Set false while a destructive action is in flight so Escape cannot cancel it. */
+  closeOnEscape?: boolean;
 }
 
-/** Modal dialog with an overlay, header and optional footer. */
-export function Dialog({ open, onClose, title, subtitle, size = "md", footer, children }: DialogProps) {
+/**
+ * Modal dialog with an overlay, header and optional footer.
+ *
+ * Handles the accessibility contract a modal needs: the title is wired to
+ * `aria-labelledby`, focus moves into the dialog on open and is trapped while it
+ * is open, background scrolling is locked, and focus returns to the trigger on
+ * close.
+ */
+export function Dialog({ open, onClose, title, subtitle, size = "md", footer, children, closeOnEscape = true }: DialogProps) {
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const restoreRef = useRef<HTMLElement | null>(null);
+  const titleId = useId();
+
   useEffect(() => {
     if (!open) return;
+    const node = dialogRef.current;
+    restoreRef.current = (document.activeElement as HTMLElement | null) ?? null;
+
+    const first = node?.querySelector<HTMLElement>(FOCUSABLE);
+    (first ?? node)?.focus();
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
+      if (event.key === "Escape") {
+        if (closeOnEscape) {
+          event.stopPropagation();
+          onClose();
+        }
+        return;
+      }
+      if (event.key !== "Tab" || !node) return;
+      const items = Array.from(node.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
+        (el) => el.offsetParent !== null || el === document.activeElement,
+      );
+      if (items.length === 0) {
+        event.preventDefault();
+        node.focus();
+        return;
+      }
+      const firstEl = items[0];
+      const lastEl = items[items.length - 1];
+      if (event.shiftKey && (document.activeElement === firstEl || document.activeElement === node)) {
+        event.preventDefault();
+        lastEl.focus();
+      } else if (!event.shiftKey && document.activeElement === lastEl) {
+        event.preventDefault();
+        firstEl.focus();
+      }
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+
+    window.addEventListener("keydown", onKey, true);
+    return () => {
+      window.removeEventListener("keydown", onKey, true);
+      document.body.style.overflow = previousOverflow;
+      restoreRef.current?.focus?.();
+    };
+  }, [open, onClose, closeOnEscape]);
 
   if (!open) return null;
 
   return (
     <div className="rf-dialog-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-      <div className={`rf-dialog rf-dialog--${size}`} role="dialog" aria-modal="true">
+      <div
+        className={`rf-dialog rf-dialog--${size}`}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        tabIndex={-1}
+        ref={dialogRef}
+      >
         <header className="rf-dialog-head">
           <div>
-            <h3 className="rf-dialog-title">{title}</h3>
+            <h3 className="rf-dialog-title" id={titleId}>{title}</h3>
             {subtitle ? <p className="rf-dialog-sub">{subtitle}</p> : null}
           </div>
           <button type="button" className="rf-dialog-close" onClick={onClose} aria-label="关闭">
@@ -75,6 +136,7 @@ export function ConfirmDialog({
       onClose={onClose}
       title={title}
       size="sm"
+      closeOnEscape={!loading}
       footer={
         <>
           <Button variant="ghost" onClick={onClose} disabled={loading}>
@@ -107,10 +169,12 @@ export interface DropdownProps {
   className?: string;
 }
 
-/** Small anchored menu that closes on outside click or selection. */
+/** Small anchored menu that closes on outside click, Escape or selection. */
 export function Dropdown({ trigger, items, align = "right", className }: DropdownProps) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const itemRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   useEffect(() => {
     if (!open) return;
@@ -121,17 +185,67 @@ export function Dropdown({ trigger, items, align = "right", className }: Dropdow
     return () => window.removeEventListener("mousedown", onDown);
   }, [open]);
 
+  const close = (focusTrigger = false) => {
+    setOpen(false);
+    if (focusTrigger) triggerRef.current?.focus();
+  };
+
+  const focusItem = (index: number) => {
+    const enabled = itemRefs.current.filter((el): el is HTMLButtonElement => !!el && !el.disabled);
+    if (enabled.length === 0) return;
+    enabled[(index + enabled.length) % enabled.length]?.focus();
+  };
+
+  const onMenuKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    const enabled = itemRefs.current.filter((el): el is HTMLButtonElement => !!el && !el.disabled);
+    const index = enabled.indexOf(document.activeElement as HTMLButtonElement);
+    if (event.key === "Escape") {
+      event.preventDefault();
+      close(true);
+    } else if (event.key === "ArrowDown") {
+      event.preventDefault();
+      focusItem(index + 1);
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      focusItem(index - 1);
+    } else if (event.key === "Home") {
+      event.preventDefault();
+      focusItem(0);
+    } else if (event.key === "End") {
+      event.preventDefault();
+      focusItem(enabled.length - 1);
+    } else if (event.key === "Tab") {
+      setOpen(false);
+    }
+  };
+
   return (
     <div className={["rf-dropdown", className ?? ""].filter(Boolean).join(" ")} ref={ref}>
-      <span className="rf-dropdown-trigger" onClick={() => setOpen((value) => !value)}>
+      <button
+        ref={triggerRef}
+        type="button"
+        className="rf-dropdown-trigger"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => setOpen((value) => !value)}
+        onKeyDown={(event) => {
+          if (event.key === "ArrowDown") {
+            event.preventDefault();
+            setOpen(true);
+            requestAnimationFrame(() => focusItem(0));
+          }
+        }}
+      >
         {trigger}
-      </span>
+      </button>
       {open ? (
-        <div className={`rf-dropdown-menu rf-dropdown-menu--${align}`}>
-          {items.map((item) => (
+        <div className={`rf-dropdown-menu rf-dropdown-menu--${align}`} role="menu" onKeyDown={onMenuKeyDown}>
+          {items.map((item, index) => (
             <button
               key={item.id}
+              ref={(el) => { itemRefs.current[index] = el; }}
               type="button"
+              role="menuitem"
               className={["rf-dropdown-item", item.danger ? "is-danger" : "", item.disabled ? "is-disabled" : ""]
                 .filter(Boolean)
                 .join(" ")}

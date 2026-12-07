@@ -54,7 +54,7 @@ export default function PdfReader() {
                 </Field>
               </div>
               <div className="rf-form-actions">
-                <Button icon="pdf" variant="primary" onClick={() => void load()} loading={loading}>解析</Button>
+                <Button icon="pdf" variant="primary" onClick={() => void load()} loading={loading} disabled={!projectId || !rel.trim()}>解析</Button>
               </div>
             </DataCard>
 
@@ -92,7 +92,7 @@ export default function PdfReader() {
                       ))}
                     </ul>
                   )}
-                  <div style={{ height: 14 }} />
+                  <div className="rf-spacer-sm" />
                   <SectionTitle title="段落" />
                   <ul className="rf-para-list">
                     {view.paragraphs.map((paragraph, index) => (

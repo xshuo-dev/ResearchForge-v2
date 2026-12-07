@@ -3,14 +3,16 @@ import { useState } from "react";
 import type { ThesisWork } from "../../../../contracts/ts/index";
 import { useWorkbench } from "../WorkbenchContext";
 import { useAsync } from "../../lib/useAsync";
+import { useQueryParam } from "../../lib/router";
 import { PageBody, PageHeader, LiveGuard } from "./Page";
-import { DataCard, EmptyState, ErrorState, LoadingState, StatusBadge } from "../ui/Data";
+import { DataCard, EmptyState, ErrorState, Skeleton, SkeletonText, StatusBadge } from "../ui/Data";
 import { Button } from "../ui/Button";
 import { Field, Input, Select } from "../ui/Form";
 
 export default function Literature() {
-  const { live, notify } = useWorkbench();
-  const [projectId, setProjectId] = useState("");
+  const { live, notify, navigate } = useWorkbench();
+  const seededProject = useQueryParam("project");
+  const [projectId, setProjectId] = useState(seededProject);
   const [provider, setProvider] = useState("openalex");
   const [query, setQuery] = useState("");
   const [works, setWorks] = useState<ThesisWork[]>([]);
@@ -71,14 +73,21 @@ export default function Literature() {
               <Field label="检索词" required hint="支持标题、作者、关键词等学术检索。">
                 <div className="rf-search-row">
                   <Input icon="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="例如：knowledge graph education" />
-                  <Button icon="search" variant="primary" onClick={() => void search()} loading={loading}>检索</Button>
+                  <Button icon="search" variant="primary" onClick={() => void search()} loading={loading} disabled={!projectId || !query.trim()}>检索</Button>
                 </div>
               </Field>
             </DataCard>
 
             <DataCard title="检索结果" icon="literature" subtitle={`${works.length} 条记录`}>
               {loading ? (
-                <LoadingState label="检索中…" />
+                <div className="rf-skeleton-stack" aria-hidden="true">
+                  {Array.from({ length: 4 }).map((_, index) => (
+                    <div key={index} className="rf-skeleton-card">
+                      <Skeleton variant="title" />
+                      <SkeletonText lines={2} />
+                    </div>
+                  ))}
+                </div>
               ) : error ? (
                 <ErrorState message={error} onRetry={() => void search()} />
               ) : !searched ? (
@@ -96,12 +105,30 @@ export default function Literature() {
                       </div>
                       <div className="rf-work-side">
                         <StatusBadge tone={work.verification === "verified" ? "ok" : "warn"} label={work.verification || "未核验"} />
-                        <Button size="sm" icon="shield" onClick={() => void verify(work)}>核验</Button>
+                        <Button size="sm" icon="shield" onClick={() => void verify(work)} disabled={!projectId}>核验</Button>
                       </div>
                     </li>
                   ))}
                 </ul>
               )}
+              <div className="rf-card-foot">
+                <Button
+                  size="sm"
+                  icon="evidence"
+                  onClick={() => navigate(`/evidence?project=${projectId}`)}
+                  disabled={!projectId}
+                >
+                  去登记证据
+                </Button>
+                <Button
+                  size="sm"
+                  icon="thesis"
+                  onClick={() => navigate(`/thesis?project=${projectId}`)}
+                  disabled={!projectId}
+                >
+                  去写论文
+                </Button>
+              </div>
             </DataCard>
           </div>
         ) : null}

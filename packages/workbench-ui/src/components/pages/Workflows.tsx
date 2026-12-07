@@ -1,12 +1,9 @@
-import { useState } from "react";
-
 import { useWorkbench } from "../WorkbenchContext";
 import LivePanel from "../LivePanel";
 import { LiveGuard, PageBody, PageHeader } from "./Page";
 
 export default function Workflows() {
   const { live, navigate } = useWorkbench();
-  const [, setProjectId] = useState("");
 
   return (
     <>
@@ -18,7 +15,6 @@ export default function Workflows() {
             live={live}
             onClose={() => navigate("/dashboard")}
             onOpenFile={() => undefined}
-            onProjectChange={setProjectId}
           />
         ) : null}
       </PageBody>

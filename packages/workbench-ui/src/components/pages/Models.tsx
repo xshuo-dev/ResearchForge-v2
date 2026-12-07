@@ -165,7 +165,7 @@ export default function Models() {
           />
         </PageGrid>
 
-        <div style={{ height: 18 }} />
+        <div className="rf-spacer-md" />
 
         <SectionTitle title="Provider 配置" hint="密钥经 DPAPI 加密后保存在侧车状态库，不会明文存储或回显" />
         <DataCard title="模型接入" icon="model" subtitle="选择提供方并配置 Base URL、模型 ID 与 API Key">
@@ -219,7 +219,7 @@ export default function Models() {
           </div>
         </DataCard>
 
-        <div style={{ height: 18 }} />
+        <div className="rf-spacer-md" />
 
         <SectionTitle title="运行时诊断" hint="来自本机侧车的只读诊断信息" />
         <DataCard title="解释器与进程" icon="runtime" subtitle="已解析的 Python 运行时">
@@ -237,7 +237,7 @@ export default function Models() {
               {info.error ? <li><span>错误</span><strong className="rf-tone-bad">{info.error}</strong></li> : null}
             </ul>
           ) : (
-            <EmptyState icon="runtime" title="该宿主没有诊断接口" message="此宿主未提供运行时信息。" />
+            <EmptyState icon="runtime" title="该宿主不提供诊断接口" message="此宿主未提供运行时信息。" />
           )}
           <div className="rf-card-foot">
             <Button size="sm" icon="runtime" onClick={() => navigate("/runtime")}>打开运行时</Button>

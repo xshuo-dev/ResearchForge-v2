@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { BrandLogo, BrandMark } from "../components/Brand";
+import { Button } from "../components/ui/Button";
+import { StatusBadge } from "../components/ui/Data";
+import { Input } from "../components/ui/Form";
 
 /**
  * Cloud console (P5-09).
@@ -276,13 +279,13 @@ export default function CloudConsole({ api, title = "ResearchForge Cloud" }: Pro
         <div className="topbar-right">
           {session ? (
             <>
-              <span className="chip">{session.email}</span>
-              <button className="ghost-button" onClick={() => void signOut()}>
+              <StatusBadge tone="mute" label={session.email} />
+              <Button size="sm" variant="ghost" onClick={() => void signOut()}>
                 退出
-              </button>
+              </Button>
             </>
           ) : (
-            <span className="chip">未登录</span>
+            <StatusBadge tone="mute" label="未登录" />
           )}
         </div>
       </header>
@@ -299,14 +302,15 @@ export default function CloudConsole({ api, title = "ResearchForge Cloud" }: Pro
               </header>
               <div className="cloud-workspaces">
                 {workspaces.map((workspace) => (
-                  <button
+                  <Button
                     key={workspace.workspaceId}
-                    className={`chip ${workspace.workspaceId === activeWorkspace ? "is-active" : ""}`}
+                    size="sm"
+                    variant={workspace.workspaceId === activeWorkspace ? "primary" : "ghost"}
                     onClick={() => void chooseWorkspace(workspace.workspaceId)}
                   >
                     {workspace.name}
                     <span className="muted"> · {workspace.role}</span>
-                  </button>
+                  </Button>
                 ))}
               </div>
             </section>
@@ -328,17 +332,18 @@ export default function CloudConsole({ api, title = "ResearchForge Cloud" }: Pro
                     <code className="muted">{device.fingerprint.slice(0, 12)}…</code>
                     <span className="cloud-actions">
                       {device.state === "pending" ? (
-                        <button className="ghost-button" onClick={() => void approve(device.deviceId)}>
+                        <Button size="sm" variant="secondary" onClick={() => void approve(device.deviceId)}>
                           批准
-                        </button>
+                        </Button>
                       ) : null}
-                      <button
-                        className="ghost-button"
+                      <Button
+                        size="sm"
+                        variant="ghost"
                         onClick={() => void revoke(device.deviceId)}
                         disabled={device.state === "revoked"}
                       >
                         撤销
-                      </button>
+                      </Button>
                     </span>
                   </li>
                 ))}
@@ -383,13 +388,14 @@ export default function CloudConsole({ api, title = "ResearchForge Cloud" }: Pro
                       {plan.maxConcurrentTasks} 并发 · {plan.maxSeats} 席位
                       {plan.gpuAllowed ? " · GPU" : ""}
                     </span>
-                    <button
-                      className="ghost-button"
+                    <Button
+                      size="sm"
+                      variant="ghost"
                       onClick={() => void choosePlan(plan.planId)}
                       disabled={overview?.plan.planId === plan.planId}
                     >
                       {overview?.plan.planId === plan.planId ? "当前计划" : "选择"}
-                    </button>
+                    </Button>
                   </li>
                 ))}
                 {plans.length === 0 ? <li className="muted">正在读取计划…</li> : null}
@@ -405,9 +411,9 @@ export default function CloudConsole({ api, title = "ResearchForge Cloud" }: Pro
                       将收紧：{transition.limitsThatShrink.join("、")}（数据不会被删除）
                     </p>
                   ) : null}
-                  <button className="ghost-button" onClick={() => void startCheckout()} disabled={busy}>
+                  <Button size="sm" variant="primary" onClick={() => void startCheckout()} disabled={busy}>
                     沙箱结账
-                  </button>
+                  </Button>
                 </div>
               ) : null}
               {checkoutUrl ? (
@@ -435,28 +441,28 @@ export default function CloudConsole({ api, title = "ResearchForge Cloud" }: Pro
             <h2>登录控制台</h2>
             <p className="muted">使用与桌面端相同的账号；密码只在本机校验后经 HTTPS 提交。</p>
             <form onSubmit={signIn}>
-              <input
-                className="text-input"
+              <Input
                 type="email"
                 autoComplete="username"
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
                 placeholder="you@example.com"
+                aria-label="登录邮箱"
                 required
               />
-              <input
-                className="text-input"
+              <Input
                 type="password"
                 autoComplete="current-password"
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
                 placeholder="密码"
+                aria-label="密码"
                 minLength={10}
                 required
               />
-              <button className="ghost-button" type="submit" disabled={busy}>
+              <Button variant="primary" type="submit" loading={busy}>
                 {busy ? "登录中…" : "登录"}
-              </button>
+              </Button>
             </form>
           </section>
         )}

@@ -30,7 +30,6 @@ interface Props {
   right?: ReactNode;
   theme: Theme;
   onToggleTheme: () => void;
-  notifications?: number;
 }
 
 /** Compact workspace header: page context, project, runtime, model and actions. */
@@ -46,7 +45,6 @@ export default function Topbar({
   right,
   theme,
   onToggleTheme,
-  notifications = 0,
 }: Props) {
   return (
     <header className="rf-topbar">
@@ -90,12 +88,6 @@ export default function Topbar({
         ) : null}
         <Tooltip content={theme === "dark" ? "切换到浅色" : "切换到深色"}>
           <IconButton icon={theme === "dark" ? "sun" : "moon"} variant="ghost" onClick={onToggleTheme} title="切换主题" />
-        </Tooltip>
-        <Tooltip content="通知">
-          <span className="rf-topbar-bell">
-            <IconButton icon="bell" variant="ghost" title="通知" />
-            {notifications > 0 ? <span className="rf-topbar-badge">{notifications}</span> : null}
-          </span>
         </Tooltip>
       </div>
     </header>

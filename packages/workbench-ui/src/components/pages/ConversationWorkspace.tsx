@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type {
   ConversationMessage,
   ConfirmPlanResult,
+  ProjectFile,
   RfEvent,
   TaskPlan,
 } from "../../../../contracts/ts/index";
@@ -124,7 +125,6 @@ export default function ConversationWorkspace() {
 
   const eventUnsubRef = useRef<(() => void) | null>(null);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const conversations = useAsync(async () => (live ? await live.listConversations() : []), [live]);
   const agents = useAsync(async () => (live ? await live.listAgents() : []), [live]);
@@ -309,6 +309,10 @@ export default function ConversationWorkspace() {
       } catch (error) {
         setPhaseError(live.errorMessage(error));
         setRunningAgent(false);
+        if (pollRef.current) {
+          clearInterval(pollRef.current);
+          pollRef.current = null;
+        }
       }
     },
     [live, startEventStream, tasks, approvals, files],
@@ -432,7 +436,7 @@ export default function ConversationWorkspace() {
             ) : conversations.error ? (
               <ErrorState message={conversations.error} onRetry={() => void conversations.reload()} />
             ) : (conversations.data ?? []).length === 0 ? (
-              <EmptyState icon="chat" title="暂无对话" message="点击「新建对话」开始研究" />
+              <EmptyState icon="chat" title="暂无对话" message="点击「新建对话」开始研究。" />
             ) : (
               <ul className="rf-conv-list">
                 {(conversations.data ?? []).map((conv) => (
@@ -631,22 +635,6 @@ export default function ConversationWorkspace() {
               <span className="rf-conv-hint">Enter 发送 · Shift+Enter 换行</span>
             </div>
             <div className="rf-conv-composer-row">
-              <IconButton
-                icon="upload"
-                size="sm"
-                variant="plain"
-                title="附件"
-                onClick={() => fileInputRef.current?.click()}
-              />
-              <input
-                ref={fileInputRef}
-                type="file"
-                hidden
-                onChange={(event) => {
-                  void event.target.value;
-                  event.target.value = "";
-                }}
-              />
               <textarea
                 className="rf-conv-textarea"
                 value={input}
@@ -683,7 +671,7 @@ export default function ConversationWorkspace() {
                   <span className="rf-conv-muted">{activeProject.root}</span>
                 </div>
               ) : (
-                <EmptyState icon="projects" title="未选择项目" message="创建或选择对话后自动关联项目" />
+                <EmptyState icon="projects" title="请选择项目" message="创建或选择对话后自动关联项目。" />
               )}
             </DataCard>
 
@@ -700,7 +688,7 @@ export default function ConversationWorkspace() {
               ) : tasks.loading ? (
                 <LoadingState label="加载任务…" />
               ) : (tasks.data ?? []).length === 0 ? (
-                <EmptyState icon="research" title="暂无任务" message="发送消息或调度 Agent 后生成任务" />
+                <EmptyState icon="research" title="暂无任务" message="发送消息或调度 Agent 后生成任务。" />
               ) : (
                 <ul className="rf-conv-tasks">
                   {(tasks.data ?? []).map((task) => (
@@ -750,7 +738,7 @@ export default function ConversationWorkspace() {
               actions={<StatusBadge tone={toolCalls.length ? "info" : "mute"} label={String(toolCalls.length)} />}
             >
               {toolCalls.length === 0 ? (
-                <EmptyState icon="chip" title="暂无工具调用" message="Agent 执行时将实时显示工具事件" />
+                <EmptyState icon="chip" title="暂无工具调用" message="Agent 执行时将实时显示工具事件。" />
               ) : (
                 <div className="rf-conv-toolcalls">
                   {toolCalls.slice(0, 30).map((call) => (
@@ -783,10 +771,10 @@ export default function ConversationWorkspace() {
               {files.loading ? (
                 <LoadingState label="加载文件…" />
               ) : (files.data ?? []).length === 0 ? (
-                <EmptyState icon="file" title="暂无文件" message={activeProjectId ? "项目工作区暂无文件" : "选择项目后查看文件"} />
+                <EmptyState icon="file" title="暂无文件" message={activeProjectId ? "项目工作区暂无文件。" : "选择项目后查看文件。"} />
               ) : (
                 <ul className="rf-conv-files">
-                  {(files.data ?? []).sort((a, b) => (b.modifiedMs ?? 0) - (a.modifiedMs ?? 0)).map((f) => (
+                  {([...(files.data ?? [])] as ProjectFile[]).sort((a, b) => (b.modifiedMs ?? 0) - (a.modifiedMs ?? 0)).map((f) => (
                     <li key={f.path} className="rf-conv-file">
                       <Icon name="file" size={14} />
                       <span className="rf-conv-file-name">{f.path}</span>
@@ -806,7 +794,7 @@ export default function ConversationWorkspace() {
               {approvals.loading ? (
                 <LoadingState label="加载审批…" />
               ) : (approvals.data ?? []).length === 0 ? (
-                <EmptyState icon="shield" title="无待审批" message="高风险操作将在此等待授权" />
+                <EmptyState icon="shield" title="暂无待审批" message="高风险操作将在此等待授权。" />
               ) : (
                 <ul className="rf-conv-approvals">
                   {(approvals.data ?? []).map((ap) => (
