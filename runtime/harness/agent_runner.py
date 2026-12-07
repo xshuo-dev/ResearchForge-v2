@@ -912,6 +912,18 @@ class AgentRunner:
         SQLite handle and crash the process with an access violation. So shutdown
         first marks the recorder closed (late writes are dropped), cancels every
         run, then joins every tracked background thread before returning.
+
+        The join budget is a single shared 30s deadline, not a per-thread one:
+        every cancel phase is itself bounded (interrupt slice 4s + process-tree
+        grace 6s + kill wait 5s + hard-stop slice 10s), so a handful of runs
+        normally drain well inside the window. If the budget runs out, the
+        remaining threads are left alive but harmless: they are daemon threads
+        (never block interpreter exit) and any late *event* write is dropped by
+        the recorder's ``_closed`` guard. The only unguarded writes left on that
+        path are the terminal task-state transitions inside ``_cancel_worker``,
+        which race interpreter exit only when a run is wedged past every
+        bounded phase - accepted as vanishingly rare rather than risking a
+        shutdown that never returns.
         """
         # Stop accepting new writes from any background thread immediately.
         self._closed.set()

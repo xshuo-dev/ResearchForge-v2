@@ -72,6 +72,10 @@ class TaskPlanItem:
     title: str
     description: str
     agent: str
+    #: ids of the plan tasks this one depends on. These are the orchestrator's
+    #: own task node ids (model-generated, verbatim from the plan JSON) - NOT
+    #: agent ids, tool names or file names. Consumers that render or resolve
+    #: edges must treat them as opaque node ids within the same plan.
     dependsOn: list[str] = field(default_factory=list)
     outputs: list[str] = field(default_factory=list)
 

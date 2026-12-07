@@ -146,7 +146,14 @@ def verify_deliverable(path: Path) -> dict[str, object]:
 
 
 def snapshot(root: Path, *, excludes: Iterable[str] = IGNORED_PARTS) -> dict[str, tuple[int, int]]:
-    """``rel -> (size, mtime_ns)`` for every real file under ``root``."""
+    """``rel -> (size, mtime_ns)`` for every real file under ``root``.
+
+    The fingerprint is size + mtime_ns. A delete-then-recreate that lands on
+    the exact same size and the exact same mtime_ns tick would read as
+    unchanged; that combination is vanishingly rare (sub-ns writes do not
+    exist on this platform) and is accepted as a known limitation rather
+    than adding a content-hash pass over every file on every snapshot.
+    """
     excluded = set(excludes)
     found: dict[str, tuple[int, int]] = {}
     base = Path(root)

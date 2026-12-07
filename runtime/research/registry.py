@@ -177,6 +177,16 @@ class CapabilityRegistry:
         return True
 
     def _run(self, capability_id: str, executor: Callable[..., Any], timeout: float, args: tuple, kwargs: dict) -> Any:
+        """Run one capability under a soft wall-clock bound.
+
+        The timeout here is a *soft* bound: when ``thread.join(timeout)`` returns
+        with the worker still alive we raise :class:`ExecutionError` so the
+        caller never waits past the budget, but the orphaned thread keeps
+        executing (Python threads cannot be killed). That is acceptable
+        because every production executor is subprocess-backed and enforces
+        its own hard timeout on the child, so an orphaned capability thread
+        cannot outlive its real work; the thread simply drains afterwards.
+        """
         if not timeout or timeout <= 0:
             return executor(*args, **kwargs)
         # The registry enforces a wall-clock bound; executors that need a hard
