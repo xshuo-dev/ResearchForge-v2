@@ -16,10 +16,12 @@ import { useEffect, useState } from "react";
 export type BrandVariant = "light" | "dark" | "auto";
 
 const PALETTE = {
-  navy: "#172B4D",
-  blue: "#315C91",
-  ivory: "#F7F5EF",
-  gold: "#C5A46D",
+  // Monochrome brand: the mark is drawn in white/black only, so it stays legible
+  // on any surface and never introduces a hue into the product palette.
+  navy: "#131313",
+  blue: "#3d3d3d",
+  ivory: "#f2f2f2",
+  gold: "#a6a6a6",
 } as const;
 
 interface Palette {

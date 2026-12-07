@@ -3934,9 +3934,9 @@ a[href]:focus-visible,
 @keyframes rf-pop { from { opacity: 0; transform: scale(0.96) translateY(6px); } to { opacity: 1; transform: scale(1) translateY(0); } }
 @keyframes rf-toast-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes rf-pulse {
-  0% { box-shadow: 0 0 0 0 rgba(124, 156, 255, 0.55); }
-  70% { box-shadow: 0 0 0 8px rgba(124, 156, 255, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(124, 156, 255, 0); }
+  0% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.55); }
+  70% { box-shadow: 0 0 0 8px rgba(255, 255, 255, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0); }
 }
 
 /* =====================================================================

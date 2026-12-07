@@ -1,57 +1,55 @@
 /*
- * ResearchForge design tokens — Dark Harness UI 2.0.
+ * ResearchForge design tokens — Monochrome Enterprise.
  *
  * Single source of truth for colour, type, spacing and density. `styles.css`
  * consumes these variables only, so a brand or theme refresh is a change in this
  * file alone.
  *
- * Product positioning: Professional AI Agent Harness / Research Engineering
- * Console. The default surface is the dark harness shell; the light theme is
- * kept as an optional accessibility/preference mode and re-maps the same
- * semantic tokens, so no component needs a second stylesheet.
+ * Palette rule: black, white and intermediate greys only. There is no hue
+ * anywhere in the product surface — status is carried by lightness, weight,
+ * outline and the small status dot, never by colour. That keeps the console
+ * legible for colour-blind operators, prints cleanly, and matches the restrained
+ * enterprise tooling this product sits next to.
  *
- * Palette (dark, default):
- *   canvas    #090B10   rail      #0D1118   panel     #111722
- *   card      #151B25   hover     #1C2431   line      #283142
- *   text      #E8ECF3   dim       #929BAA   mute      #657083
- *   accent    #7C9CFF   ok        #36C98F   warn      #E7AD52
- *   bad       #F16B72   info      #68A5F5
+ * Dark (default): canvas #0A0A0A · panel #131313 · line #2A2A2A
+ *                 text #F2F2F2   · dim #A6A6A6  · mute #7D7D7D
+ * Light (optional): canvas #FAFAFA · panel #FFFFFF · text #141414
  */
 
 :root {
   /* ------------------------------------------------------------- raw palette */
-  --rf-ink-900: #090b10;
-  --rf-ink-850: #0d1118;
-  --rf-ink-800: #111722;
-  --rf-ink-750: #151b25;
-  --rf-ink-700: #1c2431;
-  --rf-ink-650: #202a39;
-  --rf-line: #283142;
-  --rf-line-strong: #36435a;
-  --rf-line-faint: #1b2330;
-  --rf-text: #e8ecf3;
-  --rf-text-dim: #929baa;
-  --rf-text-mute: #7b869a;
-  --rf-accent: #7c9cff;
-  --rf-ok: #36c98f;
-  --rf-warn: #e7ad52;
-  --rf-bad: #f16b72;
-  --rf-info: #68a5f5;
+  --rf-ink-900: #0a0a0a;
+  --rf-ink-850: #0e0e0e;
+  --rf-ink-800: #131313;
+  --rf-ink-750: #181818;
+  --rf-ink-700: #1f1f1f;
+  --rf-ink-650: #262626;
+  --rf-line: #2a2a2a;
+  --rf-line-strong: #3d3d3d;
+  --rf-line-faint: #1c1c1c;
+  --rf-text: #f2f2f2;
+  --rf-text-dim: #a6a6a6;
+  --rf-text-mute: #7d7d7d;
+  --rf-accent: #ededed;
+  --rf-ok: #c9c9c9;
+  --rf-warn: #e0e0e0;
+  --rf-bad: #ffffff;
+  --rf-info: #b3b3b3;
 
   /* ------------------------------------------------------------- brand alias */
-  --rf-navy: #0d1118;
-  --rf-blue: #7c9cff;
-  --rf-ivory: #111722;
-  --rf-gold: #7c9cff;
-  --rf-gray: #929baa;
+  --rf-navy: #0e0e0e;
+  --rf-blue: #ededed;
+  --rf-ivory: #131313;
+  --rf-gold: #ededed;
+  --rf-gray: #a6a6a6;
 
   --brand: var(--rf-accent);
-  --brand-2: #9db5ff;
-  --brand-soft: rgba(124, 156, 255, 0.12);
-  --brand-soft-2: rgba(124, 156, 255, 0.18);
-  --brand-ink: #0b0e14;
+  --brand-2: #ffffff;
+  --brand-soft: rgba(255, 255, 255, 0.08);
+  --brand-soft-2: rgba(255, 255, 255, 0.14);
+  --brand-ink: #0a0a0a;
   --gold: var(--rf-accent);
-  --gold-soft: rgba(124, 156, 255, 0.14);
+  --gold-soft: rgba(255, 255, 255, 0.09);
   --ivory: var(--rf-ink-800);
 
   /* ---------------------------------------------------------------- surfaces */
@@ -61,7 +59,7 @@
   --panel-2: var(--rf-ink-750);
   --panel-3: var(--rf-ink-700);
   --panel-hover: var(--rf-ink-650);
-  --inset: #0b0f16;
+  --inset: #0c0c0c;
 
   /* ------------------------------------------------------------------- lines */
   --line: var(--rf-line);
@@ -72,52 +70,54 @@
   --text: var(--rf-text);
   --text-dim: var(--rf-text-dim);
   --text-mute: var(--rf-text-mute);
-  --text-on-brand: #0b0e14;
-  --text-inverse: #0b0e14;
-  /* Text drawn on top of a solid status fill (ok / warn / bad / accent). */
-  --text-on-solid: #0b0e14;
+  --text-on-brand: #0a0a0a;
+  --text-inverse: #0a0a0a;
+  /* Text drawn on top of a solid status fill. */
+  --text-on-solid: #0a0a0a;
 
   /* ------------------------------------------------------- accent + semantic */
+  /* Accent is the highest-contrast neutral, not a hue. */
   --accent: var(--rf-accent);
-  --accent-hover: #9db5ff;
-  --accent-soft: rgba(124, 156, 255, 0.14);
-  --accent-dim: rgba(124, 156, 255, 0.2);
+  --accent-hover: #ffffff;
+  --accent-soft: rgba(255, 255, 255, 0.1);
+  --accent-dim: rgba(255, 255, 255, 0.16);
 
+  /* Status is a lightness scale: ok (quietest) → warn → bad (loudest). */
   --ok: var(--rf-ok);
-  --ok-soft: rgba(54, 201, 143, 0.14);
-  --ok-line: rgba(54, 201, 143, 0.34);
+  --ok-soft: rgba(255, 255, 255, 0.06);
+  --ok-line: rgba(255, 255, 255, 0.22);
   --warn: var(--rf-warn);
-  --warn-soft: rgba(231, 173, 82, 0.15);
-  --warn-line: rgba(231, 173, 82, 0.34);
+  --warn-soft: rgba(255, 255, 255, 0.09);
+  --warn-line: rgba(255, 255, 255, 0.3);
   --bad: var(--rf-bad);
-  --bad-soft: rgba(241, 107, 114, 0.14);
-  --bad-line: rgba(241, 107, 114, 0.34);
+  --bad-soft: rgba(255, 255, 255, 0.09);
+  --bad-line: rgba(255, 255, 255, 0.48);
   --info: var(--rf-info);
-  --info-soft: rgba(104, 165, 245, 0.14);
-  --info-line: rgba(104, 165, 245, 0.34);
+  --info-soft: rgba(255, 255, 255, 0.07);
+  --info-line: rgba(255, 255, 255, 0.26);
   --mute: var(--rf-text-mute);
-  --mute-soft: rgba(101, 112, 131, 0.18);
+  --mute-soft: rgba(255, 255, 255, 0.05);
 
-  /* Glows for status dots and live indicators (semantic, never raw hex). */
-  --ok-glow: rgba(54, 201, 143, 0.55);
-  --warn-glow: rgba(231, 173, 82, 0.5);
-  --bad-glow: rgba(241, 107, 114, 0.55);
-  --info-glow: rgba(104, 165, 245, 0.5);
+  /* Glows are neutral halos; a coloured glow would read as a hue again. */
+  --ok-glow: rgba(255, 255, 255, 0.4);
+  --warn-glow: rgba(255, 255, 255, 0.5);
+  --bad-glow: rgba(255, 255, 255, 0.65);
+  --info-glow: rgba(255, 255, 255, 0.42);
 
   /* Skeleton loading surfaces. */
-  --skeleton-base: #1a2230;
+  --skeleton-base: #1d1d1d;
   --skeleton-shine: rgba(255, 255, 255, 0.06);
 
   /* ------------------------------------------------------- harness rail (nav) */
   --rail-bg: var(--rf-ink-850);
-  --rail-bg-deep: #0a0e14;
+  --rail-bg-deep: #0b0b0b;
   --rail-text: var(--rf-text-dim);
   --rail-text-strong: var(--rf-text);
-  --rail-text-mute: #7b869a;
+  --rail-text-mute: #7d7d7d;
   --rail-hover: rgba(255, 255, 255, 0.05);
-  --rail-active-bg: rgba(124, 156, 255, 0.12);
+  --rail-active-bg: rgba(255, 255, 255, 0.1);
   --rail-active-line: var(--rf-accent);
-  --rail-line: #1d2534;
+  --rail-line: #202020;
 
   /* ---------------------------------------------------------------------- type */
   --sans: -apple-system, "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei",
@@ -167,10 +167,10 @@
   --radius-pill: 999px;
 
   /* ------------------------------------------------------------------- shadow */
-  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.35);
-  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.45);
-  --shadow-md: 0 8px 22px rgba(0, 0, 0, 0.5);
-  --shadow-lg: 0 20px 48px rgba(0, 0, 0, 0.6);
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.5);
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.55);
+  --shadow-md: 0 8px 22px rgba(0, 0, 0, 0.6);
+  --shadow-lg: 0 20px 48px rgba(0, 0, 0, 0.7);
 
   /* ------------------------------------------------------------ motion + focus */
   --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
@@ -178,14 +178,14 @@
   --dur: 180ms;
   --dur-slow: 320ms;
 
-  --focus-ring: 0 0 0 3px rgba(124, 156, 255, 0.38);
+  --focus-ring: 0 0 0 2px #0a0a0a, 0 0 0 4px rgba(255, 255, 255, 0.55);
 
   /* ------------------------------------------------- component + elevation */
-  --overlay-scrim: rgba(4, 6, 9, 0.72);
+  --overlay-scrim: rgba(0, 0, 0, 0.76);
   --surface-paper: #ffffff;
-  --code-keyword: #c792ea;
-  --code-string: #97d6a0;
-  --accent-active: #6f8fe8;
+  --code-keyword: #d4d4d4;
+  --code-string: #a6a6a6;
+  --accent-active: #ffffff;
   --z-sticky: 20;
   --z-overlay: 50;
   --z-dialog: 60;
@@ -195,87 +195,88 @@
 }
 
 /*
- * Optional light theme. Kept for accessibility and for users who prefer it; it
- * re-maps the same semantic tokens, so no component is theme-specific.
+ * Optional light theme. Same monochrome rule: the accent is near-black, status
+ * tones descend from grey to black instead of turning red or amber.
  */
 [data-theme="light"] {
-  --bg: #f5f7fa;
+  --bg: #fafafa;
   --bg-elev: #ffffff;
   --panel: #ffffff;
-  --panel-2: #f8fafc;
-  --panel-3: #eef2f7;
-  --panel-hover: #f1f5fa;
-  --inset: #f4f6f9;
+  --panel-2: #f6f6f6;
+  --panel-3: #ededed;
+  --panel-hover: #f0f0f0;
+  --inset: #f2f2f2;
 
-  --line: #e3e8ef;
-  --line-strong: #cbd5e1;
-  --line-faint: #eef1f6;
+  --line: #e2e2e2;
+  --line-strong: #c9c9c9;
+  --line-faint: #efefef;
 
-  --text: #293447;
-  --text-dim: #64707f;
-  --text-mute: #7c8798;
+  --text: #141414;
+  --text-dim: #5a5a5a;
+  --text-mute: #767676;
   --text-on-brand: #ffffff;
   --text-inverse: #ffffff;
   --text-on-solid: #ffffff;
 
-  --brand: #315c91;
-  --brand-2: #274a78;
-  --brand-soft: rgba(49, 92, 145, 0.1);
-  --brand-soft-2: rgba(49, 92, 145, 0.16);
+  --brand: #1a1a1a;
+  --brand-2: #000000;
+  --brand-soft: rgba(0, 0, 0, 0.05);
+  --brand-soft-2: rgba(0, 0, 0, 0.09);
   --brand-ink: #ffffff;
-  --gold: #8a6d3b;
-  --gold-soft: rgba(138, 109, 59, 0.12);
-  --ivory: #f7f5ef;
+  --gold: #1a1a1a;
+  --gold-soft: rgba(0, 0, 0, 0.05);
+  --ivory: #f6f6f6;
 
-  --accent: #315c91;
-  --accent-hover: #274a78;
-  --accent-soft: rgba(49, 92, 145, 0.12);
-  --accent-dim: rgba(49, 92, 145, 0.16);
+  --accent: #1a1a1a;
+  --accent-hover: #000000;
+  --accent-soft: rgba(0, 0, 0, 0.06);
+  --accent-dim: rgba(0, 0, 0, 0.1);
+  --accent-active: #000000;
 
-  --ok: #168568;
-  --ok-soft: rgba(22, 133, 104, 0.13);
-  --ok-line: rgba(22, 133, 104, 0.32);
-  --warn: #b07a1e;
-  --warn-soft: rgba(214, 154, 54, 0.15);
-  --warn-line: rgba(176, 122, 30, 0.32);
-  --bad: #c94b47;
-  --bad-soft: rgba(217, 83, 79, 0.13);
-  --bad-line: rgba(201, 75, 71, 0.32);
-  --info: #315c91;
-  --info-soft: rgba(49, 92, 145, 0.12);
-  --info-line: rgba(49, 92, 145, 0.32);
-  --mute: #9aa5b5;
-  --mute-soft: rgba(120, 132, 151, 0.14);
+  --ok: #4d4d4d;
+  --ok-soft: rgba(0, 0, 0, 0.04);
+  --ok-line: rgba(0, 0, 0, 0.18);
+  --warn: #383838;
+  --warn-soft: rgba(0, 0, 0, 0.06);
+  --warn-line: rgba(0, 0, 0, 0.26);
+  --bad: #111111;
+  --bad-soft: rgba(0, 0, 0, 0.07);
+  --bad-line: rgba(0, 0, 0, 0.42);
+  --info: #4d4d4d;
+  --info-soft: rgba(0, 0, 0, 0.05);
+  --info-line: rgba(0, 0, 0, 0.22);
+  --mute: #767676;
+  --mute-soft: rgba(0, 0, 0, 0.04);
 
-  --ok-glow: rgba(22, 133, 104, 0.4);
-  --warn-glow: rgba(176, 122, 30, 0.38);
-  --bad-glow: rgba(201, 75, 71, 0.4);
-  --info-glow: rgba(49, 92, 145, 0.38);
+  --ok-glow: rgba(0, 0, 0, 0.28);
+  --warn-glow: rgba(0, 0, 0, 0.36);
+  --bad-glow: rgba(0, 0, 0, 0.5);
+  --info-glow: rgba(0, 0, 0, 0.3);
 
-  --skeleton-base: #e8edf4;
-  --skeleton-shine: rgba(255, 255, 255, 0.7);
+  --skeleton-base: #e9e9e9;
+  --skeleton-shine: rgba(255, 255, 255, 0.75);
 
-  --rail-bg: #172b4d;
-  --rail-bg-deep: #12203a;
-  --rail-text: #c9d6ea;
+  --rail-bg: #111111;
+  --rail-bg-deep: #000000;
+  --rail-text: #c4c4c4;
   --rail-text-strong: #ffffff;
-  --rail-text-mute: #8fa3c0;
-  --rail-hover: rgba(255, 255, 255, 0.07);
-  --rail-active-bg: rgba(197, 164, 109, 0.16);
-  --rail-active-line: #c5a46d;
-  --rail-line: rgba(255, 255, 255, 0.08);
+  --rail-text-mute: #8f8f8f;
+  --rail-hover: rgba(255, 255, 255, 0.08);
+  --rail-active-bg: rgba(255, 255, 255, 0.16);
+  --rail-active-line: #ffffff;
+  --rail-line: rgba(255, 255, 255, 0.09);
 
-  --shadow-xs: 0 1px 2px rgba(23, 43, 77, 0.06);
-  --shadow-sm: 0 1px 3px rgba(23, 43, 77, 0.08), 0 1px 2px rgba(23, 43, 77, 0.05);
-  --shadow-md: 0 6px 18px rgba(23, 43, 77, 0.1), 0 2px 6px rgba(23, 43, 77, 0.06);
-  --shadow-lg: 0 18px 44px rgba(23, 43, 77, 0.18), 0 6px 14px rgba(23, 43, 77, 0.1);
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.06);
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 6px 18px rgba(0, 0, 0, 0.1), 0 2px 6px rgba(0, 0, 0, 0.06);
+  --shadow-lg: 0 18px 44px rgba(0, 0, 0, 0.16), 0 6px 14px rgba(0, 0, 0, 0.1);
 
-  --focus-ring: 0 0 0 3px rgba(49, 92, 145, 0.35);
+  --focus-ring: 0 0 0 2px #ffffff, 0 0 0 4px rgba(0, 0, 0, 0.55);
 
-  --overlay-scrim: rgba(23, 43, 77, 0.45);
+  --overlay-scrim: rgba(0, 0, 0, 0.42);
   --surface-paper: #ffffff;
-  --code-keyword: #a444b4;
-  --code-string: #2f7a52;
+  --code-keyword: #1a1a1a;
+  --code-string: #5a5a5a;
 
   color-scheme: light;
 }
