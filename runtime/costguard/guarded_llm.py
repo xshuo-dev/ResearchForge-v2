@@ -33,6 +33,15 @@ from .pricing import CostEstimate, estimate_cost_cny
 #: gate is there to stop a runaway *prompt*, which is the observed failure mode.
 OUTPUT_TOKEN_ALLOWANCE = 1024
 
+#: Characters per token for the pre-call allowance. Chinese text averages
+#: ~1.5-2 chars/token and English ~4, so 3 is a deliberately conservative
+#: middle: it over-estimates prompts for CJK-heavy work (the safe direction
+#: for a gate) and under-estimates English only slightly. This number is an
+#: *allowance*, never a billed figure: settlement always uses the real
+#: ``usage`` block from the provider response, so a calibration drift here
+#: cannot inflate any charge.
+CHARS_PER_TOKEN = 3
+
 
 def _messages_input_tokens(messages: Any) -> int:
     """Estimate the prompt tokens of an OpenHands ``Message`` list.
@@ -61,7 +70,7 @@ def _messages_input_tokens(messages: Any) -> int:
                 total_chars += len(json.dumps(call, ensure_ascii=False))
             except (TypeError, ValueError):
                 total_chars += 32
-    return max(1, total_chars // 3)
+    return max(1, total_chars // CHARS_PER_TOKEN)
 
 
 def _usage_from_response(response: Any) -> dict[str, Any]:

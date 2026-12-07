@@ -1,70 +1,72 @@
 import { useWorkbench } from "../WorkbenchContext";
 import { Icon, type IconName } from "../../lib/icons";
+import { useT } from "../../lib/i18n";
 import { PageBody, PageHeader, PageGrid, SectionTitle } from "./Page";
 import { DataCard, EmptyState, LoadingState, StatusBadge } from "../ui/Data";
 import { Button } from "../ui/Button";
 
 export default function Settings() {
   const { theme, toggleTheme, boot, runs, navigate } = useWorkbench();
+  const t = useT();
 
   const app = boot?.app;
 
   return (
     <>
-      <PageHeader icon="settings" title="设置" subtitle="外观、工作区与应用信息" />
+      <PageHeader icon="settings" title={t("settings.title")} subtitle={t("settings.subtitle")} />
       <PageBody>
         <PageGrid cols={2}>
-          <DataCard title="外观" icon="sun" subtitle="界面主题切换">
+          <DataCard title={t("settings.appearance.title")} icon="sun" subtitle={t("settings.appearance.subtitle")}>
             <div className="rf-field-row">
               <Button icon={theme === "dark" ? "moon" : "sun"} onClick={toggleTheme}>
-                切换为{theme === "dark" ? "浅色" : "深色"}
+                {t("settings.appearance.toggle.label", { theme: theme === "dark" ? t("settings.appearance.toggle.dark") : t("settings.appearance.toggle.light") })}
               </Button>
-              <StatusBadge tone="info" label={theme === "dark" ? "深色主题" : "浅色主题"} dot />
+              <StatusBadge tone="info" label={theme === "dark" ? t("settings.appearance.theme.badge.dark") : t("settings.appearance.theme.badge.light")} dot />
             </div>
-            <p className="rf-hint">主题会保存在本地，下次启动时自动恢复。所有页面均按所选主题自动适配。</p>
+            <p className="rf-hint">{t("settings.appearance.hint")}</p>
           </DataCard>
 
-          <DataCard title="应用信息" icon="chip" subtitle="契约与运行时概览">
+          <DataCard title={t("settings.app.title")} icon="chip" subtitle={t("settings.app.subtitle")}>
             {app ? (
               <ul className="rf-kv-list">
-                <li><span>模式</span><strong>{app.modeLabel}</strong></li>
-                <li><span>契约</span><code>{boot?.contract.schema}</code></li>
-                <li><span>版本</span><code>{app.version ?? "—"}</code></li>
-                <li><span>Python</span><code>{app.runtime?.pythonVersion ?? "—"}</code></li>
-                <li><span>侧车</span><strong>{boot?.sidecar ? boot.sidecar.endpoint : "未连接"}</strong></li>
+                <li><span>{t("settings.app.mode")}</span><strong>{app.modeLabel}</strong></li>
+                <li><span>{t("settings.app.contract")}</span><code>{boot?.contract.schema}</code></li>
+                <li><span>{t("settings.app.version")}</span><code>{app.version ?? "—"}</code></li>
+                <li><span>{t("settings.app.python")}</span><code>{app.runtime?.pythonVersion ?? "—"}</code></li>
+                <li><span>{t("settings.app.sidecar")}</span><strong>{boot?.sidecar ? boot.sidecar.endpoint : t("settings.app.sidecar.offline")}</strong></li>
               </ul>
             ) : (
-              <LoadingState label="正在读取应用信息…" />
+              <LoadingState label={t("settings.app.loading")} />
             )}
           </DataCard>
         </PageGrid>
 
         <div className="rf-spacer-md" />
 
-        <SectionTitle title="工作区" hint="本地运行与文件存储位置" />
+        <SectionTitle title={t("settings.workspace.title")} hint={t("settings.workspace.hint")} />
         <PageGrid cols={2}>
-          <DataCard title="工作区根" icon="folder" subtitle="运行与项目的根目录">
+          <DataCard title={t("settings.workspace.root.title")} icon="folder" subtitle={t("settings.workspace.root.subtitle")}>
             {boot ? (
               <ul className="rf-kv-list">
-                <li><span>工作区根</span><code>{boot.root}</code></li>
-                <li><span>历史存储</span><code>{boot.store.dir}</code></li>
-                <li><span>历史状态</span><strong>{boot.store.degraded ? "降级" : "正常"}</strong></li>
-                <li><span>运行记录</span><strong>{runs.length} 条</strong></li>
+                <li><span>{t("settings.workspace.root.path")}</span><code>{boot.root}</code></li>
+                <li><span>{t("settings.workspace.root.history")}</span><code>{boot.store.dir}</code></li>
+                <li><span>{t("settings.workspace.root.status")}</span><strong>{boot.store.degraded ? t("settings.workspace.root.status.degraded") : t("settings.workspace.root.status.ok")}</strong></li>
+                <li><span>{t("settings.workspace.root.runs")}</span><strong>{`${runs.length} ${t("settings.workspace.runs.suffix")}`}</strong></li>
               </ul>
             ) : (
-              <EmptyState icon="folder" title="请选择工作区" />
+              <EmptyState icon="folder" title={t("settings.workspace.empty")} />
             )}
           </DataCard>
 
-          <DataCard title="快捷入口" icon="list" subtitle="直达常用工作面">
+          <DataCard title={t("settings.shortcuts.title")} icon="list" subtitle={t("settings.shortcuts.subtitle")}>
             <div className="rf-quick-grid">
               {[
-                { id: "dashboard", icon: "dashboard", label: "总览" },
-                { id: "thesis", icon: "thesis", label: "论文" },
-                { id: "review", icon: "review", label: "审核" },
-                { id: "runtime", icon: "runtime", label: "运行时" },
-                { id: "market", icon: "market", label: "扩展" },
-                { id: "agent", icon: "agent", label: "智能体" },
+                { id: "dashboard", icon: "dashboard", label: t("settings.shortcuts.dashboard") },
+                { id: "thesis", icon: "thesis", label: t("settings.shortcuts.thesis") },
+                { id: "review", icon: "review", label: t("settings.shortcuts.review") },
+                { id: "runtime", icon: "runtime", label: t("settings.shortcuts.runtime") },
+                { id: "market", icon: "market", label: t("settings.shortcuts.market") },
+                { id: "agent", icon: "agent", label: t("settings.shortcuts.agent") },
               ].map((entry) => (
                 <button key={entry.id} className="rf-quick-card" onClick={() => navigate(`/${entry.id}`)}>
                   <span className="rf-quick-icon"><Icon name={entry.icon as IconName} size={18} /></span>
@@ -72,7 +74,7 @@ export default function Settings() {
                 </button>
               ))}
             </div>
-            <p className="rf-hint">提示：侧栏可折叠，使用顶部搜索与主题切换快速操作。</p>
+            <p className="rf-hint">{t("settings.shortcuts.hint")}</p>
           </DataCard>
         </PageGrid>
       </PageBody>

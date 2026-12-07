@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import type {
   EvidenceClaim,
@@ -8,7 +8,7 @@ import type {
 } from "../../../../contracts/ts/index";
 import { useWorkbench } from "../WorkbenchContext";
 import { useAsync } from "../../lib/useAsync";
-import { useQueryParam } from "../../lib/router";
+import { setQueryParam, useQueryParam } from "../../lib/router";
 import { PageBody, PageHeader, PageGrid, StatCard, SectionTitle, LiveGuard } from "./Page";
 import { DataCard, EmptyState, ErrorState, LoadingState, StatusBadge, Table, type TableColumn } from "../ui/Data";
 import { Button } from "../ui/Button";
@@ -27,6 +27,9 @@ export default function EvidenceGraph() {
   const seededProject = useQueryParam("project");
   const [projectId, setProjectId] = useState(seededProject);
   const [claimId, setClaimId] = useState("");
+
+  // Keep the URL shareable: selecting a project is reflected in ?project=.
+  useEffect(() => setQueryParam("project", projectId), [projectId]);
 
   const projects = useAsync(
     () => (live ? live.searchProjects("") : Promise.resolve<ProjectInfo[]>([])),

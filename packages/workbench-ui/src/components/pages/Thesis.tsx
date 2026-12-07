@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { useWorkbench } from "../WorkbenchContext";
-import { useQueryParam } from "../../lib/router";
+import { setQueryParam, useQueryParam } from "../../lib/router";
 import { ThesisPanel } from "../ThesisPanel";
 import { LiveGuard, PageBody, PageHeader } from "./Page";
 
@@ -9,6 +9,9 @@ export default function Thesis() {
   const { live, navigate } = useWorkbench();
   const seededProject = useQueryParam("project");
   const [projectId, setProjectId] = useState(seededProject);
+
+  // Keep the URL shareable: selecting a project is reflected in ?project=.
+  useEffect(() => setQueryParam("project", projectId), [projectId]);
 
   return (
     <>

@@ -146,10 +146,12 @@ async function build() {
   });
 
   await bundle.write({
-    file: path.join(dist, "app.js"),
+    dir: dist,
     format: "esm",
     sourcemap: false,
-    inlineDynamicImports: true,
+    entryFileNames: "app.js",
+    chunkFileNames: "chunks/[name]-[hash].js",
+    assetFileNames: "assets/[name]-[hash][extname]",
   });
   await bundle.close();
 

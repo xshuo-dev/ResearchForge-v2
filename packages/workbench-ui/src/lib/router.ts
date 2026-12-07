@@ -56,3 +56,21 @@ export function useQueryParam(name: string): string {
   const [value] = useState<string>(() => readQueryParam(name) ?? "");
   return value;
 }
+
+/**
+ * Write a query parameter into the hash without adding a history entry and
+ * without firing a route change (the page stays mounted, its state is kept).
+ * This keeps the visible URL shareable and stable across a reload.
+ */
+export function setQueryParam(name: string, value: string): void {
+  if (typeof window === "undefined") return;
+  const raw = window.location.hash.replace(/^#/, "") || "/";
+  const [path, query = ""] = raw.split("?");
+  const params = new URLSearchParams(query);
+  const current = params.get(name) ?? "";
+  if (current === value) return;
+  if (value) params.set(name, value);
+  else params.delete(name);
+  const next = params.toString() ? `${path}?${params.toString()}` : path;
+  window.history.replaceState(null, "", `#${next}`);
+}

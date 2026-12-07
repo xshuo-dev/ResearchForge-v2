@@ -248,7 +248,6 @@ export function SkeletonTable({ rows = 5, columns = 4, className }: SkeletonTabl
     </div>
   );
 }
-
 export interface ErrorStateProps {
   message: ReactNode;
   onRetry?: () => void;

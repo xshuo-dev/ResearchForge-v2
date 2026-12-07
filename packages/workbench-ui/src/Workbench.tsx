@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense } from "react";
 import type { ComponentType } from "react";
 
 import type {
@@ -20,33 +21,40 @@ import { findNav } from "./lib/nav";
 import Sidebar from "./components/Sidebar";
 import Topbar from "./components/Topbar";
 import { Toast } from "./components/ui/Overlay";
+import { ErrorBoundary } from "./components/ui/ErrorBoundary";
+import { LoadingState } from "./components/ui/Data";
 import type { RuntimeMode } from "./components/ui/Harness";
 
-import Dashboard from "./components/pages/Dashboard";
-import ConversationWorkspace from "./components/pages/ConversationWorkspace";
-import Projects from "./components/pages/Projects";
-import Thesis from "./components/pages/Thesis";
-import Writing from "./components/pages/Writing";
-import Literature from "./components/pages/Literature";
-import Capabilities from "./components/pages/Capabilities";
-import PdfReader from "./components/pages/PdfReader";
-import Evidence from "./components/pages/Evidence";
-import EvidenceGraph from "./components/pages/EvidenceGraph";
-import QualityGate from "./components/pages/QualityGate";
-import Collaboration from "./components/pages/Collaboration";
-import ResearchLoop from "./components/pages/ResearchLoop";
-import Research from "./components/pages/Research";
-import Workflows from "./components/pages/Workflows";
-import Review from "./components/pages/Review";
-import Knowledge from "./components/pages/Knowledge";
-import Skills from "./components/pages/Skills";
-import Mcp from "./components/pages/Mcp";
-import Market from "./components/pages/Market";
-import Models from "./components/pages/Models";
-import AgentSettings from "./components/pages/AgentSettings";
-import Runtime from "./components/pages/Runtime";
-import Usage from "./components/pages/Usage";
-import Settings from "./components/pages/Settings";
+/**
+ * Pages are split per route so a heavy surface (Monaco, Tiptap, pdf.js) is only
+ * downloaded when the user opens it. The shell, sidebar and tokens stay in the
+ * initial chunk.
+ */
+const Dashboard = lazy(() => import("./components/pages/Dashboard"));
+const ConversationWorkspace = lazy(() => import("./components/pages/ConversationWorkspace"));
+const Projects = lazy(() => import("./components/pages/Projects"));
+const Thesis = lazy(() => import("./components/pages/Thesis"));
+const Writing = lazy(() => import("./components/pages/Writing"));
+const Literature = lazy(() => import("./components/pages/Literature"));
+const Capabilities = lazy(() => import("./components/pages/Capabilities"));
+const PdfReader = lazy(() => import("./components/pages/PdfReader"));
+const Evidence = lazy(() => import("./components/pages/Evidence"));
+const EvidenceGraph = lazy(() => import("./components/pages/EvidenceGraph"));
+const QualityGate = lazy(() => import("./components/pages/QualityGate"));
+const Collaboration = lazy(() => import("./components/pages/Collaboration"));
+const ResearchLoop = lazy(() => import("./components/pages/ResearchLoop"));
+const Research = lazy(() => import("./components/pages/Research"));
+const Workflows = lazy(() => import("./components/pages/Workflows"));
+const Review = lazy(() => import("./components/pages/Review"));
+const Knowledge = lazy(() => import("./components/pages/Knowledge"));
+const Skills = lazy(() => import("./components/pages/Skills"));
+const Mcp = lazy(() => import("./components/pages/Mcp"));
+const Market = lazy(() => import("./components/pages/Market"));
+const Models = lazy(() => import("./components/pages/Models"));
+const AgentSettings = lazy(() => import("./components/pages/AgentSettings"));
+const Runtime = lazy(() => import("./components/pages/Runtime"));
+const Usage = lazy(() => import("./components/pages/Usage"));
+const Settings = lazy(() => import("./components/pages/Settings"));
 
 /** The host may report history either bare or wrapped; never crash the tree. */
 function normalizeHistory(value: History | { entries?: History["entries"] } | null | undefined): History {
@@ -298,7 +306,11 @@ export default function Workbench({ client: api, live }: WorkbenchProps) {
             onOpenSettings={() => navigate("/settings")}
           />
           <main className="rf-page-scroll">
-            <Page />
+            <ErrorBoundary resetKey={activePath}>
+              <Suspense fallback={<LoadingState label="正在加载页面…" />}>
+                <Page />
+              </Suspense>
+            </ErrorBoundary>
           </main>
         </div>
 

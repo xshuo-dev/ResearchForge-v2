@@ -111,4 +111,5 @@ export { NAV_GROUPS, NAV_ITEMS, findNav, type NavItem, type NavGroup, type NavBa
 export { useRoute, navigate, readHash, subscribeRoute, splitPath } from "./lib/router";
 export { useAsync, type AsyncState, type UseAsyncResult } from "./lib/useAsync";
 export * from "./lib/format";
+export * from "./lib/i18n";
 export type * from "./lib/types";

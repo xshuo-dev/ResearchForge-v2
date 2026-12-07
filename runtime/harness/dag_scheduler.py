@@ -33,11 +33,15 @@ PENDING = "pending"
 READY = "ready"
 RUNNING = "running"
 WAITING_DEPENDENCY = "waiting_dependency"
-RETRYING = "retrying"
 COMPLETED = "completed"
 FAILED = "failed"
 CANCELLED = "cancelled"
 INTERRUPTED = "interrupted"
+#: RETRYING is intentionally NOT a node state. A node that failed an attempt is
+#: handed back to the scheduler loop as READY (its ``attempts`` counter is what
+#: bounds the retry budget); a transient "retrying" state would be a dead state
+#: no reader ever observes. The ``task.retrying`` *event* keeps that signal in
+#: the stream, where it belongs.
 
 TERMINAL_STATES = {COMPLETED, FAILED, CANCELLED, INTERRUPTED}
 #: DAG run states that are final: once reached, no worker may write node state.

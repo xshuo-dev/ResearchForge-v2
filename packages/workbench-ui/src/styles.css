@@ -56,27 +56,6 @@ code,
   background: transparent;
 }
 
-/* ---------------------------------------------------------------- shell */
-
-.app-shell {
-  display: grid;
-  grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
-  /* One explicit row that is allowed to shrink: without this the grid row grows
-     to its tallest child and the 1280x720 window starts scrolling the document. */
-  grid-template-rows: minmax(0, 1fr);
-  height: 100vh;
-  overflow: hidden;
-  background: var(--bg);
-}
-
-.app-main {
-  display: grid;
-  grid-template-rows: var(--topbar-h) minmax(0, 1fr) var(--statusbar-h);
-  min-width: 0;
-  min-height: 0;
-  overflow: hidden;
-}
-
 /* -------------------------------------------------------------- sidebar */
 
 .sidebar {
@@ -339,20 +318,6 @@ code,
   gap: 8px;
 }
 
-.status-chip {
-  font-size: 11px;
-  padding: 3px 9px;
-  border-radius: 999px;
-  border: 1px solid var(--line-strong);
-  color: var(--text-dim);
-  background: var(--panel);
-  white-space: nowrap;
-}
-
-.status-chip.warn { color: var(--warn); border-color: var(--warn-line); background: var(--warn-soft); }
-.status-chip.info { color: var(--info); border-color: var(--info-line); background: var(--info-soft); }
-.status-chip.mute { color: var(--text-mute); }
-
 /* ----------------------------------------------------------- main layout */
 
 .main-grid {
@@ -428,43 +393,6 @@ code,
   flex-wrap: wrap;
   gap: 6px;
   margin-top: 10px;
-}
-
-.chip {
-  font-size: 11px;
-  color: var(--text-dim);
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  padding: 2px 8px;
-}
-
-.chip.dot-ok { color: var(--ok); border-color: var(--ok-line); background: var(--ok-soft); }
-.chip.dot-bad { color: var(--bad); border-color: var(--bad-line); background: var(--bad-soft); }
-.chip.dot-warn { color: var(--warn); border-color: var(--warn-line); background: var(--warn-soft); }
-
-.tabs {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  margin-top: 12px;
-}
-
-.tab {
-  padding: 8px 12px;
-  font-size: 12.5px;
-  color: var(--text-mute);
-  border-bottom: 2px solid transparent;
-  border-radius: 0;
-}
-
-.tab:hover {
-  color: var(--text-dim);
-}
-
-.tab.is-active {
-  color: var(--text);
-  border-bottom-color: var(--accent);
 }
 
 .tabs-spacer {
@@ -1701,43 +1629,6 @@ code,
   margin-right: 10px;
 }
 
-.chip {
-  font: inherit;
-  font-size: 12px;
-  padding: 4px 10px;
-  border-radius: 6px;
-  border: 1px solid var(--line);
-  background: transparent;
-  color: var(--muted);
-  cursor: pointer;
-}
-
-.chip:hover:not(:disabled) {
-  border-color: var(--accent);
-  color: var(--text);
-}
-
-.chip.active {
-  border-color: var(--accent);
-  color: var(--accent);
-}
-
-.chip.primary {
-  border-color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 16%, transparent);
-  color: var(--accent);
-}
-
-.chip.danger {
-  border-color: var(--bad);
-  color: var(--bad);
-}
-
-.chip:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
 .preview-notice {
   margin: 0;
   padding: 8px 16px;
@@ -2149,7 +2040,6 @@ code,
 .cloud-login form { display: grid; gap: 8px; margin-top: 10px; }
 .pairing-code { font-family: var(--font-mono, monospace); letter-spacing: 2px; color: var(--accent); }
 .cloud-actions { display: flex; gap: 6px; }
-.text-input { background: var(--panel-2); border: 1px solid var(--line-strong); border-radius: 7px; color: var(--text); padding: 7px 9px; font: inherit; }
 
 .cloud-plans { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .cloud-plans li { display: grid; grid-template-columns: 120px 1fr auto; align-items: center; gap: 10px;
@@ -2177,9 +2067,7 @@ a[href]:focus-visible,
 .rf-input:focus-visible,
 .rf-select:focus-visible,
 .rf-search-input:focus-visible,
-.rf-dropdown-item:focus-visible,
-.chip:focus-visible,
-.ghost-button:focus-visible {
+.rf-dropdown-item:focus-visible{
   outline: none;
   box-shadow: var(--focus-ring);
   border-radius: var(--radius-sm);
@@ -2206,32 +2094,13 @@ a[href]:focus-visible,
 /* Very wide displays (4K): keep the working columns a readable width instead of
    stretching a 3840px line across the screen, and centre the shell. */
 @media (min-width: 2200px) {
-  .app-shell {
-    grid-template-columns: 280px minmax(0, 1560px);
-    justify-content: center;
+  .rf-app-shell {
+    max-width: 1840px;
+    margin: 0 auto;
   }
 }
 
 /* ---------------------------------------------------------------- runtime diagnostics */
-.status-chip.ok {
-  color: var(--ok);
-  border-color: var(--ok-line);
-}
-
-.status-chip.bad {
-  color: var(--bad);
-  border-color: var(--bad-line);
-}
-
-.status-chip.diag {
-  cursor: pointer;
-  background: var(--accent-soft);
-}
-
-.status-chip.diag:hover {
-  filter: brightness(1.15);
-}
-
 .runtime-overlay .runtime-body {
   display: flex;
   flex-direction: column;
@@ -2733,89 +2602,7 @@ a[href]:focus-visible,
 .rf-btn--primary:disabled .rf-icon {
   color: var(--text-mute);
 }
-/* --- legacy class bases (compat shim for pre-rf- panels) ------------------ */
-
-.state-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 2px 9px;
-  border-radius: 999px;
-  font-size: var(--fs-xs);
-  font-weight: 600;
-  line-height: 1.5;
-  border: 1px solid var(--line-strong);
-  color: var(--text-dim);
-  background: var(--panel);
-  white-space: nowrap;
-}
-.state-pill::before {
-  content: "";
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: currentColor;
-  opacity: 0.85;
-}
-.state-pill.tone-ok { color: var(--ok); border-color: var(--ok-line); background: var(--ok-soft); }
-.state-pill.tone-bad { color: var(--bad); border-color: var(--bad-line); background: var(--bad-soft); }
-.state-pill.tone-warn { color: var(--warn); border-color: var(--warn-line); background: var(--warn-soft); }
-.state-pill.tone-info { color: var(--info); border-color: var(--info-line); background: var(--info-soft); }
-.state-pill.tone-muted { color: var(--text-mute); border-color: var(--line); background: var(--panel-2); }
-
-.ghost-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 6px 12px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--line-strong);
-  background: var(--panel);
-  color: var(--text-dim);
-  font-size: var(--fs-sm);
-  font-weight: 500;
-  cursor: pointer;
-  transition: background var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease),
-    color var(--dur-fast) var(--ease);
-}
-.ghost-button:hover:not(:disabled) { background: var(--panel-hover); border-color: var(--brand); color: var(--text); }
-.ghost-button:active:not(:disabled) { transform: translateY(1px); }
-.ghost-button:disabled { cursor: not-allowed; opacity: 0.45; }
-
-.primary-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 6px 14px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--brand);
-  background: var(--brand);
-  color: var(--text-on-brand);
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  cursor: pointer;
-  transition: background var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
-}
-.primary-button:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
-.primary-button:active:not(:disabled) { transform: translateY(1px); }
-.primary-button:disabled { cursor: not-allowed; opacity: 0.45; }
-
-.empty-state {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 26px 18px;
-  text-align: center;
-  color: var(--text-dim);
-  font-size: var(--fs-sm);
-  border: 1px dashed var(--line);
-  border-radius: var(--radius);
-}
-.empty-state strong { color: var(--text); font-size: var(--fs-sm); }
+/* --- end legacy shims ------------------------------------------------------ */
 
 .rf-btn--sm { padding: 5px 10px; font-size: var(--fs-xs); }
 .rf-btn--md { padding: 8px 14px; }
@@ -3215,6 +3002,34 @@ a[href]:focus-visible,
 .rf-error-body strong { display: block; font-size: var(--fs-sm); }
 .rf-error-body p { margin: 2px 0 0; font-size: var(--fs-xs); color: var(--text-dim); }
 .rf-error-retry { display: inline-flex; align-items: center; gap: 5px; padding: 6px 10px; border-radius: var(--radius-sm); background: var(--bad); color: var(--text-on-solid); font-size: var(--fs-xs); cursor: pointer; }
+
+/* Error boundary: same visual language as ErrorState, but it owns the whole page. */
+.rf-error-boundary {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-4);
+  margin: var(--sp-6);
+  padding: var(--sp-5);
+  border: 1px solid var(--bad);
+  border-radius: var(--radius);
+  background: var(--bad-soft);
+}
+
+.rf-error-boundary .rf-error-icon {
+  width: 28px;
+  height: 28px;
+  font-weight: 700;
+}
+
+.rf-error-boundary .rf-error-body p {
+  margin: var(--sp-1) 0 0;
+  color: var(--text-dim);
+}
+
+.rf-error-boundary .mono {
+  color: var(--text);
+  word-break: break-word;
+}
 
 /* -------------------------------------------------------------------- flow */
 .rf-timeline { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }

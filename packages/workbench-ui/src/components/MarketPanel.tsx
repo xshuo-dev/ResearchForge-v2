@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { LiveClient, MarketEntry } from "@rf/contracts";
 
 import { formatBytes } from "../lib/format";
 import { Button } from "./ui/Button";
 import { EmptyState, LoadingState, StatusBadge } from "./ui/Data";
+import { useModalFocus } from "./ui/Overlay";
 
 interface Props {
   live: LiveClient;
@@ -45,13 +46,9 @@ export default function MarketPanel({ live, onClose }: Props) {
     void refresh();
   }, [refresh]);
 
-  useEffect(() => {
-    function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape") onClose();
-    }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  const panelRef = useRef<HTMLDivElement>(null);
+  // Escape, focus trap and scroll lock shared with Dialog.
+  useModalFocus(panelRef, onClose);
 
   async function run(id: string, action: string, work: () => Promise<string>) {
     setBusy({ id, action });
@@ -68,7 +65,7 @@ export default function MarketPanel({ live, onClose }: Props) {
 
   return (
     <div className="overlay live-overlay" role="dialog" aria-modal="true" aria-label="扩展中心" onClick={onClose}>
-      <div className="overlay-panel market-panel" onClick={(event) => event.stopPropagation()}>
+      <div className="overlay-panel market-panel" ref={panelRef} tabIndex={-1} onClick={(event) => event.stopPropagation()}>
         <header className="overlay-head">
           <div>
             <div className="overlay-title">扩展中心</div>

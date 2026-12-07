@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import type { Preview } from "../lib/types";
 import { formatBytes } from "../lib/format";
 import { Button } from "./ui/Button";
+import { useModalFocus } from "./ui/Overlay";
 import Markdown from "./Markdown";
 import { iconFor } from "./Conversation";
 import { CodeEditor, type EditorMode } from "./CodeEditor";
@@ -34,20 +35,15 @@ export default function PreviewOverlay({ preview, path, loading, onClose, onSave
   const dirty = mode === "edit" && draft !== original;
 
   useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
-
-  useEffect(() => {
     setMode("readonly");
     setDraft(text);
     setNotice("");
   }, [text, path]);
 
   const editable = Boolean(onSave);
+  const panelRef = useRef<HTMLDivElement>(null);
+  // Escape, focus trap and scroll lock shared with Dialog.
+  useModalFocus(panelRef, onClose);
 
   async function save() {
     if (!onSave) return;
@@ -77,7 +73,7 @@ export default function PreviewOverlay({ preview, path, loading, onClose, onSave
 
   return (
     <div className="overlay" onClick={onClose} role="presentation">
-      <div className="preview" onClick={(event) => event.stopPropagation()} role="dialog" aria-label="文件预览">
+      <div className="preview" ref={panelRef} tabIndex={-1} onClick={(event) => event.stopPropagation()} role="dialog" aria-modal="true" aria-label="文件预览">
         <header className="preview-head">
           <span className="preview-icon">{iconFor(path)}</span>
           <div className="preview-title">

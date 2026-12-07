@@ -11,8 +11,9 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 
 import type { LiveClient, ResearchCommand, ResearchRun } from "../../../contracts/ts/index";
 import { formatClock } from "../lib/format";
+import { badgeTone, runState, tone } from "../lib/researchState";
 import { Button } from "./ui/Button";
-import { StatusBadge, type BadgeTone } from "./ui/Data";
+import { StatusBadge } from "./ui/Data";
 
 function shortPath(value: string): string {
   const parts = value.split(/[\\/]/).filter(Boolean);
@@ -67,39 +68,6 @@ function stageNote(step: { note?: string; detail?: Record<string, unknown> }): s
   const stageList = step.detail?.stages;
   if (Array.isArray(stageList)) return `${stageList.length} stages planned`;
   return "";
-}
-
-function tone(status: string): string {
-  if (["done", "approved", "pass", "ok", "supported"].includes(status)) return "tone-ok";
-  if (["failed", "rejected", "mismatch", "unsupported"].includes(status)) return "tone-bad";
-  if (["waiting", "partial", "needs_review"].includes(status)) return "tone-warn";
-  if (["running", "queued", "pending", "in_progress", "active"].includes(status)) return "tone-warn";
-  if (["cancelled", "canceled", "skipped", "idle"].includes(status)) return "tone-muted";
-  return "";
-}
-
-/** Map the legacy tone class to the semantic badge tone used by StatusBadge. */
-function badgeTone(status: string): BadgeTone {
-  const value = tone(status);
-  if (value === "tone-ok") return "ok";
-  if (value === "tone-bad") return "bad";
-  if (value === "tone-warn") return "warn";
-  return "mute";
-}
-
-const TERMINAL_STAGE_STATUSES = ["done", "failed", "skipped", "cancelled", "completed", "pass", "approved", "rejected", "ok", "supported", "mismatch", "unsupported"];
-
-/** Derive the visible lifecycle label of a run: waiting > decision > finished > running. */
-function runState(run: ResearchRun | null): { label: string; tone: BadgeTone } {
-  if (!run) return { label: "未开始", tone: "mute" };
-  if (run.waiting) return { label: "等待审核", tone: "warn" };
-  if (run.decision === "approved") return { label: "已批准", tone: "ok" };
-  if (run.decision === "rejected") return { label: "已拒绝", tone: "bad" };
-  const statuses = (run.steps ?? []).map((step) => step.status ?? "");
-  if (statuses.length > 0 && statuses.every((status) => TERMINAL_STAGE_STATUSES.includes(status))) {
-    return { label: "已完成", tone: "ok" };
-  }
-  return { label: "运行中", tone: "warn" };
 }
 
 export function ResearchPanel({ live, projectId, onClose }: Props) {

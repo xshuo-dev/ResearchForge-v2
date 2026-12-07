@@ -1,11 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import type { ThesisClaim, ThesisComment } from "../../../../contracts/ts/index";
 import { useWorkbench } from "../WorkbenchContext";
 import { useAsync } from "../../lib/useAsync";
-import { useQueryParam } from "../../lib/router";
+import { setQueryParam, useQueryParam } from "../../lib/router";
 import { PageBody, PageHeader, LiveGuard, SectionTitle } from "./Page";
-import { DataCard, EmptyState, ErrorState, LoadingState, StatusBadge, Table, type TableColumn } from "../ui/Data";
+import { DataCard, EmptyState, ErrorState, LoadingState, SkeletonTable, StatusBadge, Table, type TableColumn } from "../ui/Data";
 import { Button } from "../ui/Button";
 import { Field, Input, Select } from "../ui/Form";
 
@@ -16,6 +16,9 @@ export default function Evidence() {
   const [claimText, setClaimText] = useState("");
   const [experiment, setExperiment] = useState("");
   const [adding, setAdding] = useState(false);
+
+  // Keep the URL shareable: selecting a project is reflected in ?project=.
+  useEffect(() => setQueryParam("project", projectId), [projectId]);
 
   const claims = useAsync(
     () => (projectId && live ? live.thesisClaims(projectId) : Promise.resolve<ThesisClaim[]>([])),
@@ -100,7 +103,7 @@ export default function Evidence() {
               {!projectId ? (
                 <EmptyState icon="evidence" title="请选择项目" />
               ) : claims.loading ? (
-                <LoadingState label="读取主张…" />
+                <SkeletonTable rows={4} columns={5} />
               ) : claims.error ? (
                 <ErrorState message={claims.error} onRetry={claims.reload} />
               ) : claims.data && claims.data.length ? (

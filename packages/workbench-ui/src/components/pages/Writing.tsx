@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import type { ThesisWritingResult, ThesisWorkspace } from "../../../../contracts/ts/index";
 import { useWorkbench } from "../WorkbenchContext";
 import { useAsync } from "../../lib/useAsync";
-import { useQueryParam } from "../../lib/router";
+import { setQueryParam, useQueryParam } from "../../lib/router";
 import { PageBody, PageHeader, LiveGuard } from "./Page";
 import { DataCard, EmptyState, ErrorState, StatusBadge } from "../ui/Data";
 import { Button } from "../ui/Button";
@@ -27,6 +27,9 @@ export default function Writing() {
   const [tab, setTab] = useState("compose");
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<ThesisWritingResult | null>(null);
+
+  // Keep the URL shareable: selecting a project is reflected in ?project=.
+  useEffect(() => setQueryParam("project", projectId), [projectId]);
 
   const projects = useAsync(() => (live ? live.listProjects() : Promise.resolve([])), [Boolean(live)]);
   const thesis = useAsync(

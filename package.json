@@ -12,6 +12,7 @@
     "build:desktop": "node apps/desktop/scripts/build.mjs",
     "build:web": "node apps/web/scripts/build.mjs",
     "test:visual": "playwright test",
+    "test:unit": "vitest run",
     "test:visual:update": "playwright test --update-snapshots",
     "serve:visual": "node tools/visual-server.mjs --port 4318 --root apps/web/dist"
   },
@@ -27,7 +28,8 @@
     "@types/react-dom": "^18.3.1",
     "rollup": "^4.67.5",
     "tslib": "^2.9.1",
-    "typescript": "^5.6.3"
+    "typescript": "^5.6.3",
+    "vitest": "^2.1.9"
   },
   "dependencies": {
     "@tiptap/pm": "^2.11.5",

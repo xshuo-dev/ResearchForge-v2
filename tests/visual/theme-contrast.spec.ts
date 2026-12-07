@@ -118,3 +118,108 @@ for (const theme of ["dark", "light"] as const) {
     });
   });
 }
+
+/**
+ * Component-level contrast: read the colour a real control ends up rendering
+ * with, and resolve its effective background by walking ancestors until an
+ * opaque colour is found. This catches a bad pairing that a token-only check
+ * would miss (e.g. badge text on a soft tint).
+ */
+for (const theme of ["dark", "light"] as const) {
+  test(`${theme}: rendered controls keep readable contrast`, async ({ page }) => {
+    await open(page, theme);
+
+    const samples = await page.evaluate(() => {
+      const parse = (value: string): [number, number, number, number] | null => {
+        const hex = value.match(/^#([0-9a-f]{6})$/i);
+        if (hex) {
+          const int = parseInt(hex[1], 16);
+          return [(int >> 16) & 255, (int >> 8) & 255, int & 255, 1];
+        }
+        const rgb = value.match(/rgba?\(([^)]+)\)/);
+        if (rgb) {
+          const parts = rgb[1].split(",").map((part) => Number(part.trim()));
+          return [parts[0], parts[1], parts[2], parts.length > 3 ? parts[3] : 1];
+        }
+        return null;
+      };
+
+      const over = (
+        top: [number, number, number, number],
+        bottom: [number, number, number, number],
+      ): [number, number, number, number] => {
+        const alpha = top[3];
+        return [
+          Math.round(top[0] * alpha + bottom[0] * (1 - alpha)),
+          Math.round(top[1] * alpha + bottom[1] * (1 - alpha)),
+          Math.round(top[2] * alpha + bottom[2] * (1 - alpha)),
+          1,
+        ];
+      };
+
+      const background = (node: HTMLElement): [number, number, number, number] => {
+        let current: HTMLElement | null = node;
+        let result: [number, number, number, number] = [255, 255, 255, 1];
+        const layers: Array<[number, number, number, number]> = [];
+        while (current) {
+          const color = parse(getComputedStyle(current).backgroundColor);
+          if (color && color[3] > 0) {
+            layers.push(color);
+            if (color[3] === 1) break;
+          }
+          current = current.parentElement;
+        }
+        for (let index = layers.length - 1; index >= 0; index -= 1) {
+          result = over(layers[index], result);
+        }
+        return result;
+      };
+
+      const luminance = ([r, g, b]: [number, number, number, number]) => {
+        const channel = (value: number) => {
+          const c = value / 255;
+          return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+        };
+        return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
+      };
+
+      const targets = [
+        { name: "primary button", selector: ".rf-btn--primary" },
+        { name: "secondary button", selector: ".rf-btn--secondary" },
+        { name: "ghost button", selector: ".rf-btn--ghost" },
+        { name: "status badge", selector: ".rf-badge--ok, .rf-badge--warn, .rf-badge--mute" },
+        { name: "table header", selector: ".rf-table th" },
+        { name: "page subtitle", selector: ".rf-page-header p" },
+      ];
+
+      const out: Array<{ name: string; ratio: number | null }> = [];
+      for (const target of targets) {
+        const node = document.querySelector<HTMLElement>(target.selector);
+        if (!node) {
+          out.push({ name: target.name, ratio: null });
+          continue;
+        }
+        const fg = parse(getComputedStyle(node).color);
+        const bg = background(node);
+        if (!fg) {
+          out.push({ name: target.name, ratio: null });
+          continue;
+        }
+        const solid = over(fg, bg);
+        const [l1, l2] = [luminance(solid), luminance(bg)].sort((a, b) => b - a);
+        out.push({ name: target.name, ratio: (l1 + 0.05) / (l2 + 0.05) });
+      }
+      return out;
+    });
+
+    const measured = samples.filter((sample) => sample.ratio !== null);
+    expect(measured.length, "at least three controls measured").toBeGreaterThanOrEqual(3);
+
+    for (const sample of measured) {
+      // 3:1 is the WCAG AA floor for large text and UI glyphs; body copy on
+      // primary buttons is small, so require 4.5 there.
+      const floor = sample.name === "page subtitle" ? 4.5 : 3;
+      expect(sample.ratio!, `${sample.name} contrast`).toBeGreaterThanOrEqual(floor);
+    }
+  });
+}

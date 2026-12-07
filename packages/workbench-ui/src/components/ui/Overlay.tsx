@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type RefObject } from "react";
 
 import { Icon, type IconName } from "../../lib/icons";
 import { Button } from "./Button";
@@ -6,36 +6,20 @@ import { Button } from "./Button";
 const FOCUSABLE =
   'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-export interface DialogProps {
-  open: boolean;
-  onClose: () => void;
-  title: ReactNode;
-  subtitle?: ReactNode;
-  size?: "sm" | "md" | "lg";
-  footer?: ReactNode;
-  children: ReactNode;
-  /** Set false while a destructive action is in flight so Escape cannot cancel it. */
-  closeOnEscape?: boolean;
-}
-
 /**
- * Modal dialog with an overlay, header and optional footer.
- *
- * Handles the accessibility contract a modal needs: the title is wired to
- * `aria-labelledby`, focus moves into the dialog on open and is trapped while it
- * is open, background scrolling is locked, and focus returns to the trigger on
- * close.
+ * Focus contract for hand-rolled modal surfaces (preview, market) that predate
+ * `Dialog`: move focus in, trap Tab, close on Escape, lock background scroll and
+ * return focus to the trigger on unmount.
  */
-export function Dialog({ open, onClose, title, subtitle, size = "md", footer, children, closeOnEscape = true }: DialogProps) {
-  const dialogRef = useRef<HTMLDivElement>(null);
-  const restoreRef = useRef<HTMLElement | null>(null);
-  const titleId = useId();
-
+export function useModalFocus(
+  ref: RefObject<HTMLElement | null>,
+  onClose: () => void,
+  enabled = true,
+): void {
   useEffect(() => {
-    if (!open) return;
-    const node = dialogRef.current;
-    restoreRef.current = (document.activeElement as HTMLElement | null) ?? null;
-
+    if (!enabled) return;
+    const node = ref.current;
+    const restore = (document.activeElement as HTMLElement | null) ?? null;
     const first = node?.querySelector<HTMLElement>(FOCUSABLE);
     (first ?? node)?.focus();
 
@@ -44,10 +28,8 @@ export function Dialog({ open, onClose, title, subtitle, size = "md", footer, ch
 
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
-        if (closeOnEscape) {
-          event.stopPropagation();
-          onClose();
-        }
+        event.stopPropagation();
+        onClose();
         return;
       }
       if (event.key !== "Tab" || !node) return;
@@ -74,9 +56,37 @@ export function Dialog({ open, onClose, title, subtitle, size = "md", footer, ch
     return () => {
       window.removeEventListener("keydown", onKey, true);
       document.body.style.overflow = previousOverflow;
-      restoreRef.current?.focus?.();
+      restore?.focus?.();
     };
-  }, [open, onClose, closeOnEscape]);
+  }, [ref, onClose, enabled]);
+}
+
+export interface DialogProps {
+  open: boolean;
+  onClose: () => void;
+  title: ReactNode;
+  subtitle?: ReactNode;
+  size?: "sm" | "md" | "lg";
+  footer?: ReactNode;
+  children: ReactNode;
+  /** Set false while a destructive action is in flight so Escape cannot cancel it. */
+  closeOnEscape?: boolean;
+}
+
+/**
+ * Modal dialog with an overlay, header and optional footer.
+ *
+ * Handles the accessibility contract a modal needs: the title is wired to
+ * `aria-labelledby`, focus moves into the dialog on open and is trapped while it
+ * is open, background scrolling is locked, and focus returns to the trigger on
+ * close.
+ */
+export function Dialog({ open, onClose, title, subtitle, size = "md", footer, children, closeOnEscape = true }: DialogProps) {
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const titleId = useId();
+
+  // Shared focus contract: focus in, Tab trap, scroll lock, focus restore.
+  useModalFocus(dialogRef, onClose, open && closeOnEscape);
 
   if (!open) return null;
 

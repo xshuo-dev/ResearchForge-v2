@@ -1,9 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import type { ThesisWork } from "../../../../contracts/ts/index";
 import { useWorkbench } from "../WorkbenchContext";
 import { useAsync } from "../../lib/useAsync";
-import { useQueryParam } from "../../lib/router";
+import { setQueryParam, useQueryParam } from "../../lib/router";
 import { PageBody, PageHeader, LiveGuard } from "./Page";
 import { DataCard, EmptyState, ErrorState, Skeleton, SkeletonText, StatusBadge } from "../ui/Data";
 import { Button } from "../ui/Button";
@@ -19,6 +19,9 @@ export default function Literature() {
   const [searched, setSearched] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Keep the URL shareable: selecting a project is reflected in ?project=.
+  useEffect(() => setQueryParam("project", projectId), [projectId]);
 
   const projects = useAsync(() => (live ? live.listProjects() : Promise.resolve([])), [Boolean(live)]);
 
