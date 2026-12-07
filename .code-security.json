@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "exclude": [
+    ".tools/**",
+    ".tmp/**",
+    ".venv/**",
+    ".venv-broken-*/**",
+    ".uv-python/**",
+    ".work/**",
+    "node_modules/**",
+    ".git/**",
+    "__pycache__/**",
+    ".env.example",
+    "*.lock"
+  ],
+  "failOn": "medium"
+}

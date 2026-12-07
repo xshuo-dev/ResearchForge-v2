@@ -1165,6 +1165,13 @@ class Sidecar:
             return project_id or None
         return None
 
+    def _shell_enabled(self) -> bool:
+        """Read the durable shell-capability setting (default: off)."""
+        try:
+            return str(self.store.get_setting("harness.allow_shell", "0") or "0") == "1"
+        except Exception:  # noqa: BLE001 - unknown state must mean "not enabled"
+            return False
+
     def handle(
         self, method: str, raw_path: str, body: bytes, principal: str = ""
     ) -> tuple[int, dict[str, Any]]:
@@ -1197,6 +1204,31 @@ class Sidecar:
 
         if parts[1:] == ["host"] and method == "GET":
             return HTTPStatus.OK, hostinfo.describe()
+
+        if parts[1:] == ["host", "shell"] and method == "GET":
+            enabled = self._shell_enabled()
+            return HTTPStatus.OK, {
+                "enabled": enabled,
+                "label": "cmd.exe (Windows shell), every run still needs human approval",
+                "bashForbidden": True,
+                "powershellForbidden": True,
+                "note": (
+                    "Default posture is python-only: the harness never becomes a "
+                    "generic shell. Enabling this widens the gate to cmd.exe runs "
+                    "that a human must approve one by one; bash and powershell "
+                    "remain refused outright."
+                ),
+            }
+
+        if parts[1:] == ["host", "shell"] and method == "POST":
+            payload = self._json(body)
+            enabled = bool(payload.get("enabled"))
+            self.store.set_setting("harness.allow_shell", "1" if enabled else "0")
+            self.store.audit(
+                "shell_capability_toggled",
+                {"enabled": enabled, "by": principal or "operator"},
+            )
+            return HTTPStatus.OK, {"enabled": enabled}
 
         if parts[1:] == ["extensions"] and method == "GET":
             return HTTPStatus.OK, {"registry": self.registry.summary(), "builtins": self.registry.builtins()}
@@ -2570,6 +2602,14 @@ class Sidecar:
         return value if isinstance(value, dict) else {}
 
 
+# A stream connection that stays silent this long is closed instead of
+# pinning a thread forever (RF_SIDECAR_STREAM_IDLE_SECONDS, default 15 min).
+STREAM_IDLE_LIMIT_SECONDS = float(os.environ.get("RF_SIDECAR_STREAM_IDLE_SECONDS", "900"))
+# When set, every request must carry an explicit X-RF-User principal instead
+# of silently falling back to the launch owner (RF_SIDECAR_REQUIRE_PRINCIPAL=1).
+REQUIRE_PRINCIPAL = os.environ.get("RF_SIDECAR_REQUIRE_PRINCIPAL", "") == "1"
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = f"ResearchForgeSidecar/{VERSION}"
     sidecar: Sidecar | None = None
@@ -2611,6 +2651,9 @@ class Handler(BaseHTTPRequestHandler):
             self._send(HTTPStatus.NOT_FOUND, {"error": "unknown task"})
             return
         principal = self.headers.get("X-RF-User", "")
+        if not principal and REQUIRE_PRINCIPAL:
+            self._send(HTTPStatus.UNAUTHORIZED, {"error": "X-RF-User header is required"})
+            return
         from runtime.security.rbac import PermissionDenied, RBACError
         try:
             user = self.sidecar.rbac.resolve(principal)
@@ -2637,10 +2680,12 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         last = since
         idle = 0.0
+        silence = 0.0
         try:
             while True:
                 events = self.sidecar.store.events_page(task_id, since_seq=last, limit=200)
                 if events:
+                    silence = 0.0
                     for event in events:
                         last = max(last, int(event["seq"]))
                         chunk = f"id: {event["seq"]}\ndata: {json.dumps(event, ensure_ascii=False)}\n\n"
@@ -2648,11 +2693,18 @@ class Handler(BaseHTTPRequestHandler):
                     self.wfile.flush()
                     idle = 0.0
                 else:
+                    silence += 0.25
                     idle += 0.25
                     if idle >= 1.0:
                         self.wfile.write(b": keep-alive\n\n")
                         self.wfile.flush()
                         idle = 0.0
+                    if silence >= STREAM_IDLE_LIMIT_SECONDS:
+                        # A client gone silent for a long time is dropped with a
+                        # terminal frame instead of holding a thread forever.
+                        self.wfile.write(b"event: idle-timeout\ndata: {}\n\n")
+                        self.wfile.flush()
+                        break
                 task = None
                 try:
                     task = self.sidecar.store.get_task(task_id)
@@ -2681,6 +2733,9 @@ class Handler(BaseHTTPRequestHandler):
             return
         body = self.rfile.read(length) if length else b""
         principal = self.headers.get("X-RF-User", "")
+        if not principal and REQUIRE_PRINCIPAL:
+            self._send(HTTPStatus.UNAUTHORIZED, {"error": "X-RF-User header is required"})
+            return
         try:
             status, payload = self.sidecar.handle(method, self.path, body, principal)  # type: ignore[union-attr]
         except Exception as error:  # pragma: no cover - defensive boundary

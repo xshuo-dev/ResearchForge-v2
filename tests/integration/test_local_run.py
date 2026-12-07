@@ -192,13 +192,19 @@ def test_path_escape_is_refused_before_anything_runs(harness):
             argv=[sys.executable, "..\\..\\escape.py"],
             timeout_seconds=30,
         )
-    with pytest.raises(RunError):
-        runner.start(
-            project_id=project["project_id"],
-            title="shell",
-            argv=["cmd", "/c", "whoami"],
-            timeout_seconds=30,
-        )
+    # A shell is never run silently: ["cmd", ...] is not allow-listed, so the
+    # run parks for human approval instead of executing (SEC-04, SEC-12).
+    escaped = runner.start(
+        project_id=project["project_id"],
+        title="shell",
+        argv=["cmd", "/c", "whoami"],
+        timeout_seconds=30,
+    )
+    shell_task = escaped["taskId"]
+    assert store.get_task(shell_task)["state"] == "waiting_approval"
+    assert store.pending_approvals(shell_task)[0]["kind"] == "command"
+    runner.deny(escaped["runId"], "operator said no")
+    assert store.get_task(shell_task)["state"] == "failed"
 
 
 def test_timeout_stops_the_process(harness):

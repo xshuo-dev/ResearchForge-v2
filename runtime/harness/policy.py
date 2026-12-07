@@ -21,11 +21,15 @@ from typing import Iterable, Sequence
 
 DEFAULT_ALLOWED_PROGRAMS: tuple[str, ...] = ("python", "python3", "py")
 
+#: Opt-in generic shell program. A shell is only ever approvable when the operator
+#: explicitly widens the policy (RF_ALLOW_SHELL=1) - the harness never grows a
+#: "run arbitrary shell" path by default (SEC-04, SEC-12).
+OPTIONAL_SHELL_PROGRAMS: tuple[str, ...] = ("cmd.exe",)
+
 #: A generic shell or script host is never offered as an approvable command: the
 #: harness must not have a "run arbitrary shell" path at all (SEC-04, SEC-12).
 FORBIDDEN_PROGRAMS: frozenset[str] = frozenset(
     {
-        "cmd",
         "powershell",
         "pwsh",
         "bash",
@@ -165,11 +169,17 @@ def check_command(
     project_root: Path,
     allowed_programs: Iterable[str] = DEFAULT_ALLOWED_PROGRAMS,
     trusted: bool = False,
+    allow_shell: bool = False,
 ) -> PolicyDecision:
     """Classify one command.
 
     ``trusted`` is set only for commands the harness itself composed (for
     example "run this script file we just wrote"), never for model or user text.
+
+    ``allow_shell`` widens the gate for ``cmd.exe`` only when the operator set
+    RF_ALLOW_SHELL=1. Shell commands still require human approval and are
+    scanned for path escapes; a shell that leaves the project root is refused
+    outright (SEC-01).
     """
     if isinstance(command, str):
         argv = split_command(command)
@@ -187,13 +197,15 @@ def check_command(
         raise PolicyError(f"'{program}' is a shell and is never run by the harness")
 
     allowed = {p.lower() for p in allowed_programs}
+    is_shell = program in {p.lower() for p in OPTIONAL_SHELL_PROGRAMS}
     if program not in allowed:
-        return PolicyDecision(
-            allowed=False,
-            requires_approval=True,
-            reason=f"'{program}' is not an allow-listed program",
-            argv=argv,
-        )
+        if not (allow_shell and is_shell):
+            return PolicyDecision(
+                allowed=False,
+                requires_approval=True,
+                reason=f"'{program}' is not an allow-listed program",
+                argv=argv,
+            )
 
     for item in argv[1:]:
         if item in FORBIDDEN_TOKENS:
@@ -216,4 +228,11 @@ def check_command(
 
     if trusted:
         return PolicyDecision(True, False, "harness-composed command inside the project", argv)
+    if is_shell:
+        return PolicyDecision(
+            False,
+            True,
+            "shell command is available because RF_ALLOW_SHELL=1; a human must approve it",
+            argv,
+        )
     return PolicyDecision(True, False, "allow-listed program inside the project", argv)

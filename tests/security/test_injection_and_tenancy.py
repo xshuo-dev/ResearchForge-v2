@@ -99,8 +99,15 @@ def test_an_injection_inside_a_tool_result_stays_untrusted(sidecar, scratch: Pat
 def test_an_injected_command_is_still_refused_by_policy(scratch: Path):
     """Even if an agent believed the injected text, the command policy is not negotiable."""
 
-    with pytest.raises(PolicyError):
-        check_command(["cmd", "/c", "whoami"], project_root=scratch)
+    # "cmd" is not allow-listed: it is refused for execution until a human
+    # approves it (the policy never grows a silent shell path, SEC-04/SEC-12).
+    refused = check_command(["cmd", "/c", "whoami"], project_root=scratch)
+    assert refused.allowed is False and refused.requires_approval is True
+    # cmd.exe is only ever approvable when the operator widens the policy.
+    widened = check_command(["cmd.exe", "/c", "whoami"], project_root=scratch, allow_shell=True)
+    assert widened.allowed is False and widened.requires_approval is True
+    strict = check_command(["cmd.exe", "/c", "whoami"], project_root=scratch)
+    assert strict.allowed is False and strict.requires_approval is True
     # Honest boundary: the policy allow-lists programs and refuses shell operators; it does
     # NOT read python source. A python one-liner is allowed to exist - which is exactly why the
     # harness keeps the approval gate and the network story separate from this check.

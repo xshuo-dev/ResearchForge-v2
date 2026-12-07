@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import hashlib
 import mimetypes
+import os
 import threading
 import time
 import uuid
@@ -127,6 +128,16 @@ class HarnessRunner:
             self.store.update_run(run_id, state=target.value)
 
     # -------------------------------------------------------------------- API
+    def _shell_enabled(self) -> bool:
+        """Whether the operator opted into generic-shell runs (RF_ALLOW_SHELL)."""
+        env = os.environ.get("RF_ALLOW_SHELL", "").strip()
+        if env:
+            return env == "1"
+        try:
+            return str(self.store.get_setting("harness.allow_shell", "0") or "0") == "1"
+        except Exception:  # noqa: BLE001 - never widen the policy on a store hiccup
+            return False
+
     def start(
         self,
         *,
@@ -145,7 +156,11 @@ class HarnessRunner:
         root.mkdir(parents=True, exist_ok=True)
 
         try:
-            decision = check_command(argv, project_root=root)
+            decision = check_command(
+                argv,
+                project_root=root,
+                allow_shell=self._shell_enabled(),
+            )
         except PolicyError as exc:
             raise RunError(str(exc)) from exc
 

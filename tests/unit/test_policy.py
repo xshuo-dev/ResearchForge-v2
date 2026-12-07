@@ -44,8 +44,18 @@ def test_redirect_token_is_still_refused(scratch) -> None:
 
 
 def test_shells_are_never_run(scratch) -> None:
-    with pytest.raises(PolicyError):
-        check_command("cmd /c whoami", project_root=scratch)
+    # A shell is never run silently: "cmd" is not allow-listed, so the command
+    # parks for human approval (SEC-04, SEC-12).
+    decision = check_command("cmd /c whoami", project_root=scratch)
+    assert decision.allowed is False
+    assert decision.requires_approval is True
+    # cmd.exe is only ever approvable when the operator widens the policy.
+    widened = check_command("cmd.exe /c whoami", project_root=scratch, allow_shell=True)
+    assert widened.allowed is False
+    assert widened.requires_approval is True
+    strict = check_command("cmd.exe /c whoami", project_root=scratch)
+    assert strict.allowed is False
+    assert strict.requires_approval is True
 
 
 def test_path_escaping_is_refused(scratch) -> None:

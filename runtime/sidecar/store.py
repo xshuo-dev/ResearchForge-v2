@@ -3492,10 +3492,11 @@ class Store:
         ev = h.get("supporting_evidence") or []
         if claim_id not in ev:
             ev.append(claim_id)
-        self.conn.execute(
-            "UPDATE hypotheses SET supporting_evidence=? WHERE hypothesis_id=? AND project_id=?",
-            (json.dumps(ev, ensure_ascii=False), hypothesis_id, project_id),
-        )
+        with self.conn:
+            self.conn.execute(
+                "UPDATE hypotheses SET supporting_evidence=? WHERE hypothesis_id=? AND project_id=?",
+                (json.dumps(ev, ensure_ascii=False), hypothesis_id, project_id),
+            )
         return self.get_hypothesis(project_id, hypothesis_id)
 
     def create_experiment_design(
@@ -4857,8 +4858,9 @@ class Store:
             "SELECT installed_at FROM extensions WHERE extension_id = ?", (extension_id,)
         ).fetchone()
         installed_at = row["installed_at"] if row else now
-        self.conn.execute(
-            """INSERT INTO extensions
+        with self.conn:
+            self.conn.execute(
+                """INSERT INTO extensions
                    (extension_id, kind, name, version, hash, state, licence, publisher, detail,
                     installed_at, updated_at)
                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -4867,21 +4869,20 @@ class Store:
                    hash = excluded.hash, state = excluded.state, licence = excluded.licence,
                    publisher = excluded.publisher, detail = excluded.detail,
                    updated_at = excluded.updated_at""",
-            (
-                extension_id,
-                kind,
-                name,
-                version,
-                digest,
-                state,
-                licence,
-                publisher,
-                json.dumps(detail or {}, ensure_ascii=False),
-                installed_at,
-                now,
-            ),
-        )
-        self.conn.commit()
+                (
+                    extension_id,
+                    kind,
+                    name,
+                    version,
+                    digest,
+                    state,
+                    licence,
+                    publisher,
+                    json.dumps(detail or {}, ensure_ascii=False),
+                    installed_at,
+                    now,
+                ),
+            )
         return self.get_extension(extension_id) or {}
 
     def get_extension(self, extension_id: str) -> dict[str, Any] | None:
@@ -4915,8 +4916,8 @@ class Store:
         return items
 
     def delete_extension(self, extension_id: str) -> bool:
-        cursor = self.conn.execute("DELETE FROM extensions WHERE extension_id = ?", (extension_id,))
-        self.conn.commit()
+        with self.conn:
+            cursor = self.conn.execute("DELETE FROM extensions WHERE extension_id = ?", (extension_id,))
         return cursor.rowcount > 0
 
 
