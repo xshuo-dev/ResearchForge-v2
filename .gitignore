@@ -17,6 +17,8 @@ _rf_*_proj_id.txt
 # --- python ---
 .venv/
 venv/
+.venv-broken*/
+archify-verify/
 __pycache__/
 *pycache*/
 *.pyc
@@ -37,6 +39,12 @@ htmlcov/
 node_modules/
 dist/
 build/
+
+# --- visual regression runtime output (baselines are committed) ---
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
 # --- evidence blobs that may embed host paths/secrets are reviewed before commit ---
 evidence/raw-secrets/
 

@@ -10,9 +10,13 @@
   "scripts": {
     "typecheck": "tsc --noEmit -p apps/desktop/tsconfig.json && tsc --noEmit -p apps/web/tsconfig.json",
     "build:desktop": "node apps/desktop/scripts/build.mjs",
-    "build:web": "node apps/web/scripts/build.mjs"
+    "build:web": "node apps/web/scripts/build.mjs",
+    "test:visual": "playwright test",
+    "test:visual:update": "playwright test --update-snapshots",
+    "serve:visual": "node tools/visual-server.mjs --port 4318 --root apps/web/dist"
   },
   "devDependencies": {
+    "@playwright/test": "^1.55.0",
     "@rollup/plugin-commonjs": "^25.0.8",
     "@rollup/plugin-json": "^6.1.0",
     "@rollup/plugin-node-resolve": "^15.3.1",
