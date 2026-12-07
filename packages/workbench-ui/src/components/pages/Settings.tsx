@@ -1,27 +1,23 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { useWorkbench } from "../WorkbenchContext";
 import { Icon, type IconName } from "../../lib/icons";
-import { readLocale, useT, type Locale } from "../../lib/i18n";
-import { useEffect, useState } from "react";
+import { getLocale, setLocale as setActiveLocale, useT, type Locale } from "../../lib/i18n";
 import { PageBody, PageHeader, PageGrid, SectionTitle } from "./Page";
 import { DataCard, EmptyState, LoadingState, StatusBadge } from "../ui/Data";
 import { Button } from "../ui/Button";
 import { Field, Select } from "../ui/Form";
 
 export default function Settings() {
-  const { theme, toggleTheme, boot, runs, navigate } = useWorkbench();
+  const { theme, toggleTheme, boot, runs, navigate, client } = useWorkbench();
   const t = useT();
-  const [locale, setLocale] = useState<Locale>(readLocale());
+  const [locale, setLocale] = useState<Locale>(getLocale());
 
+  // Switching the locale notifies every mounted component, so the whole UI
+  // re-renders in the new language instantly — no reload needed.
   const changeLanguage = (next: Locale) => {
     setLocale(next);
-    try {
-      window.localStorage.setItem("rf-workbench-locale", next);
-    } catch {
-      /* private-mode storage can throw; the in-page choice still applies */
-    }
-    window.location.reload();
+    setActiveLocale(next);
   };
 
   const app = boot?.app;
@@ -29,9 +25,9 @@ export default function Settings() {
 
   useEffect(() => {
     let active = true;
-    boot?.client
+    client
       ?.shellPolicy?.()
-      .then((policy) => {
+      .then((policy: { enabled: boolean; label: string }) => {
         if (active) setShell({ enabled: policy.enabled, label: policy.label });
       })
       .catch(() => {
@@ -40,11 +36,11 @@ export default function Settings() {
     return () => {
       active = false;
     };
-  }, [boot]);
+  }, [client]);
 
   const toggleShell = async () => {
-    if (!boot?.client?.setShellPolicy || shell === null) return;
-    const next = await boot.client.setShellPolicy(!shell.enabled);
+    if (!client?.setShellPolicy || shell === null) return;
+    const next = await client.setShellPolicy(!shell.enabled);
     setShell({ enabled: next.enabled, label: next.label });
   };
 

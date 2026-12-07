@@ -12,7 +12,7 @@ import { PageBody, PageHeader, PageGrid, StatCard, SectionTitle, LiveGuard } fro
 import { DataCard, EmptyState, ErrorState, LoadingState, ProgressBar, StatusBadge, Table, type TableColumn } from "../ui/Data";
 import { Button } from "../ui/Button";
 import { Field, Input, Select } from "../ui/Form";
-import { useT } from "../../lib/i18n";
+import { useT, tStatic } from "../../lib/i18n";
 
 const STEP_TONE: Record<string, "ok" | "warn" | "bad" | "mute" | "info"> = {
   completed: "ok",
@@ -44,7 +44,7 @@ function latexFromRun(run: ResearchLoopRun, steps: ResearchLoopStep[]): string {
     ? done
         .map(
           (step) =>
-            `\\section{${texEscape(step.name)}}\n\nTODO: ${texEscape(t("loop.texPlaceholder", { name: step.name }))}\n`,
+            `\\section{${texEscape(step.name)}}\n\nTODO: ${texEscape(tStatic("loop.texPlaceholder", { name: step.name }))}\n`,
         )
         .join("\n")
     : "\\section{Results}\n\nNo completed steps yet.\n";
@@ -59,7 +59,7 @@ function latexFromRun(run: ResearchLoopRun, steps: ResearchLoopStep[]): string {
     "\\maketitle",
     "\\begin{abstract}",
     texEscape(
-      t("loop.texAbstract", { id: run.runId, done: run.completedSteps, total: run.stepCount, state: run.state }),
+      tStatic("loop.texAbstract", { id: run.runId, done: run.completedSteps, total: run.stepCount, state: run.state }),
     ),
     "\\end{abstract}",
     body,
@@ -220,7 +220,7 @@ export default function ResearchLoop() {
         title={t("loop.title")}
         subtitle={t("loop.subtitle")}
         actions={
-          <Button size="sm" icon="play" variant="primary" disabled={!projectId || busy} onClick={() => void start()}>
+          <Button size="sm" icon="play" variant="primary" disabled={!projectId || busy} loading={busy} onClick={() => void start()}>
             {busy ? t("loop.running") : t("loop.startLoop")}
           </Button>
         }

@@ -316,10 +316,10 @@ export default function Mcp() {
           open={Boolean(removing)}
           title={t("mcp.removeTitle")}
           message={t("mcp.removeMessage", { name: removing?.name ?? "" })}
-          confirmLabel={t("mcp.remove")}
+          confirmText={t("mcp.remove")}
           tone="danger"
           onConfirm={() => removing && remove(removing)}
-          onCancel={() => setRemoving(null)}
+          onClose={() => setRemoving(null)}
         />
       </PageBody>
     </>

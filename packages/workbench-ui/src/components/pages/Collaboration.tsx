@@ -23,6 +23,14 @@ const STATE_TONE: Record<string, "ok" | "warn" | "bad" | "mute" | "info"> = {
   blocked: "warn",
 };
 
+/** Per-reviewer presentation: the badge tone and the label key for each role. */
+const ROLE_META: Record<string, { tone: "ok" | "warn" | "bad" | "mute" | "info"; labelKey: string }> = {
+  "literature-reviewer": { tone: "info", labelKey: "collab.roleLiterature" },
+  "evidence-reviewer": { tone: "ok", labelKey: "collab.roleEvidence" },
+  "methodology-reviewer": { tone: "warn", labelKey: "collab.roleMethodology" },
+  "data-reviewer": { tone: "mute", labelKey: "collab.roleData" },
+};
+
 export default function Collaboration() {
   const { live, notify } = useWorkbench();
   const t = useT();
@@ -119,7 +127,7 @@ export default function Collaboration() {
     const max = Math.max(1, ...counts.values());
     return Array.from(counts.entries()).map(([role, count]) => ({
       role,
-      label: t("collab.role" + (role === "literature-reviewer" ? "Literature" : role === "evidence-reviewer" ? "Evidence" : role === "methodology-reviewer" ? "Methodology" : role === "data-reviewer" ? "Data" : "Unknown")),
+      label: t(ROLE_META[role]?.labelKey ?? "collab.roleUnknown"),
       tone: ROLE_META[role]?.tone ?? "info",
       count,
       percent: Math.round((count / max) * 100),
@@ -143,7 +151,7 @@ export default function Collaboration() {
         title={t("collab.title")}
         subtitle={t("collab.subtitle")}
         actions={
-          <Button size="sm" icon="play" variant="primary" disabled={!projectId || running} onClick={() => void start()}>
+          <Button size="sm" icon="play" variant="primary" disabled={!projectId || running} loading={running} onClick={() => void start()}>
             {running ? t("collab.reviewing") : t("collab.startReview")}
           </Button>
         }

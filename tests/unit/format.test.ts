@@ -91,6 +91,19 @@ describe("stateLabel / stateTone", () => {
     expect(stateLabel("whatever")).toBe("whatever");
   });
 
+  it("localises labels through the dictionary", () => {
+    expect(stateLabel("completed", "en")).toBe("Completed");
+    expect(stateLabel("running", "en")).toBe("Recording");
+    expect(stateLabel("unknown", "en")).toBe("Unknown");
+  });
+
+  it("localises relative times", () => {
+    expect(relativeTime(Date.now() - 5_000, "en")).toBe("just now");
+    expect(relativeTime(Date.now() - 5 * 60_000, "en")).toMatch(/min ago$/);
+    expect(relativeTime(Date.now() - 3 * 3_600_000, "en")).toMatch(/h ago$/);
+    expect(relativeTime(Date.now() - 2 * 86_400_000, "en")).toMatch(/d ago$/);
+  });
+
   it("colours every state with a semantic tone", () => {
     expect(stateTone("completed")).toBe("ok");
     expect(stateTone("failed")).toBe("bad");

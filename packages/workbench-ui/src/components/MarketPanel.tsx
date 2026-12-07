@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { LiveClient, MarketEntry } from "@rf/contracts";
 
 import { formatBytes } from "../lib/format";
+import { useT } from "../lib/i18n";
 import { Button } from "./ui/Button";
 import { EmptyState, LoadingState, StatusBadge } from "./ui/Data";
 import { useModalFocus } from "./ui/Overlay";
@@ -28,6 +29,7 @@ export default function MarketPanel({ live, onClose }: Props) {
   const [notice, setNotice] = useState("");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<Busy>(null);
+  const t = useT();
 
   const refresh = useCallback(async () => {
     try {
@@ -64,21 +66,25 @@ export default function MarketPanel({ live, onClose }: Props) {
   }
 
   return (
-    <div className="overlay live-overlay" role="dialog" aria-modal="true" aria-label="扩展中心" onClick={onClose}>
+    <div className="overlay live-overlay" role="dialog" aria-modal="true" aria-label={t("mk.overlayAria")} onClick={onClose}>
       <div className="overlay-panel market-panel" ref={panelRef} tabIndex={-1} onClick={(event) => event.stopPropagation()}>
         <header className="overlay-head">
           <div>
-            <div className="overlay-title">扩展中心</div>
+            <div className="overlay-title">{t("mk.title")}</div>
             <div className="overlay-meta">
-              目录签名 {verified ? "已验证" : "未验证"} · {entries.length} 个条目 · 安装包与签名来自本地构建，不联网
+              {t("mk.catalogLine", {
+                sign: verified ? t("mk.signVerified") : t("mk.signUnverified"),
+                n: entries.length,
+                note: t("mk.catalogNote"),
+              })}
             </div>
           </div>
           <div className="editor-actions">
             <Button size="sm" variant="secondary" onClick={() => void refresh()}>
-              刷新
+              {t("mk.refresh")}
             </Button>
             <Button size="sm" variant="secondary" onClick={onClose}>
-              关闭
+              {t("mk.close")}
             </Button>
           </div>
         </header>
@@ -86,13 +92,13 @@ export default function MarketPanel({ live, onClose }: Props) {
         {error ? <div className="preview-notice tone-bad">{error}</div> : null}
         {!verified && !error ? (
           <div className="preview-notice">
-            目录没有通过签名校验：条目可以查看，但安装会被拒绝，直到签发方密钥可用。
+            {t("mk.unverifiedWarn")}
           </div>
         ) : null}
         {notice ? <div className="preview-notice">{notice}</div> : null}
 
         {loading ? (
-          <LoadingState label="正在读取目录…" />
+          <LoadingState label={t("mk.loading")} />
         ) : (
           <div className="market-list">
             {entries.map((entry) => (
@@ -107,11 +113,11 @@ export default function MarketPanel({ live, onClose }: Props) {
                   <div className="market-entry-badges">
                     <StatusBadge
                       tone={entry.installed ? "ok" : "mute"}
-                      label={entry.installed ? (entry.installedState ?? "已安装") : "未安装"}
+                      label={entry.installed ? (entry.installedState ?? t("mk.installed")) : t("mk.notInstalled")}
                     />
                     <StatusBadge
                       tone={entry.available ? "ok" : "bad"}
-                      label={entry.available ? `${formatBytes(entry.bytes)}` : "归档缺失"}
+                      label={entry.available ? `${formatBytes(entry.bytes)}` : t("mk.archiveMissing")}
                     />
                   </div>
                 </div>
@@ -119,7 +125,7 @@ export default function MarketPanel({ live, onClose }: Props) {
                 <div className="market-entry-foot">
                   <code className="market-digest">{(entry.digest ?? "").slice(0, 16)}…</code>
                   <span className="market-perms">
-                    {entry.permissions.length ? `权限：${entry.permissions.join("、")}` : "无需额外权限"}
+                    {entry.permissions.length ? t("mk.permissions", { list: entry.permissions.join(", ") }) : t("mk.noPermissions")}
                   </span>
                 </div>
                 <div className="market-entry-actions">
@@ -131,11 +137,11 @@ export default function MarketPanel({ live, onClose }: Props) {
                       onClick={() =>
                         void run(entry.id, "install", async () => {
                           const result = await live.installMarket(entry.id, true);
-                          return `已安装 ${result.entry.name} ${result.entry.version}`;
+                          return t("mk.installedMsg", { name: result.entry.name, version: result.entry.version });
                         })
                       }
                     >
-                      {busy?.id === entry.id && busy.action === "install" ? "安装中…" : "安装"}
+                      {busy?.id === entry.id && busy.action === "install" ? t("mk.installing") : t("mk.install")}
                     </Button>
                   ) : (
                     <>
@@ -146,11 +152,11 @@ export default function MarketPanel({ live, onClose }: Props) {
                         onClick={() =>
                           void run(entry.id, "enable", async () => {
                             await live.setExtensionState(entry.id, entry.installedState === "enabled" ? "disabled" : "enabled");
-                            return entry.installedState === "enabled" ? "已停用" : "已启用";
+                            return entry.installedState === "enabled" ? t("mk.disabled") : t("mk.enabled");
                           })
                         }
                       >
-                        {entry.installedState === "enabled" ? "停用" : "启用"}
+                        {entry.installedState === "enabled" ? t("mk.disable") : t("mk.enable")}
                       </Button>
                       <Button
                         size="sm"
@@ -159,23 +165,23 @@ export default function MarketPanel({ live, onClose }: Props) {
                         onClick={() =>
                           void run(entry.id, "remove", async () => {
                             await live.removeMarket(entry.id);
-                            return `已移除 ${entry.name}`;
+                            return t("mk.removed", { name: entry.name });
                           })
                         }
                       >
-                        移除
+                        {t("mk.remove")}
                       </Button>
                     </>
                   )}
                 </div>
               </article>
             ))}
-            {!entries.length ? <EmptyState icon="market" title="暂无可用条目" message="安装扩展后会在这里显示。" /> : null}
+            {!entries.length ? <EmptyState icon="market" title={t("mk.emptyTitle")} message={t("mk.emptyMsg")} /> : null}
           </div>
         )}
 
         <footer className="overlay-foot">
-          安装会校验签名目录里的 sha256，解压时的路径逃逸、符号链接与超大归档由安装器拒绝。扩展安装不等于获得执行权限。
+          {t("mk.securityNote")}
         </footer>
       </div>
     </div>

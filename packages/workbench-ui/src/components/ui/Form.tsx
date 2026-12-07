@@ -1,5 +1,6 @@
 import { createContext, useContext, useId, useRef, useState, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from "react";
 
+import { useT, tStatic } from "../../lib/i18n";
 import { Icon } from "../../lib/icons";
 import { IconButton } from "./Button";
 
@@ -111,23 +112,25 @@ export interface SearchBarProps {
 }
 
 /** Search field with a leading magnifier and an optional search action. */
-export function SearchBar({ value, onChange, onSearch, placeholder = "搜索…", className }: SearchBarProps) {
+export function SearchBar({ value, onChange, onSearch, placeholder, className }: SearchBarProps) {
+  const t = useT();
+  const ph = placeholder ?? t("form.searchPlaceholder");
   return (
     <span className={["rf-search", className ?? ""].filter(Boolean).join(" ")}>
       <span className="rf-search-icon"><Icon name="search" size={15} /></span>
       <input
         className="rf-search-input"
         type="search"
-        aria-label={placeholder}
+        aria-label={ph}
         value={value}
-        placeholder={placeholder}
+        placeholder={placeholder ?? t("form.searchPlaceholder")}
         onChange={(event) => onChange(event.target.value)}
         onKeyDown={(event) => {
           if (event.key === "Enter" && onSearch) onSearch(value);
         }}
       />
       {value ? (
-        <IconButton icon="close" size="sm" variant="plain" onClick={() => onChange("")} title="清除" />
+        <IconButton icon="close" size="sm" variant="plain" onClick={() => onChange("")} title={t("form.clear")} />
       ) : null}
     </span>
   );
@@ -170,7 +173,7 @@ export function FileUpload({ accept, multiple = false, onFiles, label, hint, cla
       />
       <button type="button" className="rf-upload-button" onClick={handle}>
         <Icon name="upload" size={15} />
-        <span>{label ?? "选择文件"}</span>
+        <span>{label ?? tStatic("form.chooseFile")}</span>
       </button>
       {hint ? <span className="rf-upload-hint">{hint}</span> : null}
       {names.length ? <span className="rf-upload-names">{names.join("、")}</span> : null}

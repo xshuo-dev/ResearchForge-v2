@@ -2,17 +2,19 @@ import { useState } from "react";
 
 import type { RfEvent } from "../lib/types";
 import { eventTone, formatClock } from "../lib/format";
+import { useT } from "../lib/i18n";
 
 export default function Timeline({ events }: { events: RfEvent[] }) {
+  const t = useT();
   const [openSeq, setOpenSeq] = useState<number | null>(null);
 
   return (
     <div className="timeline">
       <div className="timeline-head">
         <span>seq</span>
-        <span>事件类型</span>
-        <span>原始事件</span>
-        <span>时间</span>
+        <span>{t("tl.type")}</span>
+        <span>{t("tl.raw")}</span>
+        <span>{t("tl.time")}</span>
       </div>
       {events.map((event) => {
         const open = openSeq === event.seq;
@@ -33,7 +35,7 @@ export default function Timeline({ events }: { events: RfEvent[] }) {
           </div>
         );
       })}
-      {events.length === 0 && <p className="empty">该运行没有事件记录。</p>}
+      {events.length === 0 && <p className="empty">{t("tl.noEvents")}</p>}
     </div>
   );
 }

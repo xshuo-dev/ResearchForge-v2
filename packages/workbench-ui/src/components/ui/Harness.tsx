@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import { Icon } from "../../lib/icons";
+import { useT } from "../../lib/i18n";
 import { StatusBadge, type BadgeTone } from "./Data";
 
 /**
@@ -83,12 +84,12 @@ const STATUS_TONE: Record<ExecutionStatus, BadgeTone> = {
 };
 
 const STATUS_LABEL: Record<ExecutionStatus, string> = {
-  pending: "等待",
-  running: "运行中",
-  completed: "完成",
-  failed: "失败",
-  cancelled: "已取消",
-  waiting_approval: "等待授权",
+  pending: "hx.statusWaiting",
+  running: "hx.statusRunning",
+  completed: "hx.statusDone",
+  failed: "hx.statusFailed",
+  cancelled: "hx.statusCancelled",
+  waiting_approval: "hx.statusAwaitAuth",
 };
 
 export interface ExecutionLogProps {
@@ -99,8 +100,9 @@ export interface ExecutionLogProps {
 
 /** Compact, scannable execution log with expandable detail. */
 export function ExecutionLog({ entries, empty, maxHeight = 320 }: ExecutionLogProps) {
+  const t = useT();
   if (entries.length === 0) {
-    return <div className="rf-log-empty">{empty ?? "暂无执行记录"}</div>;
+    return <div className="rf-log-empty">{empty ?? t("hx.noEntries")}</div>;
   }
   return (
     <ol className="rf-log" style={maxHeight ? { maxHeight } : undefined}>
@@ -112,7 +114,7 @@ export function ExecutionLog({ entries, empty, maxHeight = 320 }: ExecutionLogPr
               {entry.agent ? <span className="rf-log-agent">{entry.agent}</span> : null}
               <span className="rf-log-type">{entry.type}</span>
               {entry.tool ? <code className="rf-log-tool">{entry.tool}</code> : null}
-              <StatusBadge tone={STATUS_TONE[entry.status]} label={STATUS_LABEL[entry.status]} dot />
+              <StatusBadge tone={STATUS_TONE[entry.status]} label={t(STATUS_LABEL[entry.status])} dot />
             </span>
             {entry.message ? <span className="rf-log-message">{entry.message}</span> : null}
             {entry.detail ? <pre className="rf-log-detail">{entry.detail}</pre> : null}
@@ -133,6 +135,7 @@ export interface ToolCallItemProps {
 
 /** One collapsible tool invocation; arguments and result stay monospace. */
 export function ToolCallItem({ name, status, args, result, defaultOpen = false }: ToolCallItemProps) {
+  const t = useT();
   const [open, setOpen] = useState(defaultOpen);
   const expandable = Boolean(args || result);
   return (
@@ -146,19 +149,19 @@ export function ToolCallItem({ name, status, args, result, defaultOpen = false }
       >
         <Icon name={open ? "chevronDown" : "chevronRight"} size={13} />
         <code className="rf-tool-call-name">{name}</code>
-        <StatusBadge tone={STATUS_TONE[status]} label={STATUS_LABEL[status]} />
+        <StatusBadge tone={STATUS_TONE[status]} label={t(STATUS_LABEL[status])} />
       </button>
       {open && expandable ? (
         <div className="rf-tool-call-body">
           {args ? (
             <div className="rf-tool-call-section">
-              <span className="rf-tool-call-label">参数</span>
+              <span className="rf-tool-call-label">{t("hx.args")}</span>
               <pre className="rf-tool-call-pre">{args}</pre>
             </div>
           ) : null}
           {result ? (
             <div className="rf-tool-call-section">
-              <span className="rf-tool-call-label">返回</span>
+              <span className="rf-tool-call-label">{t("hx.result")}</span>
               <pre className="rf-tool-call-pre">{result}</pre>
             </div>
           ) : null}

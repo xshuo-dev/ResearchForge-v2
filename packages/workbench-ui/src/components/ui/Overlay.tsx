@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type RefObject } from "react";
 
 import { Icon, type IconName } from "../../lib/icons";
+import { useT } from "../../lib/i18n";
 import { Button } from "./Button";
 
 const FOCUSABLE =
@@ -84,6 +85,7 @@ export interface DialogProps {
 export function Dialog({ open, onClose, title, subtitle, size = "md", footer, children, closeOnEscape = true }: DialogProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
+  const t = useT();
 
   // Shared focus contract: focus in, Tab trap, scroll lock, focus restore.
   useModalFocus(dialogRef, onClose, open && closeOnEscape);
@@ -105,7 +107,7 @@ export function Dialog({ open, onClose, title, subtitle, size = "md", footer, ch
             <h3 className="rf-dialog-title" id={titleId}>{title}</h3>
             {subtitle ? <p className="rf-dialog-sub">{subtitle}</p> : null}
           </div>
-          <button type="button" className="rf-dialog-close" onClick={onClose} aria-label="关闭">
+          <button type="button" className="rf-dialog-close" onClick={onClose} aria-label={t("ov.close")}>
             <Icon name="close" size={16} />
           </button>
         </header>
@@ -135,11 +137,12 @@ export function ConfirmDialog({
   onConfirm,
   title,
   message,
-  confirmText = "确认",
-  cancelText = "取消",
+  confirmText,
+  cancelText,
   tone = "primary",
   loading = false,
 }: ConfirmDialogProps) {
+  const t = useT();
   return (
     <Dialog
       open={open}
@@ -150,10 +153,10 @@ export function ConfirmDialog({
       footer={
         <>
           <Button variant="ghost" onClick={onClose} disabled={loading}>
-            {cancelText}
+            {cancelText || t("ov.cancel")}
           </Button>
           <Button variant={tone === "danger" ? "danger" : "primary"} icon="check" onClick={onConfirm} loading={loading}>
-            {confirmText}
+            {confirmText || t("ov.confirm")}
           </Button>
         </>
       }
@@ -306,6 +309,7 @@ export interface ToastProps {
 
 /** Inline toast used for non-blocking feedback. */
 export function Toast({ tone = "info", title, message, icon, onClose }: ToastProps) {
+  const t = useT();
   const iconName = icon ?? (tone === "ok" ? "check" : tone === "bad" ? "alert" : tone === "warn" ? "alert" : "info");
   return (
     <div className={`rf-toast rf-toast--${tone}`} role="status">
@@ -315,7 +319,7 @@ export function Toast({ tone = "info", title, message, icon, onClose }: ToastPro
         {message ? <span>{message}</span> : null}
       </div>
       {onClose ? (
-        <button type="button" className="rf-toast-close" onClick={onClose} aria-label="关闭">
+        <button type="button" className="rf-toast-close" onClick={onClose} aria-label={t("ov.close")}>
           <Icon name="close" size={14} />
         </button>
       ) : null}

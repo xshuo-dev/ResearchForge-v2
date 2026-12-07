@@ -148,7 +148,7 @@ export default function Writing() {
                     />
                   ) : (
                     <p className="rf-hint">{t("writing.composeHint")}</p>
-                  )}}
+                  )}
                 </>
               ) : !result ? (
                 <EmptyState icon="writing" title={t("writing.noOutput")} message={t("writing.noOutputMsg")} />
@@ -158,7 +158,7 @@ export default function Writing() {
                     <StatusBadge tone="info" label={result.mode} dot />
                     <span>{result.provider} · {result.model}</span>
                     <span>{result.totalTokens} tokens</span>
-                    {result.saved ? <StatusBadge tone="ok" label={t("writing.saved")} /> : <StatusBadge tone="warn" label={t("writing.unsaved")} />}}
+                    {result.saved ? <StatusBadge tone="ok" label={t("writing.saved")} /> : <StatusBadge tone="warn" label={t("writing.unsaved")} />}
                   </div>
                   <pre className="rf-result-text">{result.text}</pre>
                 </>

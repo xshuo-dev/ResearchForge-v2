@@ -1,5 +1,6 @@
 import type { FileNode, RfEvent, RunInfo } from "../lib/types";
-import { formatBytes, formatTime, stateLabel, stateTone } from "../lib/format";
+import { formatBytes, formatTime, stateTone, useStateLabel } from "../lib/format";
+import { useT, tStatic } from "../lib/i18n";
 import { StatusBadge, type BadgeTone } from "./ui/Data";
 import { Tabs } from "./ui/Nav";
 import Conversation from "./Conversation";
@@ -10,11 +11,11 @@ import ToolCalls from "./ToolCalls";
 
 export type TabKey = "conversation" | "timeline" | "tools" | "rawlog";
 
-const TABS: { key: TabKey; label: string; hint: string }[] = [
-  { key: "conversation", label: "会话", hint: "任务输入与 Agent 回复" },
-  { key: "timeline", label: "执行轨迹", hint: "全部 rf.task.event.v1 事件" },
-  { key: "tools", label: "工具调用", hint: "调用配对与耗时" },
-  { key: "rawlog", label: "原始日志", hint: "execution.log 逐行" },
+const TABS: { key: TabKey; labelKey: string; hintKey: string }[] = [
+  { key: "conversation", labelKey: "run.tabConversation", hintKey: "run.tabConversationHint" },
+  { key: "timeline", labelKey: "run.tabTimeline", hintKey: "run.tabTimelineHint" },
+  { key: "tools", labelKey: "run.tabTools", hintKey: "run.tabToolsHint" },
+  { key: "rawlog", labelKey: "run.tabRawLog", hintKey: "run.tabRawLogHint" },
 ];
 
 interface Props {
@@ -45,6 +46,8 @@ export default function RunView({
   onOpenFile,
   onStop,
 }: Props) {
+  const stateLabel = useStateLabel();
+  const t = useT();
   return (
     <div className="main-grid">
       <section className="workbench">
@@ -52,18 +55,18 @@ export default function RunView({
           <div className="run-title-row">
             <div>
               <div className="crumb">
-                <span>科研工作台</span>
+                <span>{t("run.breadcrumb")}</span>
                 <span className="crumb-sep">/</span>
-                <span className="crumb-current">{run?.id ?? "未选择运行"}</span>
+                <span className="crumb-current">{run?.id ?? t("run.noRunSelected")}</span>
               </div>
-              <h1>{run ? titleFor(run) : "选择一个运行记录"}</h1>
+              <h1>{run ? titleFor(run) : t("run.pickRun")}</h1>
             </div>
             <div className="run-actions">
-              <span className="badge warn" title="本阶段不启动真实 Agent 进程">
-                历史事件回放
+              <span className="badge warn" title={t("run.replayBadgeTitle")}>
+                {t("run.replayBadge")}
               </span>
-              <span className="badge mute" title="本地执行器状态">
-                本地执行器 · 未连接
+              <span className="badge mute" title={t("run.executorBadgeTitle")}>
+                {t("run.executorBadge")}
               </span>
               <button
                 className="stop-header"
@@ -71,11 +74,11 @@ export default function RunView({
                 disabled={!run || stopping || !liveRuntime}
                 title={
                   liveRuntime
-                    ? "向监督器发送停止请求"
-                    : "回放模式：没有正在运行的进程可停止"
+                    ? t("insp.stopHintLive")
+                    : t("insp.stopHintReplay")
                 }
               >
-                {stopping ? "请求中…" : "停止"}
+                {stopping ? t("insp.stopping") : t("insp.stop")}
               </button>
             </div>
           </div>
@@ -83,20 +86,20 @@ export default function RunView({
             {run && (
               <>
                 <StatusBadge tone={stateTone(run.state) as BadgeTone} label={stateLabel(run.state)} dot />
-                <StatusBadge tone="mute" label={`${run.records} 条事件`} />
+                <StatusBadge tone="mute" label={t("run.eventCount", { n: run.records })} />
                 <StatusBadge tone="mute" label={formatBytes(run.bytes)} />
-                <StatusBadge tone="mute" label={`更新于 ${formatTime(run.modified_ms)}`} />
+                <StatusBadge tone="mute" label={t("run.updatedAt", { time: formatTime(run.modified_ms) })} />
                 <StatusBadge tone="mute" label={<code>{run.task_id ?? "no-task-id"}</code>} />
               </>
             )}
           </div>
           <div className="run-tabs">
             <Tabs
-              items={TABS.map((item) => ({ id: item.key, label: item.label }))}
+              items={TABS.map((item) => ({ id: item.key, label: t(item.labelKey) }))}
               value={tab}
               onChange={(id) => onTab(id as TabKey)}
             />
-            {loading && <span className="muted small">读取中…</span>}
+            {loading && <span className="muted small">{t("run.reading")}</span>}
           </div>
         </header>
 
@@ -125,7 +128,7 @@ export default function RunView({
 
 function titleFor(run: RunInfo): string {
   const has = (name: string) => run.artifacts.some((artifact) => artifact === name);
-  if (has("dataset.csv") && has("result.png")) return "可复现数据分析实验";
-  if (run.artifacts.length > 0) return `${run.id} · ${run.artifacts.length} 个产物`;
+  if (has("dataset.csv") && has("result.png")) return tStatic("run.titleReproducible");
+  if (run.artifacts.length > 0) return tStatic("run.titleArtifacts", { id: run.id, n: run.artifacts.length });
   return run.id;
 }

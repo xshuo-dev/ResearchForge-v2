@@ -1,5 +1,6 @@
 import type { ResearchRun } from "../../../contracts/ts/index";
 import type { BadgeTone } from "../components/ui/Data";
+import { tStatic } from "./i18n";
 
 /**
  * Status → tone mapping for research runs, claims and stages.
@@ -48,13 +49,13 @@ export function badgeTone(status: string): BadgeTone {
 
 /** Derive the visible lifecycle label of a run: waiting > decision > finished > running. */
 export function runState(run: ResearchRun | null): { label: string; tone: BadgeTone } {
-  if (!run) return { label: "未开始", tone: "mute" };
-  if (run.waiting) return { label: "等待审核", tone: "warn" };
-  if (run.decision === "approved") return { label: "已批准", tone: "ok" };
-  if (run.decision === "rejected") return { label: "已拒绝", tone: "bad" };
+  if (!run) return { label: tStatic("rs.notStarted"), tone: "mute" };
+  if (run.waiting) return { label: tStatic("rs.waitingReview"), tone: "warn" };
+  if (run.decision === "approved") return { label: tStatic("rs.approved"), tone: "ok" };
+  if (run.decision === "rejected") return { label: tStatic("rs.rejected"), tone: "bad" };
   const statuses = (run.steps ?? []).map((step) => step.status ?? "");
   if (statuses.length > 0 && statuses.every((status) => (TERMINAL_STAGE_STATUSES as readonly string[]).includes(status))) {
-    return { label: "已完成", tone: "ok" };
+    return { label: tStatic("rs.completed"), tone: "ok" };
   }
-  return { label: "运行中", tone: "warn" };
+  return { label: tStatic("rs.running"), tone: "warn" };
 }

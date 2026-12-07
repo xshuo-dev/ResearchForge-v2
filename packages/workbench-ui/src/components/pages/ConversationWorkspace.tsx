@@ -10,14 +10,14 @@ import type {
 import { useWorkbench } from "../WorkbenchContext";
 import { useAsync } from "../../lib/useAsync";
 import { Icon } from "../../lib/icons";
-import { formatBytes, formatClock, stateLabel, stateTone } from "../../lib/format";
+import { formatBytes, formatClock, stateTone, useStateLabel } from "../../lib/format";
 import { PageBody } from "./Page";
 import { DataCard, EmptyState, ErrorState, LoadingState, StatusBadge, type BadgeTone } from "../ui/Data";
 import { Button, IconButton } from "../ui/Button";
 import { Select } from "../ui/Form";
 import { useT } from "../../lib/i18n";
+import { takeAgentDraft } from "../../lib/agentDraft";
 import {
-  ExecutionLog,
   ToolCallItem,
   type ExecutionLogEntry,
   type ExecutionStatus,
@@ -100,20 +100,21 @@ const PHASE_KEY: Record<Phase, string> = {
   "runtime-disconnected": "conv.phaseDisconnected",
 };
 
-const MODEL_OPTIONS = [
-  { value: "auto", label: t("conv.modelAuto") },
-  { value: "deepseek", label: "DeepSeek" },
-  { value: "openai", label: "OpenAI" },
-  { value: "anthropic", label: "Anthropic Claude" },
-  { value: "gemini", label: "Google Gemini" },
-  { value: "glm", label: t("conv.modelGlm") },
-  { value: "qwen", label: "Qwen" },
-  { value: "custom", label: t("conv.modelCustom") },
-];
-
 export default function ConversationWorkspace() {
   const { live, navigate, notify, setCurrentProject } = useWorkbench();
   const t = useT();
+  const stateLabel = useStateLabel();
+
+  const MODEL_OPTIONS = [
+    { value: "auto", label: t("conv.modelAuto") },
+    { value: "deepseek", label: "DeepSeek" },
+    { value: "openai", label: "OpenAI" },
+    { value: "anthropic", label: "Anthropic Claude" },
+    { value: "gemini", label: "Google Gemini" },
+    { value: "glm", label: t("conv.modelGlm") },
+    { value: "qwen", label: "Qwen" },
+    { value: "custom", label: t("conv.modelCustom") },
+  ];
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [messages, setMessages] = useState<ConversationMessage[]>([]);
@@ -158,6 +159,17 @@ export default function ConversationWorkspace() {
       setRuntimeState("disconnected");
     }
   }, [live]);
+
+  // A goal typed on the Agent-first home arrives here once: prefill the composer
+  // and the picked project/agent, then drop the draft.
+  useEffect(() => {
+    const draft = takeAgentDraft();
+    if (!draft) return;
+    setInput(draft.goal);
+    if (draft.agentId) setSelectedAgentId(draft.agentId);
+    if (draft.projectId) setActiveProjectId(draft.projectId);
+    // Mount-only by design: the draft is consumed exactly once.
+  }, []);
 
   useEffect(() => {
     void checkRuntime();
@@ -784,6 +796,7 @@ export default function ConversationWorkspace() {
                   ts: entry.ts,
                   task_id: activeTaskId ?? "",
                   payload: { text: entry.message, status: entry.status },
+                  source: { runtime: "workbench-ui", raw_event_type: null, raw_event_id: null },
                 }))} />
               )}
             </DataCard>

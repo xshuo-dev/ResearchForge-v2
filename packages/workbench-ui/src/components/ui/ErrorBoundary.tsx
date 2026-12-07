@@ -1,5 +1,7 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
 
+import { tStatic } from "../../lib/i18n";
+
 export interface ErrorBoundaryProps {
   children: ReactNode;
   /** Shown when a subtree throws. Receives the message and a reset callback. */
@@ -53,12 +55,12 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, State> {
       <div className="rf-error-boundary" role="alert">
         <span className="rf-error-icon" aria-hidden="true">!</span>
         <div className="rf-error-body">
-          <strong>{this.props.title ?? "这个页面出错了"}</strong>
+          <strong>{this.props.title ?? tStatic("eb.title")}</strong>
           <p className="mono">{this.state.error}</p>
-          <p>其余页面仍可正常使用。可以重试，或切换到其他页面。</p>
+          <p>{tStatic("eb.msg")}</p>
         </div>
         <button type="button" className="rf-error-retry" onClick={this.reset}>
-          重试
+          {tStatic("eb.retry")}
         </button>
       </div>
     );

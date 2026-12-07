@@ -10,6 +10,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 import type { Bootstrap, RuntimeInfo, WorkbenchClient } from "../../../contracts/ts/index";
+import { tStatic, useT } from "../lib/i18n";
 import { Button } from "./ui/Button";
 import { StatusBadge } from "./ui/Data";
 
@@ -21,10 +22,10 @@ interface RuntimePanelProps {
 }
 
 const STATUS_LABEL: Record<string, string> = {
-  live: "实时执行已连接",
-  failed: "运行时初始化失败",
-  initializing: "正在初始化",
-  replay: "历史事件回放",
+  live: "rdp.statusLive",
+  failed: "rdp.statusFailed",
+  initializing: "rdp.statusInit",
+  replay: "rdp.statusReplay",
 };
 
 function stamp(unix: number | undefined): string {
@@ -34,6 +35,7 @@ function stamp(unix: number | undefined): string {
 }
 
 export default function RuntimePanel({ client, boot, onClose, onRefresh }: RuntimePanelProps) {
+  const t = useT();
   const [info, setInfo] = useState<RuntimeInfo | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -45,7 +47,7 @@ export default function RuntimePanel({ client, boot, onClose, onRefresh }: Runti
     try {
       const runtime = await client.runtimeInfo?.();
       if (runtime) setInfo(runtime);
-      else setError("该宿主没有提供诊断接口");
+      else setError(tStatic("rdp.noDiagnostics"));
     } catch (failure) {
       setError(client.errorMessage(failure));
     } finally {
@@ -66,10 +68,10 @@ export default function RuntimePanel({ client, boot, onClose, onRefresh }: Runti
   }, [onClose]);
 
   const retry = async () => {
-    setRetrying("正在重试…");
+    setRetrying(tStatic("rdp.retrying"));
     try {
       const result = await client.retrySidecar?.();
-      setRetrying(result?.ok ? null : String(result?.error ?? "启动失败"));
+      setRetrying(result?.ok ? null : String(result?.error ?? tStatic("rdp.startFailed")));
       onRefresh();
       await load();
     } catch (failure) {
@@ -83,39 +85,39 @@ export default function RuntimePanel({ client, boot, onClose, onRefresh }: Runti
   const failureText = info?.error ?? boot?.sidecarError ?? null;
 
   return (
-    <div className="thesis-overlay runtime-overlay" role="dialog" aria-modal="true" aria-label="运行诊断">
+    <div className="thesis-overlay runtime-overlay" role="dialog" aria-modal="true" aria-label={t("rdp.title")}>
       <header className="thesis-head">
         <div>
-          <strong>运行诊断</strong>
-          <span className="thesis-sub">Python 运行时 · Sidecar · 工作区（不含密钥）</span>
+          <strong>{t("rdp.title")}</strong>
+          <span className="thesis-sub">{t("rdp.subtitle")}</span>
         </div>
         <div className="thesis-actions">
-          <Button size="sm" variant="secondary" onClick={() => void load()} disabled={busy}>刷新</Button>
-          <Button size="sm" variant="secondary" onClick={() => void retry()} disabled={busy}>重试启动</Button>
-          <Button size="sm" variant="secondary" onClick={onClose}>关闭</Button>
+          <Button size="sm" variant="secondary" onClick={() => void load()} disabled={busy}>{t("rdp.refresh")}</Button>
+          <Button size="sm" variant="secondary" onClick={() => void retry()} disabled={busy}>{t("rdp.retryStart")}</Button>
+          <Button size="sm" variant="secondary" onClick={onClose}>{t("rdp.close")}</Button>
         </div>
       </header>
 
       <section className="runtime-body">
         <dl className="runtime-grid">
-          <dt>状态</dt>
+          <dt>{t("rdp.state")}</dt>
           <dd>
             <StatusBadge
               tone={status === "live" ? "ok" : status === "failed" ? "bad" : "mute"}
-              label={STATUS_LABEL[status] ?? status}
+              label={t(STATUS_LABEL[status] ?? status)}
             />
           </dd>
 
-          <dt>Python 路径</dt>
+          <dt>{t("rdp.pythonPath")}</dt>
           <dd><code>{runtime?.pythonPath ?? "—"}</code></dd>
 
-          <dt>Python 版本</dt>
+          <dt>{t("rdp.pythonVersion")}</dt>
           <dd>{runtime?.pythonVersion ?? "—"}</dd>
 
-          <dt>解释器来源</dt>
+          <dt>{t("rdp.interpreterSource")}</dt>
           <dd>
             {runtime?.source ?? "—"}
-            {runtime?.packaged ? "（随发行包分发）" : runtime?.source === "repository" ? "（源码仓库 .venv）" : ""}
+            {runtime?.packaged ? t("rdp.sourcePackaged") : runtime?.source === "repository" ? t("rdp.sourceRepo") : ""}
           </dd>
 
           <dt>PYTHONPATH</dt>
@@ -124,37 +126,41 @@ export default function RuntimePanel({ client, boot, onClose, onRefresh }: Runti
           <dt>Sidecar</dt>
           <dd>
             {sidecar
-              ? `已就绪 pid ${sidecar.pid} · 127.0.0.1:${sidecar.port}${sidecar.readyMs ? ` · ${sidecar.readyMs} ms` : ""}`
-              : "未运行"}
+              ? t("rdp.sidecarReady", {
+                  pid: sidecar.pid,
+                  port: sidecar.port,
+                  ready: sidecar.readyMs ? ` · ${sidecar.readyMs} ms` : "",
+                })
+              : t("rdp.sidecarStopped")}
           </dd>
 
-          <dt>API 健康</dt>
-          <dd>{sidecar ? "loopback 接口已应答（每启动令牌）" : "无本地 API"}</dd>
+          <dt>{t("rdp.apiHealth")}</dt>
+          <dd>{sidecar ? t("rdp.apiOk") : t("rdp.apiNone")}</dd>
 
-          <dt>工作区根</dt>
+          <dt>{t("rdp.workspaceRoot")}</dt>
           <dd><code>{info?.workspaceRoot ?? boot?.root ?? "—"}</code></dd>
 
-          <dt>历史存储</dt>
-          <dd><code>{boot?.store.dir ?? "—"}{boot?.store.degraded ? "（降级）" : ""}</code></dd>
+          <dt>{t("rdp.historyStore")}</dt>
+          <dd><code>{boot?.store.dir ?? "—"}{boot?.store.degraded ? t("rdp.degraded") : ""}</code></dd>
 
-          <dt>最近采集</dt>
+          <dt>{t("rdp.capturedAt")}</dt>
           <dd>{stamp(info?.capturedAtUnix)}</dd>
 
           <dt>DEEPSEEK_API_KEY</dt>
-          <dd>{info?.apiKeyPresent ? "已设置（值不显示）" : "未设置：Agent 回合不可用"}</dd>
+          <dd>{info?.apiKeyPresent ? t("rdp.keySet") : t("rdp.keyMissing")}</dd>
 
-          <dt>Shell 版本</dt>
+          <dt>{t("rdp.shellVersion")}</dt>
           <dd>v{boot?.app.version ?? "—"} · {boot?.app.shell ?? "tauri2"}</dd>
         </dl>
 
         {(!runtime || runtime.attempts?.length > 0) && (
           <div className="runtime-attempts">
-            <strong>解释器探测记录</strong>
+            <strong>{t("rdp.attempts")}</strong>
             <ul>
               {(runtime?.attempts ?? []).map((attempt, index) => (
                 <li key={index}><code>{JSON.stringify(attempt)}</code></li>
               ))}
-              {!runtime && <li>没有可用记录：见下方错误。</li>}
+              {!runtime && <li>{t("rdp.noAttempts")}</li>}
             </ul>
           </div>
         )}

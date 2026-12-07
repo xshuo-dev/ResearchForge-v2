@@ -10,7 +10,8 @@ import type {
   ProjectInfo,
   RfEvent,
 } from "../../../contracts/ts/index";
-import { formatBytes, formatClock, stateLabel, stateTone } from "../lib/format";
+import { formatBytes, formatClock, stateTone, useStateLabel } from "../lib/format";
+import { useT } from "../lib/i18n";
 import { Button } from "./ui/Button";
 import { StatusBadge, type BadgeTone } from "./ui/Data";
 
@@ -94,6 +95,8 @@ export function splitCommand(command: string): string[] {
 }
 
 export default function LivePanel({ live, onClose, onOpenFile, onProjectChange }: LivePanelProps) {
+  const t = useT();
+  const stateLabel = useStateLabel();
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();
@@ -105,7 +108,7 @@ export default function LivePanel({ live, onClose, onOpenFile, onProjectChange }
   const [projects, setProjects] = useState<ProjectInfo[]>([]);
   const [tasks, setTasks] = useState<LiveTaskInfo[]>([]);
   const [projectId, setProjectId] = useState<string>("");
-  const [projectName, setProjectName] = useState("新研究项目");
+  const [projectName, setProjectName] = useState(() => t("lp.defaultProjectName"));
   const [mode, setMode] = useState<"command" | "agent">("command");
   const [command, setCommand] = useState("python --version");
   const [prompt, setPrompt] = useState(
@@ -207,7 +210,7 @@ export default function LivePanel({ live, onClose, onOpenFile, onProjectChange }
     setBusy(true);
     try {
       setProfile(await live.saveAgentProfile(profile));
-      setProfileNote("已保存（重启后仍生效；非法值会被夹紧到安全范围）");
+      setProfileNote(t("lp.profileSaved"));
     } catch (err) {
       setProfileNote(live.errorMessage(err));
     } finally {
@@ -219,7 +222,7 @@ export default function LivePanel({ live, onClose, onOpenFile, onProjectChange }
     setBusy(true);
     setError(null);
     try {
-      const project = await live.createProject(projectName.trim() || "新研究项目");
+      const project = await live.createProject(projectName.trim() || t("lp.defaultProjectName"));
       setProjects((list) => [project, ...list]);
       setProjectId(project.id);
     } catch (err) {
@@ -357,16 +360,16 @@ export default function LivePanel({ live, onClose, onOpenFile, onProjectChange }
   const live_ = runId !== "" && !TERMINAL.has(`task.${state}`) && state !== "completed";
 
   return (
-    <section className="live-overlay" role="dialog" aria-modal="true" aria-label="本地实时执行">
+    <section className="live-overlay" role="dialog" aria-modal="true" aria-label={t("lp.overlayAria")}>
       <header className="live-head">
         <div>
-          <h2>本地执行 · 实时</h2>
-          <p>以下内容来自本机 sidecar 实时事件流，不是历史回放。</p>
+          <h2>{t("lp.title")}</h2>
+          <p>{t("lp.subtitle")}</p>
         </div>
         <div className="live-head-actions">
           <StatusBadge tone={stateTone(state) as BadgeTone} label={stateLabel(state)} dot />
           <Button size="sm" variant="ghost" onClick={onClose}>
-            关闭
+            {t("lp.close")}
           </Button>
         </div>
       </header>
@@ -376,9 +379,9 @@ export default function LivePanel({ live, onClose, onOpenFile, onProjectChange }
       <div className="live-grid">
         <div className="live-form">
           <label>
-            项目
+            {t("lp.project")}
             <select value={projectId} onChange={(event) => setProjectId(event.target.value)}>
-              {projects.length === 0 ? <option value="">尚无项目</option> : null}
+              {projects.length === 0 ? <option value="">{t("lp.noProjects")}</option> : null}
               {projects.map((project) => (
                 <option key={project.id} value={project.id}>
                   {project.name}
@@ -387,21 +390,21 @@ export default function LivePanel({ live, onClose, onOpenFile, onProjectChange }
             </select>
           </label>
           <div className="live-row">
-            <input value={projectName} onChange={(event) => setProjectName(event.target.value)} placeholder="新项目名称" />
+            <input value={projectName} onChange={(event) => setProjectName(event.target.value)} placeholder={t("lp.newProjectName")} />
             <Button size="sm" variant="secondary" onClick={createProject} disabled={busy}>
-              新建项目
+              {t("lp.createProject")}
             </Button>
           </div>
           <label>
-            执行方式
+            {t("lp.mode")}
             <select value={mode} onChange={(event) => setMode(event.target.value as "command" | "agent")}>
-              <option value="command">直接命令（白名单，无 shell）</option>
-              <option value="agent">Agent 任务（OpenHands SDK + 模型）</option>
+              <option value="command">{t("lp.modeCommand")}</option>
+              <option value="agent">{t("lp.modeAgent")}</option>
             </select>
           </label>
           {mode === "agent" ? (
             <label>
-              Agent 指令
+              {t("lp.agentPrompt")}
               <textarea
                 className="live-prompt"
                 value={prompt}
@@ -412,36 +415,36 @@ export default function LivePanel({ live, onClose, onOpenFile, onProjectChange }
             </label>
           ) : (
             <label>
-              命令（仅允许白名单程序，无 shell）
+              {t("lp.commandLabel")}
               <input value={command} onChange={(event) => setCommand(event.target.value)} spellCheck={false} />
             </label>
           )}
           <label>
-            审批
+            {t("lp.approval")}
             <select value={approvalMode} onChange={(event) => setApprovalMode(event.target.value as "auto" | "always")}>
-              <option value="auto">自动执行</option>
-              <option value="always">执行前审批</option>
+              <option value="auto">{t("lp.approvalAuto")}</option>
+              <option value="always">{t("lp.approvalAlways")}</option>
             </select>
           </label>
           <div className="live-row">
             <Button size="sm" variant="primary" onClick={start} disabled={busy || !projectId}>
-              启动本地任务
+              {t("lp.startTask")}
             </Button>
             <Button size="sm" variant="ghost" onClick={() => action("cancel")} disabled={busy || !live_}>
-              停止
+              {t("lp.stop")}
             </Button>
           </div>
           {approvals.length > 0 ? (
             <div className="live-approvals">
-              <h3>待审批文件操作（{approvals.length}）</h3>
+              <h3>{t("lp.pendingApprovals", { n: approvals.length })}</h3>
               {approvals.slice(0, 4).map((item) => (
                 <div key={item.approvalId} className="live-approval-row">
                   <span className="live-task-title">{detailText(item)}</span>
                   <Button size="sm" variant="primary" onClick={() => void decide(item.approvalId, "approve")} disabled={busy}>
-                    批准
+                    {t("lp.approve")}
                   </Button>
                   <Button size="sm" variant="secondary" onClick={() => void decide(item.approvalId, "deny")} disabled={busy}>
-                    拒绝
+                    {t("lp.deny")}
                   </Button>
                 </div>
               ))}
@@ -449,12 +452,12 @@ export default function LivePanel({ live, onClose, onOpenFile, onProjectChange }
           ) : null}
           {waitingApproval ? (
             <div className="live-approval">
-              <span>运行时正在等待审批</span>
+              <span>{t("lp.waitingApproval")}</span>
               <Button size="sm" variant="primary" onClick={() => action("approve")} disabled={busy}>
-                批准
+                {t("lp.approve")}
               </Button>
               <Button size="sm" variant="ghost" onClick={() => action("deny")} disabled={busy}>
-                拒绝
+                {t("lp.deny")}
               </Button>
             </div>
           ) : null}
@@ -462,18 +465,18 @@ export default function LivePanel({ live, onClose, onOpenFile, onProjectChange }
           <dl className="live-host">
             <dt>CPU</dt>
             <dd>
-              {host ? `${host.cpu.logical} 线程 · ${host.cpu.usagePercent}%` : "读取中"}
+              {host ? `${host.cpu.logical} ${t("lp.threads")} · ${host.cpu.usagePercent}%` : t("lp.reading")}
             </dd>
-            <dt>内存</dt>
-            <dd>{host ? `${formatBytes(host.memory.totalBytes)}（可用 ${formatBytes(host.memory.availableBytes)}）` : "读取中"}</dd>
+            <dt>{t("lp.memory")}</dt>
+            <dd>{host ? t("lp.memoryDetail", { total: formatBytes(host.memory.totalBytes), available: formatBytes(host.memory.availableBytes) }) : t("lp.reading")}</dd>
             <dt>Python</dt>
-            <dd>{host ? host.python.version : "读取中"}</dd>
+            <dd>{host ? host.python.version : t("lp.reading")}</dd>
             <dt>GPU</dt>
-            <dd>{host ? (host.gpu.length ? host.gpu.map((item) => item.name ?? "GPU").join(" / ") : host.gpuNote ?? "未检测到") : "读取中"}</dd>
+            <dd>{host ? (host.gpu.length ? host.gpu.map((item) => item.name ?? "GPU").join(" / ") : host.gpuNote ?? t("lp.gpuNone")) : t("lp.reading")}</dd>
           </dl>
 
           <div className="live-tasks">
-            <h3>项目文件（{files.length}）</h3>
+            <h3>{t("lp.projectFiles", { n: files.length })}</h3>
             {files.slice(0, 8).map((file) => (
               <button
                 key={file.path}
@@ -481,20 +484,20 @@ export default function LivePanel({ live, onClose, onOpenFile, onProjectChange }
                 className="live-file-row"
                 onClick={() => onOpenFile?.(projectId, file.path)}
                 disabled={!onOpenFile}
-                title={onOpenFile ? "在工作台中打开" : "该宿主不能打开文件"}
+                title={onOpenFile ? t("lp.openInWorkbench") : t("lp.cannotOpen")}
               >
                 <span className="live-task-title">{file.path}</span>
                 <span className="live-task-state">{formatBytes(file.bytes)}</span>
               </button>
             ))}
-            {files.length === 0 ? <p className="live-empty">该项目目录还没有文件。</p> : null}
+            {files.length === 0 ? <p className="live-empty">{t("lp.noFiles")}</p> : null}
           </div>
 
           {profile ? (
             <div className="live-profile">
               <h3>Agent Profile</h3>
               <label>
-                模型
+                {t("lp.model")}
                 <input
                   value={String(profile.model)}
                   onChange={(event) => setProfile({ ...profile, model: event.target.value })}
@@ -502,27 +505,27 @@ export default function LivePanel({ live, onClose, onOpenFile, onProjectChange }
                 />
               </label>
               <label>
-                审批模式
+                {t("lp.approvalMode")}
                 <select
                   value={profile.approvalMode}
                   onChange={(event) => setProfile({ ...profile, approvalMode: event.target.value as "auto" | "always" })}
                 >
-                  <option value="auto">自动执行</option>
-                  <option value="always">执行前审批</option>
+                  <option value="auto">{t("lp.approvalAuto")}</option>
+                  <option value="always">{t("lp.approvalAlways")}</option>
                 </select>
               </label>
               <label>
-                文件写入审批
+                {t("lp.writeApproval")}
                 <select
                   value={profile.writeApproval ?? profile.writeApprovalMode ?? "auto"}
                   onChange={(event) => setProfile({ ...profile, writeApproval: event.target.value as "auto" | "always" })}
                 >
-                  <option value="auto">直接写入</option>
-                  <option value="always">写入前审批</option>
+                  <option value="auto">{t("lp.writeAuto")}</option>
+                  <option value="always">{t("lp.writeAlways")}</option>
                 </select>
               </label>
               <label>
-                最大迭代
+                {t("lp.maxIterations")}
                 <input
                   type="number"
                   min={1}
@@ -533,7 +536,7 @@ export default function LivePanel({ live, onClose, onOpenFile, onProjectChange }
               </label>
               <div className="live-row">
                 <Button size="sm" variant="primary" onClick={() => void saveProfile()} disabled={busy}>
-                  保存 Profile
+                  {t("lp.saveProfile")}
                 </Button>
                 <span className="live-profile-note">{profileNote}</span>
               </div>
@@ -541,7 +544,7 @@ export default function LivePanel({ live, onClose, onOpenFile, onProjectChange }
           ) : null}
 
           <div className="live-tasks">
-            <h3>本机任务（{tasks.length}）</h3>
+            <h3>{t("lp.localTasks", { n: tasks.length })}</h3>
             {tasks.slice(0, 6).map((task) => (
               <div key={task.id} className="live-task-row">
                 <span className={`dot tone-${stateTone(task.state)}`} />
@@ -554,7 +557,7 @@ export default function LivePanel({ live, onClose, onOpenFile, onProjectChange }
 
         <div className="live-stream" ref={streamRef} aria-live="polite">
           {events.length === 0 ? (
-            <p className="live-empty">尚无事件。启动任务后，运行时事件会实时出现在这里。</p>
+            <p className="live-empty">{t("lp.noEvents")}</p>
           ) : (
             events.map((event, index) => (
               <article key={`${event.seq}-${index}`} className={`live-event tone-${event.type.startsWith("tool.error") ? "bad" : "info"}`}>
@@ -568,12 +571,12 @@ export default function LivePanel({ live, onClose, onOpenFile, onProjectChange }
         </div>
       </div>
       <p className="live-foot">
-        task {taskId || "—"} · run {runId || "—"} · 事件 {events.length}
+        task {taskId || "—"} · run {runId || "—"} · {t("lp.footEvents", { n: events.length })}
         {usage
-          ? ` · tokens ${String(usage.total ?? 0)}（prompt ${String(usage.prompt ?? 0)} / completion ${String(
+          ? ` · tokens ${String(usage.total ?? 0)} (prompt ${String(usage.prompt ?? 0)} / completion ${String(
               usage.completion ?? 0,
-            )} / reasoning ${String(usage.reasoning ?? 0)}） · 费用 ${
-              usage.cost_is_known === true ? `$${String(usage.accumulated_cost_usd)}` : "未知（模型未定价）"
+            )} / reasoning ${String(usage.reasoning ?? 0)}) · ${
+              usage.cost_is_known === true ? `$${String(usage.accumulated_cost_usd)}` : t("lp.costUnknown")
             }`
           : ""}
       </p>

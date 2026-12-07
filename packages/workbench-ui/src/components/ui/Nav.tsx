@@ -1,6 +1,7 @@
 import { useRef, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 
 import { Icon, type IconName } from "../../lib/icons";
+import { useT } from "../../lib/i18n";
 
 export interface TabItem {
   id: string;
@@ -101,8 +102,9 @@ export interface BreadcrumbProps {
 
 /** Context trail, optionally clickable for the segments that have a handler. */
 export function Breadcrumb({ items, className }: BreadcrumbProps) {
+  const t = useT();
   return (
-    <nav className={["rf-crumbs", className ?? ""].filter(Boolean).join(" ")} aria-label="面包屑">
+    <nav className={["rf-crumbs", className ?? ""].filter(Boolean).join(" ")} aria-label={t("navc.breadcrumb")}>
       {items.map((item, index) => (
         <span key={index} className="rf-crumb">
           {item.icon ? <Icon name={item.icon} size={14} /> : null}

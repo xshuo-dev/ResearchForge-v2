@@ -8,7 +8,7 @@ import type {
 } from "../../../../contracts/ts/index";
 import { useWorkbench } from "../WorkbenchContext";
 import { useAsync } from "../../lib/useAsync";
-import { useT } from "../../lib/i18n";
+import { useT, tStatic } from "../../lib/i18n";
 import { EmptyState, ErrorState, LoadingState, StatusBadge } from "../ui/Data";
 import { Button } from "../ui/Button";
 import { Field, Input, SearchBar } from "../ui/Form";
@@ -280,7 +280,7 @@ function fileToBase64(file: File): Promise<string> {
       const result = reader.result as string;
       resolve(result.split(",")[1] ?? "");
     };
-    reader.onerror = () => reject(new Error(t("lit.readFileFailed")));
+    reader.onerror = () => reject(new Error(tStatic("lit.readFileFailed")));
     reader.readAsDataURL(file);
   });
 }

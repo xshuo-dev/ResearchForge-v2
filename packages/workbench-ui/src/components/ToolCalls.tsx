@@ -2,6 +2,7 @@ import { useMemo } from "react";
 
 import type { RfEvent } from "../lib/types";
 import { formatClock } from "../lib/format";
+import { useT, tStatic } from "../lib/i18n";
 
 interface Call {
   id: string;
@@ -18,18 +19,19 @@ function isoToMs(ts: string): number {
 }
 
 export default function ToolCalls({ events }: { events: RfEvent[] }) {
+  const t = useT();
   const calls = useMemo(() => build(events), [events]);
 
   return (
     <div className="tool-table">
       <div className="tool-table-head">
-        <span>工具</span>
-        <span>调用</span>
-        <span>状态</span>
-        <span>耗时</span>
-        <span>时间</span>
+        <span>{t("tc.tool")}</span>
+        <span>{t("tc.call")}</span>
+        <span>{t("tc.status")}</span>
+        <span>{t("tc.elapsed")}</span>
+        <span>{t("tc.time")}</span>
       </div>
-      {calls.length === 0 && <p className="empty">该运行没有工具调用。</p>}
+      {calls.length === 0 && <p className="empty">{t("tc.noCalls")}</p>}
       {calls.map((call) => {
         const status = call.error ? "error" : call.finished ? "ok" : "pending";
         const started = call.started ? isoToMs(call.started.ts) : 0;
@@ -43,7 +45,7 @@ export default function ToolCalls({ events }: { events: RfEvent[] }) {
             </span>
             <span>
               <span className={`badge ${status === "ok" ? "ok" : status === "error" ? "bad" : "warn"}`}>
-                {status === "ok" ? "完成" : status === "error" ? "失败" : "进行中"}
+                {status === "ok" ? tStatic("tc.done") : status === "error" ? tStatic("tc.failed") : tStatic("tc.inProgress")}
               </span>
             </span>
             <span className="mono">{duration === "—" ? "—" : `${duration}s`}</span>

@@ -1,7 +1,8 @@
 import { useMemo } from "react";
 
 import type { FileNode, RfEvent, RunInfo } from "../lib/types";
-import { formatBytes, stateLabel, stateTone } from "../lib/format";
+import { formatBytes, stateTone, useStateLabel } from "../lib/format";
+import { useT } from "../lib/i18n";
 import { iconFor } from "./Conversation";
 
 interface Props {
@@ -24,6 +25,8 @@ export default function Inspector({
   stopping,
   liveRuntime,
 }: Props) {
+  const stateLabel = useStateLabel();
+  const t = useT();
   const counts = useMemo(() => {
     const map = new Map<string, number>();
     for (const event of events) map.set(event.type, (map.get(event.type) ?? 0) + 1);
@@ -53,52 +56,49 @@ export default function Inspector({
   return (
     <aside className="inspector">
       <section className="insp-section">
-        <h3>运行概览</h3>
+        <h3>{t("insp.overview")}</h3>
         <dl className="kv">
-          <dt>任务 ID</dt>
+          <dt>{t("insp.taskId")}</dt>
           <dd className="mono">{run?.task_id ?? "—"}</dd>
-          <dt>状态</dt>
+          <dt>{t("insp.state")}</dt>
           <dd>
             <span className={`badge ${stateTone(run?.state ?? "unknown")}`}>{stateLabel(run?.state ?? "unknown")}</span>
           </dd>
-          <dt>事件数</dt>
+          <dt>{t("insp.events")}</dt>
           <dd className="mono">{events.length}</dd>
-          <dt>seq 连续性</dt>
+          <dt>{t("insp.seq")}</dt>
           <dd>
-            <span className={`badge ${run?.gapless ? "ok" : "bad"}`}>{run?.gapless ? "无缺口" : "有缺口"}</span>
+            <span className={`badge ${run?.gapless ? "ok" : "bad"}`}>{run?.gapless ? t("insp.gapless") : t("insp.gapped")}</span>
           </dd>
-          <dt>协议</dt>
+          <dt>{t("insp.schema")}</dt>
           <dd className="mono">{run?.schema ?? "rf.task.event.v1"}</dd>
-          <dt>时长</dt>
+          <dt>{t("insp.duration")}</dt>
           <dd className="mono">{duration}</dd>
-          <dt>工作区</dt>
+          <dt>{t("insp.workspace")}</dt>
           <dd className="mono wrap">{run?.workspace ?? "—"}</dd>
         </dl>
       </section>
 
       <section className="insp-section">
         <h3>
-          停止控制
-          <span className="hint">P0-C 回放模式</span>
+          {t("insp.stopTitle")}
+          <span className="hint">{t("insp.replayMode")}</span>
         </h3>
         <button
           className="stop-button"
           onClick={onStop}
           disabled={stopping || !run || !liveRuntime}
-          title={liveRuntime ? "向监督器发送停止请求" : "回放模式：没有正在运行的进程可停止"}
+          title={liveRuntime ? t("insp.stopHintLive") : t("insp.stopHintReplay")}
         >
-          {stopping ? "请求中…" : "停止任务"}
+          {stopping ? t("insp.stopping") : t("insp.stop")}
         </button>
-        <p className="insp-note">
-          后端只接受运行 ID；它会查自己的活动进程登记表。回放模式下没有登记进程，请求会被明确拒绝，
-          不会伪造“已停止”。真实取消路径见 P0-B 的两阶段实现：优雅中断 → 宽限 → 硬停进程树。
-        </p>
+        <p className="insp-note">{t("insp.stopNote")}</p>
       </section>
 
       <section className="insp-section">
         <h3>
-          事件统计
-          <span className="hint">{counts.length} 类</span>
+          {t("insp.eventStats")}
+          <span className="hint">{t("insp.kinds", { n: counts.length })}</span>
         </h3>
         <ul className="count-list">
           {counts.map(([type, count]) => {
@@ -118,13 +118,13 @@ export default function Inspector({
 
       <section className="insp-section insp-files">
         <h3>
-          科研文件
+          {t("insp.files")}
           <span className="hint">
-            {totals.files} 个 · {formatBytes(totals.bytes)}
+            {t("insp.fileTotals", { n: totals.files, size: formatBytes(totals.bytes) })}
           </span>
         </h3>
         <ul className="file-tree">
-          {files.length === 0 && <li className="empty">工作区为空</li>}
+          {files.length === 0 && <li className="empty">{t("insp.emptyWorkspace")}</li>}
           {files.map((file) => (
             <li key={file.path}>
               <button
@@ -144,12 +144,12 @@ export default function Inspector({
       </section>
 
       <section className="insp-section insp-security">
-        <h3>执行安全</h3>
+        <h3>{t("insp.security")}</h3>
         <ul className="sec-list">
-          <li>前端无 Shell 执行面：所有命令均为固定签名，无字符串命令参数。</li>
-          <li>路径受限于运行工作区，拒绝绝对路径与 <code>..</code> 穿越。</li>
-          <li>IPC 为 Tauri 进程内通道，未启用 loopback HTTP。</li>
-          <li>受限写入不等于恶意代码隔离；真实执行需沙箱/容器另行评估。</li>
+          <li>{t("insp.sec1")}</li>
+          <li>{t("insp.sec2")}</li>
+          <li>{t("insp.sec3")}</li>
+          <li>{t("insp.sec4")}</li>
         </ul>
       </section>
     </aside>

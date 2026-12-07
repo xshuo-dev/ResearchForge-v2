@@ -4,7 +4,7 @@ import type { Preview, ProjectFile, ProjectInfo } from "../../../../contracts/ts
 import { useWorkbench } from "../WorkbenchContext";
 import { useT } from "../../lib/i18n";
 import { useAsync } from "../../lib/useAsync";
-import { formatBytes, relativeTime } from "../../lib/format";
+import { formatBytes, useRelativeTime } from "../../lib/format";
 import { PageBody, PageHeader, LiveGuard, PageGrid } from "./Page";
 import { DataCard, EmptyState, ErrorState, LoadingState } from "../ui/Data";
 import { Button } from "../ui/Button";
@@ -14,6 +14,7 @@ import PreviewOverlay from "../PreviewOverlay";
 export default function Knowledge() {
   const { live, notify, navigate } = useWorkbench();
   const t = useT();
+  const relativeTime = useRelativeTime();
   const [projectId, setProjectId] = useState("");
   const [preview, setPreview] = useState<Preview | null>(null);
   const [previewPath, setPreviewPath] = useState("");

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import type { Preview } from "../lib/types";
 import { formatBytes } from "../lib/format";
+import { useT } from "../lib/i18n";
 import { Button } from "./ui/Button";
 import { useModalFocus } from "./ui/Overlay";
 import Markdown from "./Markdown";
@@ -18,13 +19,14 @@ interface Props {
   onDelete?: () => Promise<string>;
 }
 
-function modeLabel(mode: EditorMode): string {
-  if (mode === "edit") return "编辑";
-  if (mode === "diff") return "差异";
-  return "只读";
+function modeLabel(mode: EditorMode, tr: (key: string) => string): string {
+  if (mode === "edit") return tr("pv.modeEdit");
+  if (mode === "diff") return tr("pv.modeDiff");
+  return tr("pv.modeReadonly");
 }
 
 export default function PreviewOverlay({ preview, path, loading, onClose, onSave, onDelete }: Props) {
+  const t = useT();
   const [mode, setMode] = useState<EditorMode>("readonly");
   const [draft, setDraft] = useState<string>("");
   const [saving, setSaving] = useState(false);
@@ -53,7 +55,7 @@ export default function PreviewOverlay({ preview, path, loading, onClose, onSave
       setNotice(message);
       setMode("readonly");
     } catch (error) {
-      setNotice(`保存失败：${String((error as Error)?.message ?? error)}`);
+      setNotice(t("pv.saveFailed", { error: String((error as Error)?.message ?? error) }));
     } finally {
       setSaving(false);
     }
@@ -65,7 +67,7 @@ export default function PreviewOverlay({ preview, path, loading, onClose, onSave
     try {
       setNotice(await onDelete());
     } catch (error) {
-      setNotice(`删除失败：${String((error as Error)?.message ?? error)}`);
+      setNotice(t("pv.deleteFailed", { error: String((error as Error)?.message ?? error) }));
     } finally {
       setSaving(false);
     }
@@ -73,55 +75,55 @@ export default function PreviewOverlay({ preview, path, loading, onClose, onSave
 
   return (
     <div className="overlay" onClick={onClose} role="presentation">
-      <div className="preview" ref={panelRef} tabIndex={-1} onClick={(event) => event.stopPropagation()} role="dialog" aria-modal="true" aria-label="文件预览">
+      <div className="preview" ref={panelRef} tabIndex={-1} onClick={(event) => event.stopPropagation()} role="dialog" aria-modal="true" aria-label={t("pv.overlayAria")}>
         <header className="preview-head">
           <span className="preview-icon">{iconFor(path)}</span>
           <div className="preview-title">
             <strong>{path}</strong>
             <span className="preview-sub">
-              {preview ? `${preview.kind} · ${formatBytes(preview.bytes)}` : loading ? "读取中…" : "—"}
-              {preview?.kind === "pdf" ? ` · ${preview.pages} 页` : ""}
-              {preview?.kind === "code" || preview?.kind === "text" ? ` · ${modeLabel(mode)}` : ""}
+              {preview ? `${preview.kind} · ${formatBytes(preview.bytes)}` : loading ? t("pv.reading") : "—"}
+              {preview?.kind === "pdf" ? t("pv.pageSuffix", { n: preview.pages }) : ""}
+              {preview?.kind === "code" || preview?.kind === "text" ? ` · ${modeLabel(mode, t)}` : ""}
             </span>
           </div>
           {(preview?.kind === "code" || preview?.kind === "text") && (
             <div className="editor-actions">
               <Button size="sm" variant={mode === "readonly" ? "primary" : "ghost"} onClick={() => setMode("readonly")}>
-                只读
+                {t("pv.modeReadonly")}
               </Button>
               {editable && (
                 <Button size="sm" variant={mode === "edit" ? "primary" : "ghost"} onClick={() => setMode("edit")}>
-                  编辑
+                  {t("pv.modeEdit")}
                 </Button>
               )}
               <Button size="sm" variant={mode === "diff" ? "primary" : "ghost"} onClick={() => setMode("diff")}>
-                差异
+                {t("pv.modeDiff")}
               </Button>
               {mode === "edit" && (
                 <Button size="sm" variant="primary" onClick={save} disabled={saving || !dirty}>
-                  {saving ? "保存中…" : "保存"}
+                  {saving ? t("pv.saving") : t("pv.save")}
                 </Button>
               )}
               {onDelete && (
                 <Button size="sm" variant="danger" onClick={remove} disabled={saving}>
-                  删除
+                  {t("pv.delete")}
                 </Button>
               )}
             </div>
           )}
-          <button className="close" onClick={onClose} aria-label="关闭预览">
+          <button className="close" onClick={onClose} aria-label={t("pv.closePreview")}>
             ✕
           </button>
         </header>
         {notice && <p className="preview-notice">{notice}</p>}
         <div className="preview-body">
-          {loading && <p className="empty">正在从工作区读取文件…</p>}
-          {!loading && !preview && <p className="empty">无法预览该文件。</p>}
+          {loading && <p className="empty">{t("pv.readingFile")}</p>}
+          {!loading && !preview && <p className="empty">{t("pv.cannotPreview")}</p>}
           {preview?.kind === "image" && (
             <div className="preview-image-wrap">
               <img src={preview.dataUrl} alt={path} />
               <p className="preview-note">
-                二进制文件经后端读取为 data URL，仅在本机窗口内渲染，不经过任何网络通道。
+                {t("pv.imageNote")}
               </p>
             </div>
           )}
@@ -146,8 +148,8 @@ export default function PreviewOverlay({ preview, path, loading, onClose, onSave
                 </tbody>
               </table>
               <p className="preview-note">
-                共 {preview.totalRows} 行，显示前 {preview.shownRows} 行
-                {preview.truncated ? "（已截断）" : ""}。
+                {t("pv.tableNote", { total: preview.totalRows, shown: preview.shownRows })}
+                {preview.truncated ? t("pv.truncated") : ""}
               </p>
             </div>
           )}
@@ -155,10 +157,10 @@ export default function PreviewOverlay({ preview, path, loading, onClose, onSave
           {preview?.kind === "pdf" && (
             <div className="pdf-view">
               <p className="preview-note">
-                只读取文本层（{preview.pages} 页），不执行 PDF 内嵌脚本，也不渲染页面位图。
+                {t("pv.pdfNote", { n: preview.pages })}
                 {preview.note ? ` ${preview.note}` : ""}
               </p>
-              <pre className="text-view">{preview.text || "（该 PDF 没有可提取的文本层）"}</pre>
+              <pre className="text-view">{preview.text || t("pv.noTextLayer")}</pre>
             </div>
           )}
           {preview?.kind === "code" && (

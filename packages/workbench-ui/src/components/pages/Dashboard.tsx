@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useWorkbench } from "../WorkbenchContext";
 import { useAsync } from "../../lib/useAsync";
 import { Icon, type IconName } from "../../lib/icons";
-import { formatBytes, relativeTime, stateLabel, stateTone } from "../../lib/format";
+import { formatBytes, stateTone, useRelativeTime, useStateLabel } from "../../lib/format";
 import { useT } from "../../lib/i18n";
 import { PageBody, PageHeader, PageGrid, StatCard, SectionTitle } from "./Page";
 import { DataCard, EmptyState, ErrorState, LoadingState, Skeleton, StatusBadge, Table, type BadgeTone, type TableColumn } from "../ui/Data";
@@ -12,6 +12,8 @@ import { Button } from "../ui/Button";
 export default function Dashboard() {
   const { client, live, boot, runs, navigate, notify } = useWorkbench();
   const t = useT();
+  const stateLabel = useStateLabel();
+  const relativeTime = useRelativeTime();
   const [refreshing, setRefreshing] = useState(false);
 
   const projects = useAsync(

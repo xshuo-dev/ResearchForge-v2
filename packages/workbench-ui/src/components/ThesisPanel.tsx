@@ -13,21 +13,24 @@ import { Editor } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 
 import type { LiveClient } from "../../../contracts/ts/index";
+import { useT } from "../lib/i18n";
 import { Button } from "./ui/Button";
+import { Field, Input, Select } from "./ui/Form";
+import { Tabs } from "./ui/Nav";
 
 type Tab = "chapters" | "literature" | "evidence" | "proof" | "export";
 
 const TABS: { id: Tab; label: string }[] = [
-  { id: "chapters", label: "章节" },
-  { id: "literature", label: "文献" },
-  { id: "evidence", label: "证据" },
-  { id: "proof", label: "校对" },
-  { id: "export", label: "导出" },
+  { id: "chapters", label: "th.tabChapters" },
+  { id: "literature", label: "th.tabLiterature" },
+  { id: "evidence", label: "th.tabEvidence" },
+  { id: "proof", label: "th.tabProof" },
+  { id: "export", label: "th.tabExport" },
 ];
 
 const DEGREES = [
-  { id: "undergraduate", label: "本科毕业设计" },
-  { id: "postgraduate", label: "硕士学位论文" },
+  { id: "undergraduate", label: "th.ug" },
+  { id: "postgraduate", label: "th.pg" },
 ];
 
 /** The editor keeps plain text as the chapter body: the docx exporter and the numbering checker
@@ -152,6 +155,7 @@ export function ThesisPanel({
   onProjectChange?: (projectId: string) => void;
   onClose: () => void;
 }) {
+  const t = useT();
   const [projectId, setProjectId] = useState(initialProjectId);
   const [projects, setProjects] = useState<Array<{ id: string; name: string }>>([]);
   const [newProjectName, setNewProjectName] = useState("");
@@ -160,7 +164,7 @@ export function ThesisPanel({
   const [active, setActive] = useState<string>("ch_intro");
   const [draft, setDraft] = useState<string>("");
   const [degree, setDegree] = useState("undergraduate");
-  const [title, setTitle] = useState("未命名论文");
+  const [title, setTitle] = useState(t("th.untitled"));
   const [notice, setNotice] = useState<{ tone: string; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [query, setQuery] = useState("attention is all you need");
@@ -208,14 +212,14 @@ export function ThesisPanel({
     guard(async () => {
       const name = newProjectName.trim();
       if (!name) {
-        setNotice({ tone: "bad", text: "请先给项目起个名字。" });
+        setNotice({ tone: "bad", text: t("th.needName") });
         return;
       }
       const created = await live.createProject(name);
       setProjects((previous) => [...previous, { id: created.id, name: created.name }]);
       setNewProjectName("");
       pickProject(created.id);
-      setNotice({ tone: "ok", text: `已创建项目 ${created.name}` });
+      setNotice({ tone: "ok", text: t("th.created", { name: created.name }) });
     });
 
 
@@ -229,7 +233,7 @@ export function ThesisPanel({
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
-      if (dirty && !window.confirm("当前章节有未保存的修改，确定要关闭吗？")) return;
+      if (dirty && !window.confirm(t("th.unsavedClose"))) return;
       onClose();
     };
     window.addEventListener("keydown", onKey);
@@ -255,19 +259,19 @@ export function ThesisPanel({
   const create = () =>
     guard(async () => {
       if (!projectId) {
-        setNotice({ tone: "bad", text: "先选择一个项目，或现场新建一个。" });
+        setNotice({ tone: "bad", text: t("th.needProject") });
         return;
       }
       const payload = await live.createThesis({ projectId, title, degree });
       setSpace(payload);
-      setNotice({ tone: "ok", text: `已创建${degree === "undergraduate" ? "本科" : "硕士"}工作区：${payload.chapters.length} 章` });
+      setNotice({ tone: "ok", text: t("th.createdWs", { degree: degree === "undergraduate" ? t("th.degreeUg") : t("th.degreePg"), n: payload.chapters.length }) });
       setActive(payload.chapters[0]?.chapterId || "ch_intro");
     });
 
   const load = () =>
     guard(async () => {
       if (!projectId) {
-        setNotice({ tone: "bad", text: "先选择一个项目，或现场新建一个。" });
+        setNotice({ tone: "bad", text: t("th.needProject") });
         return;
       }
       const payload = await live.loadThesis(projectId);
@@ -305,7 +309,7 @@ export function ThesisPanel({
         ),
         numbering: payload.numbering,
       }));
-      setNotice({ tone: "ok", text: `已保存 ${current.title}（版本 ${payload.version}）` });
+      setNotice({ tone: "ok", text: t("th.saved", { title: current.title, version: payload.version }) });
     });
 
   const search = () =>
@@ -314,14 +318,14 @@ export function ThesisPanel({
       setWorks(payload.works || []);
       setNotice({
         tone: "ok",
-        text: `检索到 ${payload.works?.length ?? 0} 条（${payload.provider}，去重合并 ${payload.dedup?.merged ?? 0} 条）`,
+        text: t("th.searched", { n: payload.works?.length ?? 0, provider: payload.provider, merged: payload.dedup?.merged ?? 0 }),
       });
     });
 
   const importRecords = () =>
     guard(async () => {
       const payload = await live.thesisImportRecords(projectId, bibtex, "bibtex");
-      setNotice({ tone: "ok", text: `已导入 ${payload.imported} 条文献` });
+      setNotice({ tone: "ok", text: t("th.imported", { n: payload.imported }) });
       setBibtex("");
     });
 
@@ -330,7 +334,7 @@ export function ThesisPanel({
       const payload = await live.thesisAddClaim(projectId, { text: claimText, sources: [] });
       setClaims((previous) => [...previous, payload]);
       setClaimText("");
-      setNotice({ tone: "warn", text: `已登记，状态：${payload.status === "unsupported" ? "缺少来源" : payload.status}` });
+      setNotice({ tone: "warn", text: t("th.registered", { status: payload.status === "unsupported" ? t("th.missingSource") : payload.status }) });
     });
 
   const runExport = () =>
@@ -340,8 +344,8 @@ export function ThesisPanel({
       setNotice({
         tone: payload.fallback ? "warn" : "ok",
         text: payload.fallback
-          ? `已降级导出 ${payload.format}：${payload.error}`
-          : `已生成 ${payload.format}（${(payload.bytes / 1024).toFixed(1)} KB）`,
+          ? t("th.fallbackExport", { format: payload.format, error: payload.error })
+          : t("th.exported", { format: payload.format, kb: (payload.bytes / 1024).toFixed(1) }),
       });
     });
 
@@ -349,33 +353,33 @@ export function ThesisPanel({
     guard(async () => {
       const payload = await live.thesisSetTemplate(projectId, templatePath.trim());
       setSpace((previous: any) => ({ ...previous, project: { ...previous.project, template: payload } }));
-      setNotice({ tone: "ok", text: `已读取模板样式：${(payload.styleKeys || []).length} 个样式，正文 ${payload.bodyStyle || "—"}` });
+      setNotice({ tone: "ok", text: t("th.templateRead", { n: (payload.styleKeys || []).length, body: payload.bodyStyle || "—" }) });
     });
 
   const WRITE_MODES: { id: "draft" | "rewrite" | "expand" | "polish"; label: string }[] = [
-    { id: "draft", label: "生成初稿" },
-    { id: "rewrite", label: "改写" },
-    { id: "expand", label: "扩写" },
-    { id: "polish", label: "润色" },
+    { id: "draft", label: "th.aiDraft" },
+    { id: "rewrite", label: "th.aiRewrite" },
+    { id: "expand", label: "th.aiExpand" },
+    { id: "polish", label: "th.aiPolish" },
   ];
   const modeLabel = (mode: string) => WRITE_MODES.find((item) => item.id === mode)?.label || mode;
 
   const runOutline = () =>
     guard(async () => {
       if (!projectId) {
-        setNotice({ tone: "bad", text: "先选择项目或新建工作区。" });
+        setNotice({ tone: "bad", text: t("th.needWs") });
         return;
       }
       setAiError(null);
       setAiOutline(null);
       if (!aiReq.trim()) {
-        setNotice({ tone: "bad", text: "请先填写写作要求。" });
+        setNotice({ tone: "bad", text: t("th.needRequirements") });
         return;
       }
       try {
         const payload = await live.thesisOutline(projectId, aiReq);
         setAiOutline(payload);
-        setNotice({ tone: "ok", text: `大纲已生成（${payload.model}，${payload.totalTokens} tokens），并保存为大纲文档。` });
+        setNotice({ tone: "ok", text: t("th.outlineDone", { model: payload.model, tokens: payload.totalTokens }) });
       } catch (error) {
         setAiError(live.errorMessage(error));
       }
@@ -384,13 +388,13 @@ export function ThesisPanel({
   const runWrite = (mode: "draft" | "rewrite" | "expand" | "polish") =>
     guard(async () => {
       if (!current) {
-        setNotice({ tone: "bad", text: "先选择一个章节。" });
+        setNotice({ tone: "bad", text: t("th.needChapter") });
         return;
       }
       setAiError(null);
       setAiPreview(null);
       if (!aiReq.trim()) {
-        setNotice({ tone: "bad", text: "请先填写写作要求。" });
+        setNotice({ tone: "bad", text: t("th.needRequirements") });
         return;
       }
       try {
@@ -404,7 +408,7 @@ export function ThesisPanel({
         setAiPreview(payload);
         setNotice({
           tone: "ok",
-          text: `${modeLabel(mode)}完成（${payload.model}，${payload.totalTokens} tokens）。确认后可覆盖当前章节。`,
+          text: t("th.aiDone", { mode: t(modeLabel(mode)), model: payload.model, tokens: payload.totalTokens }),
         });
       } catch (error) {
         setAiError(live.errorMessage(error));
@@ -422,82 +426,77 @@ export function ThesisPanel({
           item.chapterId === current.chapterId ? { ...item, body: aiPreview.text, version: payload.version } : item,
         ),
       }));
-      setNotice({ tone: "ok", text: `已采纳 AI 内容到《${current.title}》（v${payload.version}）。` });
+      setNotice({ tone: "ok", text: t("th.adopted", { title: current.title, version: payload.version }) });
     });
 
   return (
-    <div className="thesis-overlay" role="dialog" aria-modal="true" aria-label="论文工作室">
+    <div className="thesis-overlay" role="dialog" aria-modal="true" aria-label={t("th.overlayAria")}>
       <header className="thesis-head">
         <div>
-          <strong>论文工作室</strong>
+          <strong>{t("th.overlayAria")}</strong>
           <span className="thesis-sub">
-            {space ? `${space.project.title} · ${space.project.degreeLabel} · ${space.words?.chapters ?? chapters.length} 章` : "尚未载入工作区"}
+            {space ? t("th.panelSubtitle", { title: space.project.title, degree: space.project.degreeLabel, n: space.words?.chapters ?? chapters.length }) : t("th.noWsLoaded")}
           </span>
         </div>
         <div className="thesis-actions">
-          <Button size="sm" variant="secondary" onClick={load} disabled={busy || !projectId}>载入</Button>
-          <Button size="sm" variant="secondary" onClick={create} disabled={busy}>新建工作区</Button>
-          <Button size="sm" variant="secondary" onClick={onClose} disabled={busy}>关闭</Button>
+          <Button size="sm" variant="secondary" onClick={load} disabled={busy || !projectId}>{t("th.load")}</Button>
+          <Button size="sm" variant="secondary" onClick={create} disabled={busy}>{t("th.createWs")}</Button>
+          <Button size="sm" variant="secondary" onClick={onClose} disabled={busy}>{t("th.close")}</Button>
         </div>
       </header>
 
       {!space && (
         <div className="thesis-setup">
-          <label>
-            项目
-            <select value={projectId} onChange={(event) => pickProject(event.target.value)}>
-              <option value="">（未选择）</option>
-              {projects.map((item) => (
-                <option key={item.id} value={item.id}>{item.name}</option>
-              ))}
-            </select>
-          </label>
+          <Field label={t("th.project")}>
+            <Select
+              value={projectId}
+              onChange={(event) => pickProject(event.target.value)}
+              options={[
+                { value: "", label: t("th.noProject") },
+                ...projects.map((item) => ({ value: item.id, label: item.name })),
+              ]}
+            />
+          </Field>
           {projectsError && <p className="thesis-hint thesis-ai-error">{projectsError}</p>}
-          <label>
-            新建项目
+          <Field label={t("th.newProject")}>
             <span className="thesis-newproject">
-              <input
+              <Input
                 value={newProjectName}
-                placeholder="例如：注意力机制小样本复现"
+                placeholder={t("th.newProjectPlaceholder")}
                 onChange={(event) => setNewProjectName(event.target.value)}
               />
-              <Button size="sm" variant="secondary" onClick={createProject} disabled={busy}>新建项目</Button>
+              <Button size="sm" variant="secondary" onClick={createProject} disabled={busy}>{t("th.newProject")}</Button>
             </span>
-          </label>
-          <label>标题<input value={title} onChange={(event) => setTitle(event.target.value)} /></label>
-          <label>
-            学位
-            <select value={degree} onChange={(event) => setDegree(event.target.value)}>
-              {DEGREES.map((item) => (
-                <option key={item.id} value={item.id}>{item.label}</option>
-              ))}
-            </select>
-          </label>
-          <p className="thesis-hint">新建后章节骨架来自 v6 规划：本科 10 章、硕士 11 章，切换学位时正文保留并报告丢弃章节。</p>
+          </Field>
+          <Field label={t("th.titleLabel")}>
+            <Input value={title} onChange={(event) => setTitle(event.target.value)} />
+          </Field>
+          <Field label={t("th.degree")}>
+            <Select
+              value={degree}
+              onChange={(event) => setDegree(event.target.value)}
+              options={DEGREES.map((item) => ({ value: item.id, label: t(item.label) }))}
+            />
+          </Field>
+          <p className="thesis-hint">{t("th.newHint")}</p>
         </div>
       )}
 
       {!space && !projectId && (
         <p className="thesis-hint">
-          论文工作区不再需要先在「本地执行」里选项目：在上面挑一个项目，或现场新建一个。
+          {t("th.noNeedLocal")}
         </p>
       )}
 
 
       {space && (
         <>
-          <nav className="thesis-tabs">
-            {TABS.map((item) => (
-              <button
-                key={item.id}
-                className={`tab${tab === item.id ? " active" : ""}`}
-                onClick={() => setTab(item.id)}
-              >
-                {item.label}
-              </button>
-            ))}
-            <span className="thesis-stat">字数 {space.words?.total ?? 0}</span>
-          </nav>
+          <Tabs
+            items={TABS.map((item) => ({ id: item.id, label: t(item.label) }))}
+            value={tab}
+            onChange={(next) => setTab(next as Tab)}
+          />
+          <span className="thesis-stat">{t("th.words", { n: space.words?.total ?? 0 })}</span>
 
           {tab === "chapters" && (
             <div className="thesis-grid">
@@ -518,9 +517,9 @@ export function ThesisPanel({
                   <strong>{current?.title}</strong>
                   <div>
                     <Button size="sm" variant="secondary" onClick={() => setView(view === "rich" ? "markdown" : "rich")}>
-                      {view === "rich" ? "查看 Markdown" : "所见即所得"}
+                      {view === "rich" ? t("th.viewMd") : t("th.wysiwyg")}
                     </Button>
-                    <Button size="sm" variant="primary" onClick={save} disabled={busy || !current}>保存</Button>
+                    <Button size="sm" variant="primary" onClick={save} disabled={busy || !current}>{t("th.save")}</Button>
                   </div>
                 </div>
                 {view === "rich" ? (
@@ -533,32 +532,32 @@ export function ThesisPanel({
                   />
                 )}
                 <p className="thesis-hint">
-                  章节以纯文本保存，Word 导出与交叉引用检查都基于同一份文本；行内“图 1: 说明”是图注。
+                  {t("th.richHint")}
                 </p>
                 <div className="thesis-ai">
                   <div className="thesis-toolbar">
-                    <strong>AI 写作（DeepSeek）</strong>
-                    <Button size="sm" variant="secondary" onClick={runOutline} disabled={busy || !projectId}>生成大纲</Button>
+                    <strong>{t("th.aiTitle")}</strong>
+                    <Button size="sm" variant="secondary" onClick={runOutline} disabled={busy || !projectId}>{t("th.genOutline")}</Button>
                   </div>
                   <div className="thesis-row">
                     <input
                       className="thesis-plain small"
                       value={aiReq}
-                      placeholder="写作要求，例如：结合注意力机制，写本章研究背景"
+                      placeholder={t("th.reqPlaceholder")}
                       onChange={(event) => setAiReq(event.target.value)}
                     />
                   </div>
                   <div className="thesis-row">
                     <input
                       value={aiInstruction}
-                      placeholder="附加指令（改写/扩写/润色时生效），例如：更偏理论推导"
+                      placeholder={t("th.extraPlaceholder")}
                       onChange={(event) => setAiInstruction(event.target.value)}
                     />
                   </div>
                   <div className="thesis-row">
                     <label className="thesis-meta">
                       <input type="checkbox" checked={aiUseLit} onChange={(event) => setAiUseLit(event.target.checked)} />
-                      使用已保存文献辅助写作
+                      {t("th.useLiterature")}
                     </label>
                   </div>
                   <div className="thesis-row">
@@ -570,14 +569,14 @@ export function ThesisPanel({
                         onClick={() => runWrite(item.id)}
                         disabled={busy || !current}
                       >
-                        {item.label}
+                        {t(item.label)}
                       </Button>
                     ))}
                   </div>
                   {aiError && <p className="thesis-hint thesis-ai-error">{aiError}</p>}
                   {aiOutline && (
                     <div className="thesis-ai-block">
-                      <div className="thesis-meta">大纲 · {aiOutline.model} · {aiOutline.totalTokens} tokens</div>
+                      <div className="thesis-meta">{t("th.outlineMeta", { model: aiOutline.model, tokens: aiOutline.totalTokens })}</div>
                       <pre className="thesis-plain small">{aiOutline.text}</pre>
                     </div>
                   )}
@@ -585,17 +584,17 @@ export function ThesisPanel({
                     <div className="thesis-ai-block">
                       <div className="thesis-toolbar">
                         <span className="thesis-meta">
-                          {modeLabel(aiPreview.mode)} · {aiPreview.model} · {aiPreview.totalTokens} tokens · 尚未保存
+                          {t("th.previewMeta", { mode: t(modeLabel(aiPreview.mode)), model: aiPreview.model, tokens: aiPreview.totalTokens })}
                         </span>
                         <Button size="sm" variant="primary" onClick={adoptAi} disabled={busy}>
-                          采纳并保存
+                          {t("th.adopt")}
                         </Button>
                       </div>
                       <pre className="thesis-plain small">{aiPreview.text}</pre>
                     </div>
                   )}
                   <p className="thesis-hint">
-                    AI 写作复用共享的 DeepSeek Provider；生成结果先预览，点击“采纳并保存”才会覆盖章节正文。
+                    {t("th.aiNote")}
                   </p>
                 </div>
               </section>
@@ -606,7 +605,7 @@ export function ThesisPanel({
             <div className="thesis-grid wide">
               <section className="thesis-body">
                 <div className="thesis-toolbar">
-                  <strong>文献检索（真实 API）</strong>
+                  <strong>{t("th.searchTitle")}</strong>
                 </div>
                 <div className="thesis-row">
                   <select value={provider} onChange={(event) => setProvider(event.target.value)}>
@@ -615,7 +614,7 @@ export function ThesisPanel({
                     <option value="arxiv">arXiv</option>
                   </select>
                   <input value={query} onChange={(event) => setQuery(event.target.value)} />
-                  <Button size="sm" variant="primary" onClick={search} disabled={busy}>检索</Button>
+                  <Button size="sm" variant="primary" onClick={search} disabled={busy}>{t("th.search")}</Button>
                 </div>
                 <ul className="thesis-works">
                   {works.map((work) => (
@@ -633,14 +632,14 @@ export function ThesisPanel({
                 </ul>
               </section>
               <aside className="thesis-side">
-                <strong>导入文献</strong>
+                <strong>{t("th.importTitle")}</strong>
                 <textarea
                   className="thesis-plain small"
                   placeholder="@article{key, title={...}}"
                   value={bibtex}
                   onChange={(event) => setBibtex(event.target.value)}
                 />
-                <Button size="sm" variant="secondary" onClick={importRecords} disabled={busy || !bibtex.trim()}>导入 BibTeX</Button>
+                <Button size="sm" variant="secondary" onClick={importRecords} disabled={busy || !bibtex.trim()}>{t("th.importBibtex")}</Button>
               </aside>
             </div>
           )}
@@ -649,12 +648,12 @@ export function ThesisPanel({
             <div className="thesis-grid single">
               <section className="thesis-body">
                 <div className="thesis-toolbar">
-                  <strong>证据账本</strong>
-                  <span className="thesis-meta">状态：supported / partial / unsupported / simulated</span>
+                  <strong>{t("th.claimsTitle")}</strong>
+                  <span className="thesis-meta">{t("th.claimsStatus")}</span>
                 </div>
                 <div className="thesis-row">
-                  <input placeholder="登记一条断言（无来源会被标为 unsupported）" value={claimText} onChange={(event) => setClaimText(event.target.value)} />
-                  <Button size="sm" variant="secondary" onClick={addClaim} disabled={busy || claimText.trim().length < 8}>登记</Button>
+                  <input placeholder={t("th.claimPlaceholder")} value={claimText} onChange={(event) => setClaimText(event.target.value)} />
+                  <Button size="sm" variant="secondary" onClick={addClaim} disabled={busy || claimText.trim().length < 8}>{t("th.register")}</Button>
                 </div>
                 <ul className="thesis-claims">
                   {claims.map((claim) => (
@@ -665,7 +664,7 @@ export function ThesisPanel({
                       <span>{claim.text}</span>
                     </li>
                   ))}
-                  {!claims.length && <li className="thesis-meta">本工作区还没有登记断言</li>}
+                  {!claims.length && <li className="thesis-meta">{t("th.noClaims")}</li>}
                 </ul>
               </section>
             </div>
@@ -675,8 +674,8 @@ export function ThesisPanel({
             <div className="thesis-grid single">
               <section className="thesis-body">
                 <div className="thesis-toolbar">
-                  <strong>交叉引用与完整性检查</strong>
-                  <span className="thesis-meta">{space.numbering?.ok ? "引用全部可解析" : `${space.numbering?.problems?.length ?? 0} 处引用无法解析`}</span>
+                  <strong>{t("th.crossRef")}</strong>
+                  <span className="thesis-meta">{space.numbering?.ok ? t("th.refsOk") : t("th.refsProblems", { n: space.numbering?.problems?.length ?? 0 })}</span>
                 </div>
                 <ul className="thesis-problems">
                   {(space.numbering?.problems || []).map((problem: any, index: number) => (
@@ -684,13 +683,13 @@ export function ThesisPanel({
                       <em className="pill bad">{problem.kind}</em>
                       <span>{problem.target}：{problem.reason}</span>
                       <Button size="sm" variant="secondary" onClick={() => { setTab("chapters"); setActive(problem.chapter); }}>
-                        跳到 {problem.chapter}
+                        {t("th.jumpTo", { chapter: problem.chapter })}
                       </Button>
                     </li>
                   ))}
-                  {!(space.numbering?.problems || []).length && <li className="thesis-meta">未发现失效引用</li>}
+                  {!(space.numbering?.problems || []).length && <li className="thesis-meta">{t("th.noBadRefs")}</li>}
                 </ul>
-                <div className="thesis-toolbar"><strong>学术诚信标记</strong></div>
+                <div className="thesis-toolbar"><strong>{t("th.integrity")}</strong></div>
                 <ul className="thesis-problems">
                   {(space.integrity?.flags || []).map((flag: any, index: number) => (
                     <li key={`${flag.kind}-${index}`}>
@@ -698,7 +697,7 @@ export function ThesisPanel({
                       <span>{flag.detail}</span>
                     </li>
                   ))}
-                  {!(space.integrity?.flags || []).length && <li className="thesis-meta">未发现需要标记的问题</li>}
+                  {!(space.integrity?.flags || []).length && <li className="thesis-meta">{t("th.noFlags")}</li>}
                 </ul>
               </section>
             </div>
@@ -708,24 +707,24 @@ export function ThesisPanel({
             <div className="thesis-grid single">
               <section className="thesis-body">
                 <div className="thesis-toolbar">
-                  <strong>学校模板与 Word 导出</strong>
+                  <strong>{t("th.templateTitle")}</strong>
                 </div>
                 <div className="thesis-row">
-                  <input placeholder="学校 .docx 模板的绝对路径" value={templatePath} onChange={(event) => setTemplatePath(event.target.value)} />
-                  <Button size="sm" variant="secondary" onClick={applyTemplate} disabled={busy || !templatePath.trim()}>读取模板</Button>
+                  <input placeholder={t("th.templatePlaceholder")} value={templatePath} onChange={(event) => setTemplatePath(event.target.value)} />
+                  <Button size="sm" variant="secondary" onClick={applyTemplate} disabled={busy || !templatePath.trim()}>{t("th.readTemplate")}</Button>
                 </div>
                 <p className="thesis-hint">
                   {space.project?.template?.sha256
-                    ? `当前模板 ${String(space.project.template.sha256).slice(0, 12)}…，正文样式 ${space.project.template.bodyStyle || "—"}`
-                    : "尚未设置学校模板：将使用默认页面与标题样式"}
+                    ? t("th.templateSet", { sha: String(space.project.template.sha256).slice(0, 12), body: space.project.template.bodyStyle || "—" })
+                    : t("th.templateNone")}
                 </p>
-                <Button size="sm" variant="primary" onClick={runExport} disabled={busy}>生成 Word 文档</Button>
+                <Button size="sm" variant="primary" onClick={runExport} disabled={busy}>{t("th.genWord")}</Button>
                 {exported && (
                   <div className="thesis-export">
-                    <div><strong>{exported.format}</strong> · {(exported.bytes / 1024).toFixed(1)} KB · {exported.fallback ? "降级导出" : "原生 docx"}</div>
+                    <div><strong>{exported.format}</strong> · {(exported.bytes / 1024).toFixed(1)} KB · {exported.fallback ? t("th.fallbackLabel") : t("th.nativeDocx")}</div>
                     <div className="thesis-meta">{exported.path}</div>
                     <div className="thesis-meta">sha256 {exported.sha256OnDisk}</div>
-                    {exported.error && <div className="thesis-meta">失败原因：{exported.error}</div>}
+                    {exported.error && <div className="thesis-meta">{t("th.exportError", { error: exported.error })}</div>}
                   </div>
                 )}
               </section>
@@ -751,6 +750,7 @@ export function PdfViewer({
   onClose: () => void;
 }) {
   const canvasHost = useRef<HTMLDivElement | null>(null);
+  const t = useT();
   const [page, setPage] = useState(1);
   const [pages, setPages] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -787,20 +787,20 @@ export function PdfViewer({
   return (
     <div className="pdf-anchor-view">
       <header>
-        <strong>PDF 原文</strong>
-        <span className="thesis-meta">第 {page} / {pages || "?"} 页</span>
-        <Button size="sm" variant="secondary" onClick={onClose}>关闭</Button>
+        <strong>{t("th.pdfTitle")}</strong>
+        <span className="thesis-meta">{t("th.pdfPage", { page, total: pages || "?" })}</span>
+        <Button size="sm" variant="secondary" onClick={onClose}>{t("th.close")}</Button>
       </header>
-      {error && <p className="thesis-notice bad">渲染失败：{error}</p>}
+      {error && <p className="thesis-notice bad">{t("th.renderFailed", { error })}</p>}
       <div className="pdf-anchor-body">
         <ol className="pdf-anchors">
           {anchors.map((anchor, index) => (
             <li key={`${anchor.page}-${index}`}>
-              <Button size="sm" variant="secondary" onClick={() => setPage(anchor.page)}>第 {anchor.page} 页</Button>
+              <Button size="sm" variant="secondary" onClick={() => setPage(anchor.page)}>{t("th.pageJump", { page: anchor.page })}</Button>
               <span>{anchor.text}</span>
             </li>
           ))}
-          {!anchors.length && <li className="thesis-meta">该 PDF 没有可定位的段落</li>}
+          {!anchors.length && <li className="thesis-meta">{t("th.noAnchors")}</li>}
         </ol>
         <div className="pdf-canvas" ref={canvasHost} />
       </div>

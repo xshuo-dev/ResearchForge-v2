@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { Icon, type IconName } from "../../lib/icons";
+import { useT, tStatic } from "../../lib/i18n";
 import { Button } from "./Button";
 
 export type BadgeTone = "ok" | "warn" | "bad" | "info" | "mute" | "accent";
@@ -77,8 +78,9 @@ export interface TableProps<T> {
 
 /** Generic data table with optional row click and a custom empty state. */
 export function Table<T>({ columns, rows, rowKey, empty, onRowClick, compact = false, className, ariaLabel }: TableProps<T>) {
+  const t = useT();
   if (rows.length === 0) {
-    return <div className="rf-table-empty">{empty ?? <EmptyState icon="inbox" title="暂无数据" />}</div>;
+    return <div className="rf-table-empty">{empty ?? <EmptyState icon="inbox" title={t("data.tableEmpty")} />}</div>;
   }
   return (
     <div className={["rf-table-wrap", className ?? ""].filter(Boolean).join(" ")}>
@@ -179,7 +181,7 @@ function normalizeAction(action: ReactNode | EmptyStateAction): ReactNode {
     const objectAction = action as EmptyStateAction;
     return (
       <>
-        <span className="rf-empty-action-hint">试试这个</span>
+        <span className="rf-empty-action-hint">{tStatic("data.tryThis")}</span>
         <Button icon={objectAction.icon} onClick={objectAction.onClick}>{objectAction.label}</Button>
       </>
     );
@@ -191,6 +193,7 @@ export function EmptyState({ icon = "inbox", title, message, action, className }
   const actionObject = action && typeof action === "object" && "onClick" in (action as EmptyStateAction)
     ? (action as EmptyStateAction)
     : null;
+  const t = useT();
   return (
     <div className={["rf-empty", className ?? ""].filter(Boolean).join(" ")}>
       <span className="rf-empty-icon"><Icon name={icon} size={22} /></span>
@@ -198,7 +201,7 @@ export function EmptyState({ icon = "inbox", title, message, action, className }
       {message ? <p>{message}</p> : null}
       {actionObject ? (
         <div className="rf-empty-action">
-          <span className="rf-empty-action-hint">试试这个</span>
+          <span className="rf-empty-action-hint">{t("data.tryThis")}</span>
           <Button icon={actionObject.icon} onClick={actionObject.onClick}>{actionObject.label}</Button>
         </div>
       ) : action ? (
@@ -214,7 +217,7 @@ export interface LoadingStateProps {
 }
 
 /** Inline loading placeholder. */
-export function LoadingState({ label = "加载中…", className }: LoadingStateProps) {
+export function LoadingState({ label = "data.loading", className }: LoadingStateProps) {
   return (
     <div className={["rf-loading", className ?? ""].filter(Boolean).join(" ")} role="status" aria-live="polite">
       <span className="rf-spinner rf-spinner--lg" aria-hidden="true" />
@@ -289,17 +292,18 @@ export interface ErrorStateProps {
 
 /** Error placeholder with an optional retry action. */
 export function ErrorState({ message, onRetry, className }: ErrorStateProps) {
+  const t = useT();
   return (
     <div className={["rf-error", className ?? ""].filter(Boolean).join(" ")} role="alert">
       <span className="rf-error-icon"><Icon name="alert" size={20} /></span>
       <div className="rf-error-body">
-        <strong>出错了</strong>
+        <strong>{t("data.errorTitle")}</strong>
         <p>{message}</p>
       </div>
       {onRetry ? (
         <button type="button" className="rf-error-retry" onClick={onRetry}>
           <Icon name="refresh" size={14} />
-          重试
+          {t("data.retry")}
         </button>
       ) : null}
     </div>

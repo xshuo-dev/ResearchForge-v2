@@ -4,6 +4,7 @@ import { BrandLogo, BrandMark } from "../components/Brand";
 import { Button } from "../components/ui/Button";
 import { StatusBadge } from "../components/ui/Data";
 import { Input } from "../components/ui/Form";
+import { useT } from "../lib/i18n";
 
 /**
  * Cloud console (P5-09).
@@ -107,6 +108,7 @@ function stateClass(state: string) {
 }
 
 export default function CloudConsole({ api, title = "ResearchForge Cloud" }: Props) {
+  const t = useT();
   const [session, setSession] = useState<Awaited<ReturnType<CloudApi["session"]>>>(null);
   const [ready, setReady] = useState(false);
   const [email, setEmail] = useState("");
@@ -286,31 +288,31 @@ export default function CloudConsole({ api, title = "ResearchForge Cloud" }: Pro
           <BrandMark variant="dark" size={22} className="brand-mark" />
           <strong>{title}</strong>
           <span className="topbar-sep">/</span>
-          <span className="muted">浏览器控制台</span>
+          <span className="muted">{t("ck.browserConsole")}</span>
         </div>
         <div className="topbar-right">
           {session ? (
             <>
               <StatusBadge tone="mute" label={session.email} />
               <Button size="sm" variant="ghost" onClick={() => void signOut()}>
-                退出
+                {t("ck.signOut")}
               </Button>
             </>
           ) : (
-            <StatusBadge tone="mute" label="未登录" />
+            <StatusBadge tone="mute" label={t("ck.signedOut")} />
           )}
         </div>
       </header>
 
       <main className="cloud-main">
         {!ready ? (
-          <p className="muted">正在检查会话…</p>
+          <p className="muted">{t("ck.checkingSession")}</p>
         ) : session ? (
           <>
             <section className="cloud-panel">
               <header>
-                <h2>工作区</h2>
-                <span className="muted">{workspaces.length} 个</span>
+                <h2>{t("ck.workspaces")}</h2>
+                <span className="muted">{t("ck.workspaceCount", { n: workspaces.length })}</span>
               </header>
               <div className="cloud-workspaces">
                 {workspaces.map((workspace) => (
@@ -329,12 +331,10 @@ export default function CloudConsole({ api, title = "ResearchForge Cloud" }: Pro
 
             <section className="cloud-panel">
               <header>
-                <h2>设备</h2>
-                <span className="muted">桌面端只做外连，云端从不回拨</span>
+                <h2>{t("ck.devices")}</h2>
+                <span className="muted">{t("ck.devicesSub")}</span>
               </header>
-              <p className="muted">
-                桌面端在本机生成密钥并请求配对码，浏览器只负责批准或撤销，私钥永不离开设备。
-              </p>
+              <p className="muted">{t("ck.devicesHint")}</p>
               <ul className="cloud-devices">
                 {devices.map((device) => (
                   <li key={device.deviceId}>
@@ -345,7 +345,7 @@ export default function CloudConsole({ api, title = "ResearchForge Cloud" }: Pro
                     <span className="cloud-actions">
                       {device.state === "pending" ? (
                         <Button size="sm" variant="secondary" onClick={() => void approve(device.deviceId)}>
-                          批准
+                          {t("ck.approve")}
                         </Button>
                       ) : null}
                       <Button
@@ -354,19 +354,19 @@ export default function CloudConsole({ api, title = "ResearchForge Cloud" }: Pro
                         onClick={() => void revoke(device.deviceId)}
                         disabled={device.state === "revoked"}
                       >
-                        撤销
+                        {t("ck.revoke")}
                       </Button>
                     </span>
                   </li>
                 ))}
-                {devices.length === 0 ? <li className="muted">还没有设备</li> : null}
+                {devices.length === 0 ? <li className="muted">{t("ck.noDevices")}</li> : null}
               </ul>
             </section>
 
             <section className="cloud-panel">
               <header>
-                <h2>预算</h2>
-                <span className="muted">{budget ? `${budget.requests} 次请求` : "…"}</span>
+                <h2>{t("ck.budget")}</h2>
+                <span className="muted">{budget ? t("ck.requestsCount", { n: budget.requests }) : "…"}</span>
               </header>
               {budget ? (
                 <>
@@ -374,21 +374,25 @@ export default function CloudConsole({ api, title = "ResearchForge Cloud" }: Pro
                     <div style={{ width: `${usedPercent}%` }} />
                   </div>
                   <p className="muted">
-                    已用 {money(budget.spentMicroUsd)} · 预留 {money(budget.reservedMicroUsd)} · 剩余{" "}
-                    {money(budget.remainingMicroUsd)} / 上限 {money(budget.monthlyMicroUsd)}
+                    {t("ck.budgetLine", {
+                      spent: money(budget.spentMicroUsd),
+                      reserved: money(budget.reservedMicroUsd),
+                      remaining: money(budget.remainingMicroUsd),
+                      limit: money(budget.monthlyMicroUsd),
+                    })}
                   </p>
-                  {budget.exhausted ? <p className="cloud-warn">预算已用尽，新请求会被拒绝。</p> : null}
+                  {budget.exhausted ? <p className="cloud-warn">{t("ck.budgetExhausted")}</p> : null}
                 </>
               ) : (
-                <p className="muted">尚未设置预算</p>
+                <p className="muted">{t("ck.noBudget")}</p>
               )}
             </section>
 
             <section className="cloud-panel">
               <header>
-                <h2>会员与额度</h2>
+                <h2>{t("ck.planTitle")}</h2>
                 <span className="muted">
-                  {overview ? `${overview.plan.name} · ${overview.credits} 额度` : "…"}
+                  {overview ? t("ck.planSummary", { plan: overview.plan.name, credits: overview.credits }) : "…"}
                 </span>
               </header>
               <ul className="cloud-plans">
@@ -396,8 +400,12 @@ export default function CloudConsole({ api, title = "ResearchForge Cloud" }: Pro
                   <li key={plan.planId} className={overview?.plan.planId === plan.planId ? "is-active" : ""}>
                     <strong>{plan.name}</strong>
                     <span className="muted">
-                      {(plan.monthlyCents / 100).toFixed(0)} 元/月 · {plan.monthlyCredits} 额度 ·{" "}
-                      {plan.maxConcurrentTasks} 并发 · {plan.maxSeats} 席位
+                      {t("ck.planLine", {
+                        price: (plan.monthlyCents / 100).toFixed(0),
+                        credits: plan.monthlyCredits,
+                        concurrency: plan.maxConcurrentTasks,
+                        seats: plan.maxSeats,
+                      })}
                       {plan.gpuAllowed ? " · GPU" : ""}
                     </span>
                     <Button
@@ -406,31 +414,31 @@ export default function CloudConsole({ api, title = "ResearchForge Cloud" }: Pro
                       onClick={() => void choosePlan(plan.planId)}
                       disabled={overview?.plan.planId === plan.planId}
                     >
-                      {overview?.plan.planId === plan.planId ? "当前计划" : "选择"}
+                      {overview?.plan.planId === plan.planId ? t("ck.currentPlan") : t("ck.choosePlan")}
                     </Button>
                   </li>
                 ))}
-                {plans.length === 0 ? <li className="muted">正在读取计划…</li> : null}
+                {plans.length === 0 ? <li className="muted">{t("ck.readingPlans")}</li> : null}
               </ul>
               {transition ? (
                 <div className="cloud-transition">
                   <p>
-                    {transition.direction === "upgrade" ? "立即升级" : "到期后降级"}：{transition.from} →{" "}
+                    {transition.direction === "upgrade" ? t("ck.upgradeNow") : t("ck.downgradeLater")}：{transition.from} →{" "}
                     {transition.to}
                   </p>
                   {transition.limitsThatShrink.length > 0 ? (
                     <p className="cloud-warn">
-                      将收紧：{transition.limitsThatShrink.join("、")}（数据不会被删除）
+                      {t("ck.limitsShrink", { list: transition.limitsThatShrink.join(", ") })}
                     </p>
                   ) : null}
                   <Button size="sm" variant="primary" onClick={() => void startCheckout()} disabled={busy}>
-                    沙箱结账
+                    {t("ck.checkout")}
                   </Button>
                 </div>
               ) : null}
               {checkoutUrl ? (
                 <p className="muted">
-                  沙箱支付地址：<code>{checkoutUrl}</code> · 不会发生真实扣款
+                  {t("ck.checkoutUrl")}: <code>{checkoutUrl}</code> · {t("ck.noRealCharge")}
                 </p>
               ) : null}
               <ul className="cloud-orders">
@@ -438,20 +446,20 @@ export default function CloudConsole({ api, title = "ResearchForge Cloud" }: Pro
                   <li key={order.orderId}>
                     <code className="muted">{order.orderId.slice(0, 8)}</code>
                     <span>{order.planId}</span>
-                    <span className="muted">{(order.amountCents / 100).toFixed(2)} 元</span>
+                    <span className="muted">{t("ck.amountYuan", { amount: (order.amountCents / 100).toFixed(2) })}</span>
                     <span className={`dot ${order.state === "paid" ? "ok" : order.state === "failed" ? "bad" : "warn"}`} />
                     <span className="muted">{order.state}</span>
                   </li>
                 ))}
-                {orders.length === 0 ? <li className="muted">还没有订单</li> : null}
+                {orders.length === 0 ? <li className="muted">{t("ck.noOrders")}</li> : null}
               </ul>
             </section>
           </>
         ) : (
           <section className="cloud-panel cloud-login">
             <BrandLogo variant="dark" showWordmark size={40} />
-            <h2>登录控制台</h2>
-            <p className="muted">使用与桌面端相同的账号；密码只在本机校验后经 HTTPS 提交。</p>
+            <h2>{t("ck.loginTitle")}</h2>
+            <p className="muted">{t("ck.loginHint")}</p>
             <form onSubmit={signIn}>
               <Input
                 type="email"
@@ -459,7 +467,7 @@ export default function CloudConsole({ api, title = "ResearchForge Cloud" }: Pro
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
                 placeholder="you@example.com"
-                aria-label="登录邮箱"
+                aria-label={t("ck.emailLabel")}
                 required
               />
               <Input
@@ -467,13 +475,13 @@ export default function CloudConsole({ api, title = "ResearchForge Cloud" }: Pro
                 autoComplete="current-password"
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
-                placeholder="密码"
-                aria-label="密码"
+                placeholder={t("ck.passwordPlaceholder")}
+                aria-label={t("ck.passwordLabel")}
                 minLength={10}
                 required
               />
               <Button variant="primary" type="submit" loading={busy}>
-                {busy ? "登录中…" : "登录"}
+                {busy ? t("ck.signingIn") : t("ck.signIn")}
               </Button>
             </form>
           </section>

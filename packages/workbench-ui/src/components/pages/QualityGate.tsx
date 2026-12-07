@@ -95,7 +95,7 @@ export default function QualityGate() {
         title={t("qg.title")}
         subtitle={t("qg.subtitle")}
         actions={
-          <Button size="sm" icon="play" variant="primary" disabled={!projectId || running} onClick={() => void runGate()}>
+          <Button size="sm" icon="play" variant="primary" disabled={!projectId || running} loading={running} onClick={() => void runGate()}>
             {running ? t("qg.running") : t("qg.runGate")}
           </Button>
         }

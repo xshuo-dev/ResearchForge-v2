@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { NAV_GROUPS, type NavItem } from "../../lib/nav";
 import { Icon, type IconName } from "../../lib/icons";
+import { useT } from "../../lib/i18n";
 
 export interface Command {
   id: string;
@@ -26,6 +27,7 @@ interface Props {
  * caller-supplied quick actions, filtered by fuzzy subsequence match.
  */
 export default function CommandPalette({ open, onClose, commands = [], onNavigate }: Props) {
+  const t = useT();
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -36,10 +38,10 @@ export default function CommandPalette({ open, onClose, commands = [], onNavigat
       NAV_GROUPS.flatMap((group) =>
         group.items.map((item: NavItem) => ({
           id: `nav:${item.id}`,
-          label: item.label,
-          hint: item.desc,
+          label: t(item.labelKey),
+          hint: t(item.descKey),
           icon: item.icon,
-          group: group.label,
+          group: t(group.labelKey),
           run: () => onNavigate(item.path),
         })),
       ),
@@ -126,7 +128,7 @@ export default function CommandPalette({ open, onClose, commands = [], onNavigat
   if (!open) return null;
 
   return (
-    <div className="rf-cmdk rf-cmdk--open" role="dialog" aria-modal="true" aria-label="命令面板">
+    <div className="rf-cmdk rf-cmdk--open" role="dialog" aria-modal="true" aria-label={t("cp.title")}>
       <div className="rf-cmdk-backdrop" onClick={onClose} />
       <div className="rf-cmdk-panel" role="document">
         <div className="rf-cmdk-input-row">
@@ -136,22 +138,22 @@ export default function CommandPalette({ open, onClose, commands = [], onNavigat
             className="rf-cmdk-input"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="搜索页面或输入命令…"
-            aria-label="命令搜索"
+            placeholder={t("cp.placeholder")}
+            aria-label={t("cp.placeholder")}
             spellCheck={false}
           />
           <kbd className="rf-cmdk-esc">ESC</kbd>
         </div>
         <div className="rf-cmdk-hint" aria-hidden="true">
-          <span><kbd>↑</kbd><kbd>↓</kbd> 选择</span>
-          <span><kbd>↵</kbd> 执行</span>
-          <span><kbd>ESC</kbd> 关闭</span>
+          <span><kbd>↑</kbd><kbd>↓</kbd> {t("cp.hintSelect")}</span>
+          <span><kbd>↵</kbd> {t("cp.hintRun")}</span>
+          <span><kbd>ESC</kbd> {t("cp.hintClose")}</span>
         </div>
         <div ref={listRef} className="rf-cmdk-list" role="listbox">
           {filtered.length === 0 ? (
             <div className="rf-cmdk-empty">
               <Icon name="search" size={18} />
-              <p>没有匹配的命令</p>
+              <p>{t("cp.noMatch")}</p>
             </div>
           ) : (
             filtered.map((cmd, index) => (

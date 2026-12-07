@@ -1,3 +1,7 @@
+import { useCallback } from "react";
+
+import { getLocale, translate, useLocale, type Locale } from "./i18n";
+
 export function formatBytes(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes <= 0) return "0 B";
   const units = ["B", "KB", "MB", "GB"];
@@ -25,26 +29,41 @@ export function formatClock(ts: string): string {
   return match ? match[1] : ts;
 }
 
-export function relativeTime(ms: number): string {
+export function relativeTime(ms: number, locale: Locale = getLocale()): string {
   const delta = Date.now() - ms;
-  if (delta < 60_000) return "刚刚";
-  if (delta < 3_600_000) return `${Math.floor(delta / 60_000)} 分钟前`;
-  if (delta < 86_400_000) return `${Math.floor(delta / 3_600_000)} 小时前`;
-  return `${Math.floor(delta / 86_400_000)} 天前`;
+  if (delta < 60_000) return translate(locale, "time.justNow");
+  if (delta < 3_600_000) return translate(locale, "time.minutesAgo", { n: Math.floor(delta / 60_000) });
+  if (delta < 86_400_000) return translate(locale, "time.hoursAgo", { n: Math.floor(delta / 3_600_000) });
+  return translate(locale, "time.daysAgo", { n: Math.floor(delta / 86_400_000) });
 }
 
+/** Canonical key table: the visible label lives in the dictionary (`state.*`). */
 export const STATE_LABEL: Record<string, string> = {
-  completed: "已完成",
-  failed: "失败",
-  cancelled: "已取消",
-  failed_cancellation: "取消失败",
-  paused: "已暂停",
-  running: "记录中",
-  unknown: "未知",
+  completed: "state.completed",
+  failed: "state.failed",
+  cancelled: "state.cancelled",
+  failed_cancellation: "state.failed_cancellation",
+  paused: "state.paused",
+  running: "state.running",
+  unknown: "state.unknown",
 };
 
-export function stateLabel(state: string): string {
-  return STATE_LABEL[state] ?? state;
+export function stateLabel(state: string, locale: Locale = getLocale()): string {
+  const key = STATE_LABEL[state];
+  if (!key) return state;
+  return translate(locale, key);
+}
+
+/** Reactive view of stateLabel(): re-renders when the locale changes. */
+export function useStateLabel(): (state: string) => string {
+  const locale = useLocale();
+  return useCallback((state: string) => stateLabel(state, locale), [locale]);
+}
+
+/** Reactive view of relativeTime(): re-renders when the locale changes. */
+export function useRelativeTime(): (ms: number) => string {
+  const locale = useLocale();
+  return useCallback((ms: number) => relativeTime(ms, locale), [locale]);
 }
 
 export function stateTone(state: string): string {

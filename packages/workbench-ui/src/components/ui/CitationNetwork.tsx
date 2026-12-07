@@ -1,4 +1,5 @@
 import type { BadgeTone } from "./Data";
+import { useT } from "../../lib/i18n";
 
 export interface CitationNode {
   id: string;
@@ -45,9 +46,10 @@ export function CitationNetwork({ nodes, edges }: { nodes: CitationNode[]; edges
   });
 
   const drawnEdges = edges.filter((edge) => positions.has(edge.from) && positions.has(edge.to));
+  const t = useT();
 
   return (
-    <svg className="rf-citation-network" viewBox={`0 0 ${SIZE} ${SIZE}`} role="img" aria-label="引文网络示意">
+    <svg className="rf-citation-network" viewBox={`0 0 ${SIZE} ${SIZE}`} role="img" aria-label={t("cn.aria")}>
       {drawnEdges.map((edge, index) => {
         const a = positions.get(edge.from)!;
         const b = positions.get(edge.to)!;

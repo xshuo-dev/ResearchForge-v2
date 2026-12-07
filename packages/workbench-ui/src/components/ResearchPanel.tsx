@@ -11,6 +11,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 
 import type { LiveClient, ResearchCommand, ResearchRun } from "../../../contracts/ts/index";
 import { formatClock } from "../lib/format";
+import { useT } from "../lib/i18n";
 import { badgeTone, runState, tone } from "../lib/researchState";
 import { Button } from "./ui/Button";
 import { StatusBadge } from "./ui/Data";
@@ -57,11 +58,6 @@ export function splitArgv(line: string): string[] {
   return out;
 }
 
-const DEGREES = [
-  { value: "undergraduate", label: "本科（6 阶段）" },
-  { value: "postgraduate", label: "硕士（含复现阶段）" },
-];
-
 function stageNote(step: { note?: string; detail?: Record<string, unknown> }): string {
   if (step.note) return step.note;
   const notes = step.detail?.notes;
@@ -72,7 +68,12 @@ function stageNote(step: { note?: string; detail?: Record<string, unknown> }): s
 }
 
 export function ResearchPanel({ live, projectId, onClose }: Props) {
-  const [title, setTitle] = useState("x 对 y 的影响（固定种子模拟数据）");
+  const t = useT();
+  const DEGREES = [
+    { value: "undergraduate", label: t("rp.ug") },
+    { value: "postgraduate", label: t("rp.pg") },
+  ];
+  const [title, setTitle] = useState(t("rp.defaultTitle"));
   const [degree, setDegree] = useState("undergraduate");
   const [dataset, setDataset] = useState("dataset.csv");
   const [runs, setRuns] = useState<ResearchRun[]>([]);
@@ -124,7 +125,7 @@ export function ResearchPanel({ live, projectId, onClose }: Props) {
     try {
       const run = await live.startResearchRun({ projectId, title, degree, dataset });
       setCurrent(run);
-      setNotice(run.waiting ? "已停在人工审核点" : "运行完成");
+      setNotice(run.waiting ? t("rp.stoppedAtReview") : t("rp.runDone"));
       await refreshRuns();
     } catch (error) {
       setError(live.errorMessage(error));
@@ -141,7 +142,7 @@ export function ResearchPanel({ live, projectId, onClose }: Props) {
       try {
         const run = await live.resumeResearchRun(current.runId, decision);
         setCurrent(run);
-        setNotice(decision === "approve" ? "已批准，流程继续" : "已拒绝：报告不会写出");
+        setNotice(decision === "approve" ? t("rp.approved") : t("rp.rejected"));
         await refreshRuns();
       } catch (error) {
         setError(live.errorMessage(error));
@@ -157,7 +158,7 @@ export function ResearchPanel({ live, projectId, onClose }: Props) {
     setBusy(true);
     try {
       setCurrent(await live.cancelResearchRun(current.runId));
-      setNotice("运行已取消（checkpoint 保留，但不允许恢复）");
+      setNotice(t("rp.cancelled"));
       await refreshRuns();
     } catch (error) {
       setError(live.errorMessage(error));
@@ -171,9 +172,9 @@ export function ResearchPanel({ live, projectId, onClose }: Props) {
     setError("");
     try {
       const argv = splitArgv(argvText.trim());
-      if (!argv.length) throw new Error("命令不能为空");
+      if (!argv.length) throw new Error(t("rp.cmdEmpty"));
       const command = await live.runResearchCommand({ projectId, argv, timeoutSeconds: 120 });
-      setNotice(`命令退出码 ${command.exitCode}`);
+      setNotice(t("rp.cmdExit", { code: command.exitCode ?? "?" }));
       await refreshCommands();
     } catch (error) {
       setError(live.errorMessage(error));
@@ -186,7 +187,7 @@ export function ResearchPanel({ live, projectId, onClose }: Props) {
     async (runId: string) => {
       try {
         const command = await live.cancelResearchCommand(runId);
-        setNotice(command.survivors && command.survivors.length ? `仍有存活进程：${command.survivors.join(", ")}` : "命令与子进程已终止");
+        setNotice(command.survivors && command.survivors.length ? t("rp.survivors", { list: command.survivors.join(", ") }) : t("rp.cmdTerminated"));
         await refreshCommands();
       } catch (error) {
         setError(live.errorMessage(error));
@@ -200,16 +201,16 @@ export function ResearchPanel({ live, projectId, onClose }: Props) {
   const counts = current?.verification?.counts ?? {};
 
   return (
-    <div className="research-overlay" role="dialog" aria-modal="true" aria-label="深度科研">
+    <div className="research-overlay" role="dialog" aria-modal="true" aria-label={t("rp.overlayAria")}>
       <header className="research-head">
         <div>
-          <strong>深度科研</strong>
-          <span className="muted">LangGraph 阶段图 + 本地执行器；人工审核点必须由你决定</span>
+          <strong>{t("rp.title")}</strong>
+          <span className="muted">{t("rp.subtitle")}</span>
         </div>
         <div className="research-head-actions">
           <StatusBadge tone={runState(current).tone} label={runState(current).label} dot />
           <Button size="sm" variant="secondary" onClick={onClose}>
-            关闭
+            {t("rp.close")}
           </Button>
         </div>
       </header>
@@ -220,13 +221,13 @@ export function ResearchPanel({ live, projectId, onClose }: Props) {
       <div className="research-grid">
         <section className="research-col">
           <div className="research-card">
-            <strong>新建运行</strong>
+            <strong>{t("rp.newRun")}</strong>
             <label className="field">
-              <span>标题</span>
+              <span>{t("rp.formTitle")}</span>
               <input value={title} onChange={(event) => setTitle(event.target.value)} />
             </label>
             <label className="field">
-              <span>学位</span>
+              <span>{t("rp.formDegree")}</span>
               <select value={degree} onChange={(event) => setDegree(event.target.value)}>
                 {DEGREES.map((item) => (
                   <option key={item.value} value={item.value}>
@@ -236,38 +237,38 @@ export function ResearchPanel({ live, projectId, onClose }: Props) {
               </select>
             </label>
             <label className="field">
-              <span>数据集（项目内相对路径）</span>
+              <span>{t("rp.formDataset")}</span>
               <input value={dataset} onChange={(event) => setDataset(event.target.value)} />
             </label>
             <div className="research-actions">
               <Button size="sm" variant="primary" disabled={busy} onClick={() => void start()}>
-                开始运行
+                {t("rp.start")}
               </Button>
               <Button size="sm" variant="secondary" disabled={busy || !current || !current.waiting} onClick={() => void decide("approve")}>
-                批准
+                {t("rp.approve")}
               </Button>
               <Button size="sm" variant="danger" disabled={busy || !current || !current.waiting} onClick={() => void decide("reject")}>
-                拒绝
+                {t("rp.reject")}
               </Button>
               <Button size="sm" variant="secondary" disabled={busy || !current || !current.waiting} onClick={() => void cancelRun()}>
-                取消
+                {t("rp.cancel")}
               </Button>
             </div>
-            <p className="muted small">项目：{projectId || "（先在“本地执行”里选择项目）"}</p>
+            <p className="muted small">{t("rp.noProject", { id: projectId || "—" })}</p>
           </div>
 
           {current?.waiting && current.request && (
             <div className="research-card review">
-              <strong>人工审核点</strong>
+              <strong>{t("rp.reviewPoint")}</strong>
               <p>{current.request.question}</p>
               <p className="muted small">
-                当前指标：{Object.entries(current.request.metrics ?? {}).slice(0, 4).map(([key, value]) => `${key}=${value}`).join(" · ") || "（无）"}
+                {t("rp.currentMetrics", { metrics: Object.entries(current.request.metrics ?? {}).slice(0, 4).map(([key, value]) => `${key}=${value}`).join(" · ") || t("rp.noMetricValue") })}
               </p>
             </div>
           )}
 
           <div className="research-card">
-            <strong>阶段</strong>
+            <strong>{t("rp.stages")}</strong>
             {current?.steps?.length ? (
               <TaskTimeline
                 className="research-timeline"
@@ -282,7 +283,7 @@ export function ResearchPanel({ live, projectId, onClose }: Props) {
                   }
                   return {
                     id: `${name}-${index}`,
-                    label: ({ plan: "规划", retrieve: "检索", experiment: "实验", verify: "核验", review: "审核", write: "写作" } as const)[name],
+                    label: ({ plan: t("rp.stagePlan"), retrieve: t("rp.stageRetrieve"), experiment: t("rp.stageExperiment"), verify: t("rp.stageVerify"), review: t("rp.stageReview"), write: t("rp.stageWrite") } as const)[name],
                     state,
                     note: step?.note || (step?.at ? formatClock(step.at) : undefined),
                   } satisfies TimelineStep;
@@ -298,16 +299,16 @@ export function ResearchPanel({ live, projectId, onClose }: Props) {
                   <span className="muted small">{stageNote(step)}</span>
                 </li>
               ))}
-              {!current?.steps?.length && <li className="muted">还没有阶段记录</li>}
+              {!current?.steps?.length && <li className="muted">{t("rp.noStages")}</li>}
             </ol>
           </div>
 
           <div className="research-card">
-            <strong>监督命令</strong>
+            <strong>{t("rp.supervise")}</strong>
             <div className="research-row">
               <input value={argvText} onChange={(event) => setArgvText(event.target.value)} />
               <Button size="sm" variant="secondary" disabled={busy || !projectId} onClick={() => void runCommand()}>
-                运行
+                {t("rp.run")}
               </Button>
             </div>
             <ul className="research-list commands">
@@ -318,26 +319,26 @@ export function ResearchPanel({ live, projectId, onClose }: Props) {
                     tone={command.running ? "warn" : command.exitCode === 0 ? "ok" : "bad"}
                     label={
                       command.running
-                        ? "运行中"
+                        ? t("rp.running")
                         : `exit ${command.exitCode === null || command.exitCode === undefined ? "?" : command.exitCode}`
                     }
                   />
                   <span className="muted small">{command.seconds ? `${command.seconds}s` : ""}</span>
                   {command.running && (
                     <Button size="sm" variant="danger" onClick={() => void cancelCommand(command.runId)}>
-                      终止
+                      {t("rp.terminate")}
                     </Button>
                   )}
                 </li>
               ))}
-              {!commands.length && <li className="muted">还没有命令</li>}
+              {!commands.length && <li className="muted">{t("rp.noCommands")}</li>}
             </ul>
           </div>
         </section>
 
         <section className="research-col">
           <div className="research-card">
-            <strong>指标（来自真实执行）</strong>
+            <strong>{t("rp.metrics")}</strong>
             <table className="research-table">
               <tbody>
                 {metrics.map(([key, value]) => (
@@ -348,7 +349,7 @@ export function ResearchPanel({ live, projectId, onClose }: Props) {
                 ))}
                 {!metrics.length && (
                   <tr>
-                    <td className="muted">还没有指标</td>
+                    <td className="muted">{t("rp.noMetrics")}</td>
                   </tr>
                 )}
               </tbody>
@@ -356,7 +357,7 @@ export function ResearchPanel({ live, projectId, onClose }: Props) {
           </div>
 
           <div className="research-card">
-            <strong>报告数字核验</strong>
+            <strong>{t("rp.claims")}</strong>
             <p className="muted small">
               verified {counts.verified ?? 0} · mismatch {counts.mismatch ?? 0} · unverified {counts.unverified ?? 0}
             </p>
@@ -365,33 +366,33 @@ export function ResearchPanel({ live, projectId, onClose }: Props) {
                 <li key={`${claim.label}-${index}`} className={tone(claim.status)}>
                   <code>{claim.label}</code>
                   <span>{claim.claimed}</span>
-                  <span className="muted small">{claim.actual === null || claim.actual === undefined ? "未找到" : claim.actual}</span>
+                  <span className="muted small">{claim.actual === null || claim.actual === undefined ? t("rp.notFound") : claim.actual}</span>
                   <StatusBadge tone={badgeTone(claim.status)} label={claim.status} />
                 </li>
               ))}
-              {!claims.length && <li className="muted">没有可核验的数字</li>}
+              {!claims.length && <li className="muted">{t("rp.noClaims")}</li>}
             </ul>
           </div>
 
           <div className="research-card">
-            <strong>产物</strong>
+            <strong>{t("rp.artifacts")}</strong>
             <ul className="research-list">
               {(current?.artifacts ?? []).map((item) => (
                 <li key={item}>
                   <span title={item}>{shortPath(item)}</span>
                 </li>
               ))}
-              {!current?.artifacts?.length && <li className="muted">还没有产物</li>}
+              {!current?.artifacts?.length && <li className="muted">{t("rp.noArtifacts")}</li>}
             </ul>
             {current?.reportPath && (
               <p className="muted small" title={current.reportPath}>
-                报告：{shortPath(current.reportPath)}
+                {t("rp.report", { path: shortPath(current.reportPath) })}
               </p>
             )}
           </div>
 
           <div className="research-card">
-            <strong>最近运行</strong>
+            <strong>{t("rp.recent")}</strong>
             <ul className="research-list">
               {runs.slice(0, 6).map((run) => (
                 <li key={run.runId}>
@@ -399,10 +400,10 @@ export function ResearchPanel({ live, projectId, onClose }: Props) {
                     {run.createdAt ? formatClock(run.createdAt) : run.runId.slice(0, 10)}
                   </button>
                   <StatusBadge tone={runState(run).tone} label={runState(run).label} dot />
-                  <span className="muted small">{run.degree === "postgraduate" ? "硕士" : "本科"}</span>
+                  <span className="muted small">{run.degree === "postgraduate" ? t("rp.master") : t("rp.bachelor")}</span>
                 </li>
               ))}
-              {!runs.length && <li className="muted">还没有运行记录</li>}
+              {!runs.length && <li className="muted">{t("rp.noRuns")}</li>}
             </ul>
           </div>
         </section>

@@ -18,6 +18,7 @@ import {
 } from "./components/WorkbenchContext";
 import { useRoute } from "./lib/router";
 import { findNav } from "./lib/nav";
+import { useT } from "./lib/i18n";
 import Sidebar from "./components/Sidebar";
 import Topbar from "./components/Topbar";
 import { Toast } from "./components/ui/Overlay";
@@ -57,6 +58,7 @@ const Runtime = lazy(() => import("./components/pages/Runtime"));
 const Usage = lazy(() => import("./components/pages/Usage"));
 const Settings = lazy(() => import("./components/pages/Settings"));
 const Welcome = lazy(() => import("./components/pages/Welcome"));
+const AgentHome = lazy(() => import("./components/pages/AgentHome"));
 
 /** The host may report history either bare or wrapped; never crash the tree. */
 function normalizeHistory(value: History | { entries?: History["entries"] } | null | undefined): History {
@@ -67,6 +69,7 @@ function normalizeHistory(value: History | { entries?: History["entries"] } | nu
 
 /** Map a route path to its page component. */
 const PAGES: Record<string, ComponentType> = {
+  "/": AgentHome,
   "/conversation": ConversationWorkspace,
   "/dashboard": Dashboard,
   "/projects": Projects,
@@ -120,6 +123,7 @@ export interface WorkbenchProps {
 }
 
 export default function Workbench({ client: api, live }: WorkbenchProps) {
+  const t = useT();
   const [boot, setBoot] = useState<Bootstrap | null>(null);
   const [runs, setRuns] = useState<RunInfo[]>([]);
   const [history, setHistory] = useState<History>({ version: 1, entries: [] });
@@ -133,7 +137,9 @@ export default function Workbench({ client: api, live }: WorkbenchProps) {
 
   const [route, navigate] = useRoute();
   const path = route.split("?")[0];
-  const activePath = path === "" || path === "/" ? "/dashboard" : path;
+  // The root route is the Agent-first workbench, not the dashboard: opening the
+  // app should put the cursor in a research-goal box, not in a status board.
+  const activePath = path === "" ? "/" : path;
 
   const [theme, setTheme] = useState<Theme>(() => {
     if (typeof window === "undefined") return "dark";
@@ -185,10 +191,8 @@ export default function Workbench({ client: api, live }: WorkbenchProps) {
     };
   }, [api]);
 
-  // Normalise the landing route to the conversation-first workspace.
-  useEffect(() => {
-    if (route === "/" || route === "") navigate("/conversation");
-  }, [route, navigate]);
+  // The root route is the Agent-first home; no redirect. A bare/empty route is
+  // normalised by readHash() to "/" already, so nothing else is needed here.
 
   const notify = useCallback((next: ToastInput) => {
     setToast(next);
@@ -230,9 +234,9 @@ export default function Workbench({ client: api, live }: WorkbenchProps) {
     try {
       const next = await api.clearHistory();
       setHistory(normalizeHistory(next));
-      notify({ tone: "info", title: "本地历史已清空", message: "运行记录本身不受影响。" });
+      notify({ tone: "info", title: t("wb.historyCleared"), message: t("wb.historyClearedMsg") });
     } catch (cause) {
-      notify({ tone: "bad", title: "清空失败", message: api.errorMessage(cause) });
+      notify({ tone: "bad", title: t("wb.clearFailed"), message: api.errorMessage(cause) });
     }
   }, [api, notify]);
 
@@ -240,13 +244,14 @@ export default function Workbench({ client: api, live }: WorkbenchProps) {
   const Page = useMemo(() => PAGES[activePath] ?? Dashboard, [activePath]);
 
   // First-run onboarding: a fresh install with no runs and no history sees
-  // the three-step welcome instead of an empty dashboard.
+  // the three-step welcome instead of an empty dashboard. The root route is the
+  // Agent-first workbench and always renders it.
   const showWelcome =
     !fatal &&
     Boolean(boot) &&
     runs.length === 0 &&
     history.entries.length === 0 &&
-    (activePath === "/" || activePath === "/dashboard" || activePath === "/conversation");
+    (activePath === "/dashboard" || activePath === "/conversation");
 
   const contextValue = useMemo(
     () => ({
@@ -283,31 +288,31 @@ export default function Workbench({ client: api, live }: WorkbenchProps) {
     () => [
       {
         id: "theme",
-        label: theme === "dark" ? "切换到浅色主题" : "切换到深色主题",
-        hint: "外观",
+        label: theme === "dark" ? t("wb.toLight") : t("wb.toDark"),
+        hint: t("wb.look"),
         icon: theme === "dark" ? "sun" : "moon",
-        group: "操作",
+        group: t("wb.actions"),
         run: () => {
           setTheme((current) => (current === "dark" ? "light" : "dark"));
         },
       },
       {
         id: "refresh",
-        label: "刷新数据",
-        hint: "重新读取运行与项目",
+        label: t("wb.refresh"),
+        hint: t("wb.refreshHint"),
         icon: "refresh",
-        group: "操作",
+        group: t("wb.actions"),
         run: () => {
           void refresh();
-          notify({ tone: "info", title: "正在刷新…" });
+          notify({ tone: "info", title: t("wb.refreshing") });
         },
       },
       {
         id: "settings",
-        label: "打开设置",
-        hint: "模型与外观",
+        label: t("wb.openSettings"),
+        hint: t("wb.settingsHint"),
         icon: "settings",
-        group: "操作",
+        group: t("wb.actions"),
         run: () => navigate("/settings"),
       },
     ],
@@ -317,9 +322,9 @@ export default function Workbench({ client: api, live }: WorkbenchProps) {
   if (fatal) {
     return (
       <div className="rf-fatal">
-        <h1>ResearchForge 启动失败</h1>
+        <h1>{t("wb.fatalTitle")}</h1>
         <pre>{fatal}</pre>
-        <p>请确认已设置 RF_WORKSPACES_ROOT，或 workspaces 目录存在。</p>
+        <p>{t("wb.fatalHint")}</p>
       </div>
     );
   }
@@ -335,7 +340,7 @@ export default function Workbench({ client: api, live }: WorkbenchProps) {
           selected={selected}
           root={boot?.root ?? ""}
           storeDir={boot?.store.dir ?? ""}
-          runtimeLabel={boot?.app.modeLabel ?? "初始化中"}
+          runtimeLabel={boot?.app.modeLabel ?? t("dashboard.stats.initializing")}
           collapsed={collapsed}
           onToggleCollapse={() => setCollapsed((value) => !value)}
           onSelect={handleSelect}
@@ -344,8 +349,8 @@ export default function Workbench({ client: api, live }: WorkbenchProps) {
 
         <div className="rf-main">
           <Topbar
-            title={nav?.label ?? "ResearchForge"}
-            subtitle={nav?.desc}
+            title={nav ? t(nav.labelKey) : "ResearchForge"}
+            subtitle={nav ? t(nav.descKey) : undefined}
             theme={theme}
             onToggleTheme={toggleTheme}
             project={currentProject ? { name: currentProject.name, path: currentProject.root } : null}
@@ -356,7 +361,7 @@ export default function Workbench({ client: api, live }: WorkbenchProps) {
                     label: boot.app.modeLabel,
                     detail: boot.sidecar ? `sidecar :${boot.sidecar.port}` : boot.sidecarError ?? undefined,
                   }
-                : { mode: "checking", label: "初始化中" }
+                : { mode: "checking", label: t("wb.initializing") }
             }
             model={
               provider
@@ -367,7 +372,7 @@ export default function Workbench({ client: api, live }: WorkbenchProps) {
           />
           <main className="rf-page-scroll">
             <ErrorBoundary resetKey={activePath}>
-              <Suspense fallback={<LoadingState label="正在加载页面…" />}>
+              <Suspense fallback={<LoadingState label={t("wb.pageLoading")} />}>
                 {showWelcome ? <Welcome /> : <Page />}
               </Suspense>
             </ErrorBoundary>

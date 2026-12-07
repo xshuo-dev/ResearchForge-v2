@@ -2,6 +2,7 @@ import { useState } from "react";
 
 import type { RfEvent } from "../lib/types";
 import { formatClock, payloadText } from "../lib/format";
+import { useT, tStatic } from "../lib/i18n";
 
 interface Props {
   events: RfEvent[];
@@ -28,6 +29,7 @@ const NARRATIVE = new Set([
 
 export default function Conversation({ events, onOpenFile }: Props) {
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+  const t = useT();
 
   const narrative = events.filter((event) => NARRATIVE.has(event.type));
 
@@ -37,10 +39,9 @@ export default function Conversation({ events, onOpenFile }: Props) {
   return (
     <div className="conversation">
       <div className="replay-banner">
-        <span className="badge warn">历史事件回放</span>
+        <span className="badge warn">{t("cv.replayBadge")}</span>
         <span>
-          以下内容读取自 P0-B 真实执行时写入的 <code>execution.log</code>，不是正在运行的 Agent。
-          桌面端本阶段不启动任何模型或工具进程。
+          {t("cv.replayNote")}
         </span>
       </div>
 
@@ -53,7 +54,7 @@ export default function Conversation({ events, onOpenFile }: Props) {
           return (
             <div key={event.seq} className="msg msg-user">
               <div className="msg-head">
-                <span className="msg-who">操作员</span>
+                <span className="msg-who">{t("cv.operator")}</span>
                 <span className="msg-time">{formatClock(event.ts)}</span>
               </div>
               <div className="msg-body">{payloadText(payload, "text")}</div>
@@ -68,7 +69,7 @@ export default function Conversation({ events, onOpenFile }: Props) {
               <div className="msg-head">
                 <span className="msg-who">
                   Research Agent
-                  <span className="msg-tag">历史记录</span>
+                  <span className="msg-tag">{t("cv.historyRecord")}</span>
                 </span>
                 <span className="msg-time">{formatClock(event.ts)}</span>
               </div>
@@ -104,7 +105,7 @@ export default function Conversation({ events, onOpenFile }: Props) {
         if (event.type === "artifact.created") {
           const path = payloadText(payload, "path");
           return (
-            <button key={event.seq} className="artifact-chip" onClick={() => onOpenFile(path)} title="打开预览">
+            <button key={event.seq} className="artifact-chip" onClick={() => onOpenFile(path)} title={t("cv.openPreview")}>
               <span className="artifact-icon">{iconFor(path)}</span>
               <span className="artifact-name">{path}</span>
               <span className="artifact-bytes">{String(payload.bytes ?? "")} B</span>
@@ -133,8 +134,8 @@ export default function Conversation({ events, onOpenFile }: Props) {
               </div>
               <p className="terminal-text">
                 {event.type === "task.completed"
-                  ? `任务完成，产出 ${artifacts.length} 个文件。`
-                  : payloadText(payload, "error") || payloadText(payload, "reason") || "任务终止。"}
+                  ? t("cv.taskDone", { n: artifacts.length })
+                  : payloadText(payload, "error") || payloadText(payload, "reason") || t("cv.taskAborted")}
               </p>
               {artifacts.length > 0 && (
                 <div className="terminal-artifacts">
@@ -185,7 +186,7 @@ function ToolDetail({ event, open, onToggle }: { event: RfEvent; open: boolean; 
       <pre className="tool-pre">{shown}</pre>
       {body.length > 220 && (
         <button className="link" onClick={onToggle}>
-          {open ? "收起" : "展开全文"}
+          {open ? tStatic("cv.collapse") : tStatic("cv.expand")}
         </button>
       )}
     </div>

@@ -236,7 +236,7 @@ export default function Models() {
               <li><span>{t("models.version")}</span><code>{info.runtime?.pythonVersion ?? "—"}</code></li>
               <li><span>{t("models.workspaceRoot")}</span><code>{info.workspaceRoot}</code></li>
               <li><span>{t("models.process")}</span><strong>{info.processId}</strong></li>
-              {info.error ? <li><span>{t("models.error")}<strong className="rf-tone-bad">{info.error}</strong></li> : null}
+              {info.error ? <li><span>{t("models.error")}</span><strong className="rf-tone-bad">{info.error}</strong></li> : null}
             </ul>
           ) : (
             <EmptyState icon="runtime" title={t("models.hostNoDiagnosticsTitle")} message={t("models.hostNoDiagnosticsMsg")} />

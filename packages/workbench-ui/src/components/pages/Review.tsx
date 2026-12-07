@@ -8,7 +8,7 @@ import { formatClock } from "../../lib/format";
 import { PageBody, PageHeader, LiveGuard, SectionTitle } from "./Page";
 import { DataCard, EmptyState, ErrorState, LoadingState, StatusBadge } from "../ui/Data";
 import { Button } from "../ui/Button";
-import { Field, Input } from "../ui/Form";
+import { Input } from "../ui/Form";
 
 /** Turn a free-form approval detail into a short human summary. */
 function detailText(item: Approval): string {
@@ -25,7 +25,9 @@ export default function Review() {
   const t = useT();
   const [mode, setMode] = useState<"pending" | "all">("pending");
   const [busy, setBusy] = useState<string | null>(null);
-  const [note, setNote] = useState("");
+  // One draft note per approval: writing a note on one item never bleeds into
+  // another item's decision.
+  const [notes, setNotes] = useState<Record<string, string>>({});
 
   const approvals = useAsync(
     () => (live ? live.listApprovals(mode) : Promise.resolve<Approval[]>([])),
@@ -40,13 +42,17 @@ export default function Review() {
     if (!live) return;
     setBusy(approvalId);
     try {
-      const result = await live.decideApproval(approvalId, decision, note.trim() || undefined);
+      const result = await live.decideApproval(approvalId, decision, (notes[approvalId] ?? "").trim() || undefined);
       notify({
         tone: decision === "approve" ? "ok" : "warn",
         title: decision === "approve" ? t("review.approved") : t("review.denied"),
         message: result.applied ? t("review.applied") : result.reason ?? t("review.recorded"),
       });
-      setNote("");
+      setNotes((previous) => {
+        const next = { ...previous };
+        delete next[approvalId];
+        return next;
+      });
       approvals.reload();
     } catch (cause) {
       notify({ tone: "bad", title: t("review.opFailed"), message: live.errorMessage(cause) });
@@ -93,9 +99,6 @@ export default function Review() {
                   </select>
                 }
               >
-                <Field label={t("review.note")} hint={t("review.noteHint")}>
-                  <Input value={note} onChange={(event) => setNote(event.target.value)} placeholder={t("review.notePh")} />
-                </Field>
                 {approvals.loading ? (
                   <LoadingState label={t("review.loadingApprovals")} />
                 ) : approvals.error ? (
@@ -110,6 +113,13 @@ export default function Review() {
                           <span className="rf-review-meta">{item.kind} · {formatClock(item.requestedAt)}</span>
                         </div>
                         <div className="rf-review-actions">
+                          <Input
+                            value={notes[item.approvalId] ?? ""}
+                            onChange={(event) =>
+                              setNotes((previous) => ({ ...previous, [item.approvalId]: event.target.value }))
+                            }
+                            placeholder={t("review.notePh")}
+                          />
                           <Button size="sm" icon="check" onClick={() => void decide(item.approvalId, "approve")} loading={busy === item.approvalId}>{t("review.approve")}</Button>
                           <Button size="sm" variant="danger" icon="close" onClick={() => void decide(item.approvalId, "deny")} loading={busy === item.approvalId}>{t("review.deny")}</Button>
                         </div>

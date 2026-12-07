@@ -89,4 +89,45 @@ test.describe("layout audit", () => {
     const stored = await page.evaluate((key) => window.localStorage.getItem(key), THEME_KEY);
     expect(stored).toBe("light");
   });
+
+  // The four desktop sizes the product must fit: 1366x768 is the tightest
+  // laptop, 1920x1080 the widest common monitor.
+  const VIEWPORTS = [
+    { width: 1366, height: 768 },
+    { width: 1440, height: 900 },
+    { width: 1600, height: 900 },
+    { width: 1920, height: 1080 },
+  ] as const;
+
+  for (const viewport of VIEWPORTS) {
+    test(`${viewport.width}x${viewport.height}: every page fits without overflow`, async ({ page }) => {
+      await page.setViewportSize({ width: viewport.width, height: viewport.height });
+      for (const route of PAGES) {
+        await open(page, route, "dark");
+        const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+        expect(overflow, `${route} overflow at ${viewport.width}x${viewport.height}`).toBeLessThanOrEqual(1);
+      }
+    });
+  }
+
+  test("keyboard focus is visible on the primary navigation", async ({ page }) => {
+    await open(page, "/dashboard", "dark");
+    await page.locator(".rf-app-shell").click({ position: { x: 5, y: 5 } });
+    await page.keyboard.press("Tab");
+    const outline = await page.evaluate(() => {
+      const el = document.activeElement as HTMLElement | null;
+      if (!el) return null;
+      const style = getComputedStyle(el);
+      return {
+        tag: el.tagName,
+        outlineStyle: style.outlineStyle,
+        outlineWidth: parseFloat(style.outlineWidth || "0"),
+        matchesFocusVisible: el.matches(":focus-visible"),
+      };
+    });
+    expect(outline).not.toBeNull();
+    // A focused control must show either an outline or a visible focus ring class.
+    expect(outline!.matchesFocusVisible).toBe(true);
+    expect(outline!.outlineStyle !== "none" || outline!.outlineWidth > 0).toBe(true);
+  });
 });

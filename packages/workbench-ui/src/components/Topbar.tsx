@@ -6,6 +6,7 @@ import { IconButton } from "./ui/Button";
 import { Tooltip } from "./ui/Overlay";
 import { ModelBadge, RuntimeStatus, type RuntimeMode } from "./ui/Harness";
 import { Icon } from "../lib/icons";
+import { useT } from "../lib/i18n";
 import type { Theme } from "./WorkbenchContext";
 
 export interface TopbarSearch {
@@ -46,6 +47,7 @@ export default function Topbar({
   theme,
   onToggleTheme,
 }: Props) {
+  const t = useT();
   return (
     <header className="rf-topbar">
       <div className="rf-topbar-left">
@@ -59,10 +61,10 @@ export default function Topbar({
       <div className="rf-topbar-meta">
         <span
           className={["rf-topbar-project", project ? "" : "is-empty"].filter(Boolean).join(" ")}
-          title={project?.path ?? "尚未选择科研项目"}
+          title={project?.path ?? t("top.noProjectTitle")}
         >
           <Icon name="projects" size={13} />
-          <strong>{project?.name ?? "未选择项目"}</strong>
+          <strong>{project?.name ?? t("top.noProject")}</strong>
         </span>
         {runtime ? (
           <RuntimeStatus mode={runtime.mode} label={runtime.label} detail={runtime.detail} compact />
@@ -82,12 +84,12 @@ export default function Topbar({
         ) : null}
         {right}
         {onOpenSettings ? (
-          <Tooltip content="系统设置">
-            <IconButton icon="settings" variant="ghost" title="系统设置" onClick={onOpenSettings} />
+          <Tooltip content={t("top.openSettings")}>
+            <IconButton icon="settings" variant="ghost" title={t("top.openSettings")} onClick={onOpenSettings} />
           </Tooltip>
         ) : null}
-        <Tooltip content={theme === "dark" ? "切换到浅色" : "切换到深色"}>
-          <IconButton icon={theme === "dark" ? "sun" : "moon"} variant="ghost" onClick={onToggleTheme} title="切换主题" />
+        <Tooltip content={theme === "dark" ? t("top.toLight") : t("top.toDark")}>
+          <IconButton icon={theme === "dark" ? "sun" : "moon"} variant="ghost" onClick={onToggleTheme} title={t("top.toggleTheme")} />
         </Tooltip>
       </div>
     </header>
