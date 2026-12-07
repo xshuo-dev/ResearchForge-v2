@@ -31,8 +31,9 @@ describe("formatBytes", () => {
     expect(formatBytes(2048)).toBe("2.0 KB");
     expect(formatBytes(1536)).toBe("1.5 KB");
     expect(formatBytes(1024 * 1024 * 1024)).toBe("1.0 GB");
-    expect(formatBytes(999_999)).toBe("976.6 KB");
-    expect(formatBytes(999_999_999)).toBe("953.7 MB");
+    // >= 100 in the chosen unit rounds to a whole number (see the next test).
+    expect(formatBytes(999_999)).toBe("977 KB");
+    expect(formatBytes(999_999_999)).toBe("954 MB");
   });
 
   it("rounds values above 100 to a whole number", () => {
@@ -61,9 +62,17 @@ describe("formatClock / formatTime", () => {
   });
 
   it("formats epoch milliseconds as a local date time", () => {
-    const out = formatTime(Date.UTC(2026, 11, 7, 15, 4, 5));
-    expect(out).toMatch(/2026-12-07/);
-    expect(out).toMatch(/15:04:05/);
+    // Build the expectation from the same epoch in local time so the test
+    // does not depend on the machine's timezone.
+    const epoch = Date.UTC(2026, 11, 7, 15, 4, 5);
+    const date = new Date(epoch);
+    const pad = (n: number) => String(n).padStart(2, "0");
+    const out = formatTime(epoch);
+    expect(out).toBe(
+      `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(
+        date.getHours(),
+      )}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`,
+    );
     expect(formatTime(null)).toBe("—");
     expect(formatTime(0)).toBe("—");
     expect(formatTime(undefined)).toBe("—");

@@ -72,7 +72,7 @@ def test_console_flow_against_a_live_server(live_server):
 
     email = f"console-{int(time.time() * 1000)}@example.test"
     password = "correct horse battery"
-    with httpx.Client(base_url=live_server, timeout=20, headers={"Connection": "close"}) as browser:
+    with httpx.Client(base_url=live_server, timeout=20, headers={"Connection": "close"}, trust_env=False) as browser:
         assert browser.post("/v1/auth/register", json={"email": email, "password": password}).status_code == 202
         login = browser.post("/v1/auth/login", json={"email": email, "password": password})
         assert login.status_code == 200, login.text
@@ -115,8 +115,8 @@ def test_console_cannot_read_another_tenants_devices(live_server):
     import httpx
 
     stamp = int(time.time() * 1000)
-    with httpx.Client(base_url=live_server, timeout=20, headers={"Connection": "close"}) as first, httpx.Client(
-        base_url=live_server, timeout=20, headers={"Connection": "close"}
+    with httpx.Client(base_url=live_server, timeout=20, headers={"Connection": "close"}, trust_env=False) as first, httpx.Client(
+        base_url=live_server, timeout=20, headers={"Connection": "close"}, trust_env=False
     ) as second:
         for client, suffix in ((first, "a"), (second, "b")):
             email = f"tenant-{suffix}-{stamp}@example.test"
@@ -134,7 +134,7 @@ def test_console_budget_payload_matches_the_ts_contract(live_server):
     import httpx
 
     stamp = int(time.time() * 1000)
-    with httpx.Client(base_url=live_server, timeout=20, headers={"Connection": "close"}) as browser:
+    with httpx.Client(base_url=live_server, timeout=20, headers={"Connection": "close"}, trust_env=False) as browser:
         email = f"budget-{stamp}@example.test"
         browser.post("/v1/auth/register", json={"email": email, "password": "correct horse battery"})
         login = browser.post("/v1/auth/login", json={"email": email, "password": "correct horse battery"}).json()

@@ -51,7 +51,7 @@ export default function Collaboration() {
   const start = async () => {
     if (!live || !projectId) return;
     const workers = maxWorkers.trim() ? Number(maxWorkers) : NaN;
-    if (!Number.isFinite(workers)) {
+    if (maxWorkers.trim() && !Number.isFinite(workers)) {
       notify({ tone: "bad", title: "参数无效", message: "最大并发数必须是数字" });
       return;
     }

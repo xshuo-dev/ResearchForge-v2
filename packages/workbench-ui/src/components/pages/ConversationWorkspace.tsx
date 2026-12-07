@@ -275,6 +275,7 @@ export default function ConversationWorkspace() {
 
   const runAgent = useCallback(
     async (agentId: string, prompt: string, projectId: string) => {
+      if (runningAgent) return;
       if (!live) {
         setPhaseError("本地运行时未连接，无法调度 Agent。");
         return;
@@ -721,7 +722,7 @@ export default function ConversationWorkspace() {
                 block
                 icon="play"
                 loading={runningAgent}
-                disabled={!selectedAgentId || !agentPrompt.trim() || !activeProjectId}
+                disabled={!selectedAgentId || !agentPrompt.trim() || !activeProjectId || runningAgent}
                 onClick={() => void runAgent(selectedAgentId, agentPrompt, activeProjectId ?? "")}
               >
                 {runningAgent ? "执行中…" : "运行 Agent"}

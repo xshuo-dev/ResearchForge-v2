@@ -10,7 +10,10 @@ interface StubHistory {
   replaceState: (state: unknown, title: string, url: string) => void;
 }
 
-interface StubWindow extends StubLocation {
+// Mirrors the browser contract: the router reads and writes
+// window.location.hash, so the stub must expose location, not a bare hash.
+interface StubWindow {
+  location: StubLocation;
   addEventListener: (type: string, handler: () => void) => void;
   removeEventListener: (type: string, handler: () => void) => void;
   history: StubHistory;
@@ -19,8 +22,25 @@ interface StubWindow extends StubLocation {
 let listeners: Record<string, Array<() => void>> = {};
 
 function installWindow(hash: string): StubWindow {
-  const win: StubWindow = {
-    hash,
+  let current = hash;
+  const location: StubLocation = {
+    get hash() {
+      return current;
+    },
+    set hash(value: string) {
+      // Browsers prepend '#' when you assign location.hash; mirror that.
+      current = value.startsWith("#") ? value : `#${value}`;
+    },
+  };
+  const win: StubWindow & { hash: string } = {
+    location,
+    get hash() {
+      return current;
+    },
+    set hash(value: string) {
+      // Browsers prepend '#' when you assign location.hash; mirror that.
+      current = value.startsWith("#") ? value : `#${value}`;
+    },
     addEventListener(type, handler) {
       listeners[type] = listeners[type] ?? [];
       listeners[type].push(handler);
@@ -154,7 +174,9 @@ describe("setQueryParam", () => {
       win.hash = url.replace(/^#/, "");
     };
     setQueryParam("project", "abc");
-    expect(win.hash).toBe("/?project=abc");
+    // Browsers keep the '#' in location.hash after replaceState; the bare
+    // route seeds as "#/?project=abc", matching the adds/updates test above.
+    expect(win.hash).toBe("#/?project=abc");
   });
 });
 

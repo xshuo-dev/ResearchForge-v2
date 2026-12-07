@@ -70,7 +70,7 @@ def _parse_tei(tei: str) -> GrobidHeader:
     doi = _xml_text(doi_match.group(1)) if doi_match else ""
     abstract_match = re.search(r"<abstract>(.*?)</abstract>", tei, re.S)
     abstract = _xml_text(abstract_match.group(1)) if abstract_match else ""
-    authors = [_xml_text(match.group(2)) for match in list(_TAG_RE.finditer(tei))[:1] if match.group(1) == "persName"]
+    authors = [_xml_text(match.group(2)) for match in _TAG_RE.finditer(tei) if match.group(1) == "persName"]
     authors = [name for name in authors if name]
     journal_match = re.search(r"<monogr>.*?<title[^>]*>(.*?)</title>", tei, re.S)
     journal = _xml_text(journal_match.group(1)) if journal_match else ""

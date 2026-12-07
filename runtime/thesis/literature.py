@@ -243,6 +243,18 @@ def _norm(text: str) -> str:
     return re.sub(r"[^0-9a-z\u4e00-\u9fff]+", " ", (text or "").lower()).strip()
 
 
+def _abstract_from_inverted_index(index: object) -> str:
+    """Rebuild abstract text from OpenAlex's ``abstract_inverted_index``.
+
+    The index maps each word to the positions it occupies; storing ``str(dict)``
+    would persist Python repr garbage instead of the abstract.
+    """
+    if not isinstance(index, dict) or not index:
+        return ""
+    positions = sorted(index.items(), key=lambda item: item[1][0])
+    return " ".join(word for word, _ in positions)
+
+
 def title_similarity(left: str, right: str) -> float:
     return difflib.SequenceMatcher(None, _norm(left), _norm(right)).ratio()
 
@@ -361,7 +373,7 @@ class OpenAlex(Provider):
                 year=document.get("publication_year"),
                 doi=str(document.get("doi") or "").replace("https://doi.org/", "").lower(),
                 venue=str(((document.get("primary_location") or {}).get("source") or {}).get("display_name") or ""),
-                abstract=re.sub(r"<[^>]+>", "", str(document.get("abstract_inverted_index") or "")),
+                abstract=_abstract_from_inverted_index(document.get("abstract_inverted_index")),
                 url=str(document.get("id") or ""),
                 source="openalex",
                 provenance=provenance,

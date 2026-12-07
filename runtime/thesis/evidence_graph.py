@@ -905,6 +905,22 @@ class EvidenceGraphService:
         ).fetchall()
         return [dict(row) for row in rows]
 
+    def _latest_verification_status(self, project_id: str, evidence_id: str) -> str | None:
+        """Latest recorded verification status for one evidence, or None when never verified.
+
+        ``evidence_verifications`` is append-only, so the newest row (by created_at,
+        tie-broken by verification_id) is the current status. There is no per-evidence
+        status column on ``evidence_segments``; look it up instead of reading a
+        phantom column that always returned None.
+        """
+        row = self._conn().execute(
+            "SELECT status FROM evidence_verifications"
+            " WHERE project_id=? AND evidence_id=?"
+            " ORDER BY created_at DESC, verification_id DESC LIMIT 1",
+            (project_id, evidence_id),
+        ).fetchone()
+        return None if row is None else str(row["status"])
+
     def get_claim_graph(self, project_id: str, claim_id: str) -> dict[str, Any]:
         claim = self.get_claim(project_id, claim_id)
         conn = self._conn()
@@ -990,6 +1006,12 @@ class EvidenceGraphService:
         fully_traced = False
         for evidence in graph["evidence"]:
             for source in evidence.get("sources") or []:
+                locators = [
+                    dict(locator)
+                    for locator in evidence.get("locators") or []
+                    if not locator.get("source_id")
+                    or locator.get("source_id") == source["source_id"]
+                ]
                 chain = {
                     "evidenceId": evidence["evidence_id"],
                     "support": evidence["support"],
@@ -1000,12 +1022,7 @@ class EvidenceGraphService:
                     "doi": source.get("doi") or "",
                     "url": source.get("url") or "",
                     "doiVerification": source.get("doi_verification") or "",
-                    "locators": [
-                        dict(locator)
-                        for locator in evidence.get("locators") or []
-                        if not locator.get("source_id")
-                        or locator.get("source_id") == source["source_id"]
-                    ],
+                    "locators": locators,
                     "locatorPresent": bool(locators),
                     "sourceVerified": source.get("doi_verification") == "verified",
                 }
@@ -1182,7 +1199,7 @@ class EvidenceGraphService:
         if evidence_ids and result == "SUPPORTS":
             unverified = [
                 evidence_id for evidence_id in evidence_ids
-                if self.get_evidence(project_id, evidence_id).get("verification_status")
+                if self._latest_verification_status(project_id, evidence_id)
                 not in ("verified", "partially_verified")
             ]
             if unverified:

@@ -53,7 +53,14 @@ export function readQueryParam(name: string): string | null {
  * the project without a second picker.
  */
 export function useQueryParam(name: string): string {
-  const [value] = useState<string>(() => readQueryParam(name) ?? "");
+  const [value, setValue] = useState<string>(() => readQueryParam(name) ?? "");
+  useEffect(() => {
+    const off = subscribeRoute(() => {
+      const next = readQueryParam(name) ?? "";
+      setValue((current) => (current === next ? current : next));
+    });
+    return off;
+  }, [name]);
   return value;
 }
 

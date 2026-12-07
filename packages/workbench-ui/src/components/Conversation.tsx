@@ -27,11 +27,12 @@ const NARRATIVE = new Set([
 ]);
 
 export default function Conversation({ events, onOpenFile }: Props) {
-  const [expanded, setExpanded] = useState<Record<number, boolean>>({});
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+
   const narrative = events.filter((event) => NARRATIVE.has(event.type));
 
-  const toggle = (seq: number) =>
-    setExpanded((previous) => ({ ...previous, [seq]: !previous[seq] }));
+  const toggle = (key: string) =>
+    setExpanded((previous) => ({ ...previous, [key]: !previous[key] }));
 
   return (
     <div className="conversation">
@@ -45,7 +46,8 @@ export default function Conversation({ events, onOpenFile }: Props) {
 
       {narrative.map((event) => {
         const payload = event.payload ?? {};
-        const isOpen = expanded[event.seq] ?? false;
+        const expandKey = `${event.task_id}:${event.seq}`;
+        const isOpen = expanded[expandKey] ?? false;
 
         if (event.type === "task.input") {
           return (
@@ -92,7 +94,7 @@ export default function Conversation({ events, onOpenFile }: Props) {
                     </span>
                   )}
                 </div>
-                <ToolDetail event={event} open={isOpen} onToggle={() => toggle(event.seq)} />
+                <ToolDetail event={event} open={isOpen} onToggle={() => toggle(expandKey)} />
               </div>
               <span className="tool-time">{formatClock(event.ts)}</span>
             </div>

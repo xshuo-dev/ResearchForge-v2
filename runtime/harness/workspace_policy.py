@@ -177,10 +177,12 @@ def snapshot(root: Path, *, excludes: Iterable[str] = IGNORED_PARTS) -> dict[str
 def changed_paths(
     before: dict[str, tuple[int, int]], after: dict[str, tuple[int, int]]
 ) -> list[str]:
+    changed = set(after)
+    changed.update(before)
     return sorted(
         rel
-        for rel, fingerprint in after.items()
-        if before.get(rel) != fingerprint
+        for rel in changed
+        if before.get(rel) != after.get(rel)
     )
 
 

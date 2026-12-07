@@ -26,7 +26,8 @@ if (!container) {
 
 const path = window.location.pathname.replace(/\/+$/, "");
 const isCloud = path.endsWith("/cloud");
-const isLive = path.endsWith("/live") || window.location.search.includes("live=1");
+const isLive =
+  path.endsWith("/live") || new URLSearchParams(window.location.search).get("live") === "1";
 
 ReactDOM.createRoot(container).render(
   <React.StrictMode>

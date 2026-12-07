@@ -49,7 +49,7 @@ export default function Models() {
 
   const runtime = useAsync(
     () => (live?.runtimeInfo ? live.runtimeInfo() : client.runtimeInfo ? client.runtimeInfo() : Promise.resolve<RuntimeInfo | null>(null)),
-    [Boolean(live?.runtimeInfo), Boolean(client.runtimeInfo)],
+    [live?.runtimeInfo, client.runtimeInfo],
   );
 
   const info = runtime.data ?? null;

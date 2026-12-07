@@ -160,6 +160,7 @@ class DagScheduler:
             "nodes": nodes_state,
             "_worker_gen": {},
             "dag_state": "running",
+            "finishing": False,
         }
         with self._lock:
             self._runs[dag_id] = rt
@@ -176,7 +177,10 @@ class DagScheduler:
         }
 
     def validate(self, nodes: list[DagNode]) -> None:
-        ids = {n.node_id for n in nodes}
+        ids = [n.node_id for n in nodes]
+        if len(ids) != len(set(ids)):
+            raise ValueError("duplicate node ids in the DAG")
+        id_set = set(ids)
         for node in nodes:
             self.registry.require(node.agent)
             for dep in node.depends_on:
@@ -751,7 +755,7 @@ class DagScheduler:
             # already reached a terminal state must not touch node state.
             with lock:
                 stale = node.get("_worker_generation") != rt["_worker_gen"].get(nid)
-                dag_terminal = rt["dag_state"] in TERMINAL_DAG_STATES
+                dag_terminal = rt["dag_state"] in TERMINAL_DAG_STATES or rt.get("finishing")
             if stale or dag_terminal:
                 return
             try:
@@ -972,6 +976,13 @@ class DagScheduler:
             self._emit(rt["coord_task_id"], rt["dag_id"], "dag.cancelled", self._summary(rt))
 
     def _finish(self, rt: dict[str, Any]) -> None:
+        # Publish the finishing flag BEFORE draining/forcing, so a worker that is
+        # still polling knows to stop writing node state the moment the safety
+        # net takes over. Without it, a stuck worker could write COMPLETED
+        # after the DAG was already declared finished, splitting store state
+        # from the final summary.
+        with rt["lock"]:
+            rt["finishing"] = True
         # Let the worker threads drain before finalizing, so no node is still
         # writing its terminal state/events after the DAG is declared finished.
         for node in rt["nodes"].values():

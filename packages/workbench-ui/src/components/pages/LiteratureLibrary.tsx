@@ -98,6 +98,7 @@ export default function LiteratureLibrary({
     if (!live || !files || files.length === 0) return;
     setUploadBusy(true);
     try {
+      const docs: LiteratureDocument[] = [];
       for (const file of Array.from(files)) {
         const kind = file.name.toLowerCase().endsWith(".docx") ? "docx" : "pdf";
         const data = await fileToBase64(file);
@@ -106,7 +107,8 @@ export default function LiteratureLibrary({
           filename: file.name,
           data,
         });
-        setDocPreview(doc);
+        docs.push(doc);
+        if (!docPreview) setDocPreview(doc);
       }
       works.reload();
       notify({ tone: "ok", title: "文档已导入", message: "已解析并纳入文献库" });

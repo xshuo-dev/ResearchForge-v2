@@ -95,6 +95,9 @@ class PricingRegistry:
             cost += (prompt_tokens / 1000.0) * float(inp)
         if out is not None:
             cost += (completion_tokens / 1000.0) * float(out)
+        cache_price = price.get("cache_price_per_1k")
+        if cache_price is not None and cache_tokens:
+            cost += (cache_tokens / 1000.0) * float(cache_price)
         return {
             "model": model,
             "cost": round(cost, 6),

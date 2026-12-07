@@ -124,6 +124,8 @@ export default function LivePanel({ live, onClose, onOpenFile, onProjectChange }
   const [profileNote, setProfileNote] = useState("");
   const streamRef = useRef<HTMLDivElement | null>(null);
   const unsubscribe = useRef<(() => void) | null>(null);
+  const agentRunRef = useRef(false);
+  const seededRef = useRef(false);
 
   const refresh = useCallback(async () => {
     try {
@@ -135,7 +137,14 @@ export default function LivePanel({ live, onClose, onOpenFile, onProjectChange }
       setHost(hostInfo);
       setProjects(projectList);
       setTasks(taskList);
-      setProjectId((current) => current || projectList[0]?.id || "");
+      setProjectId((current) => {
+        if (current) return current;
+        if (!seededRef.current && projectList[0]?.id) {
+          seededRef.current = true;
+          return projectList[0].id;
+        }
+        return current;
+      });
       setApprovals(await live.listApprovals("pending"));
       const loaded = await live.loadAgentProfile();
       setProfile({ ...loaded, writeApproval: loaded.writeApproval ?? loaded.writeApprovalMode ?? "auto" });
@@ -228,6 +237,7 @@ export default function LivePanel({ live, onClose, onOpenFile, onProjectChange }
     try {
       let started;
       if (mode === "agent") {
+        agentRunRef.current = true;
         const text = prompt.trim();
         if (!text) throw new Error("prompt is empty");
         started = await live.startAgentRun({
@@ -239,6 +249,7 @@ export default function LivePanel({ live, onClose, onOpenFile, onProjectChange }
           timeoutSeconds: 900,
         });
       } else {
+        agentRunRef.current = false;
         const argv = splitCommand(command);
         if (argv.length === 0) throw new Error("command is empty");
         started = await live.startRun({
@@ -252,17 +263,33 @@ export default function LivePanel({ live, onClose, onOpenFile, onProjectChange }
       setTaskId(started.taskId);
       setRunId(started.runId);
       setState(started.state);
-      const stop = await live.subscribeEvents(started.taskId, (event) => {
+      const onEvent = (event: RfEvent) => {
         setEvents((list) => [...list, event]);
         if (event.type.startsWith("task.")) {
-          setState(event.type.replace("task.", ""));
+          const suffix = event.type.replace("task.", "");
+          setState(suffix === "started" ? "running" : suffix);
         }
         if (TERMINAL.has(event.type)) {
-          setState(event.type === "task.completed" ? "completed" : event.type.replace("task.", ""));
+          setState(
+            event.type === "task.completed"
+              ? "completed"
+              : event.type === "task.cancellation_failed"
+                ? "failed"
+                : event.type.replace("task.", ""),
+          );
           void refresh();
         }
-      });
-      unsubscribe.current = stop;
+      };
+      let stop: (() => void) | undefined;
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        try {
+          stop = await live.subscribeEvents(started.taskId, onEvent);
+          break;
+        } catch (err) {
+          if (attempt === 1) setError(live.errorMessage(err));
+        }
+      }
+      if (stop) unsubscribe.current = stop;
     } catch (err) {
       setError(live.errorMessage(err));
     } finally {
@@ -286,8 +313,7 @@ export default function LivePanel({ live, onClose, onOpenFile, onProjectChange }
     }
   };
 
-  const isAgent = events.some((event) => event.type === "runtime.log" &&
-    String((event.payload as Record<string, unknown> | undefined)?.message ?? "").includes("openhands conversation created"));
+  const isAgent = agentRunRef.current;
   const usage = events
     .filter((event) => event.type === "token.usage")
     .map((event) => event.payload as Record<string, unknown>)

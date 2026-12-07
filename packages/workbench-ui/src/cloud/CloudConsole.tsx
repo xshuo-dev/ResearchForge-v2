@@ -246,20 +246,32 @@ export default function CloudConsole({ api, title = "ResearchForge Cloud" }: Pro
     setActiveWorkspace(workspaceId);
     setTransition(null);
     setCheckoutUrl(null);
-    await refreshDevices(workspaceId);
-    await refreshBilling(workspaceId);
+    try {
+      await refreshDevices(workspaceId);
+      await refreshBilling(workspaceId);
+    } catch (cause) {
+      setError(String(cause));
+    }
   };
 
   const approve = async (deviceId: string) => {
     if (!activeWorkspace) return;
-    await api.approveDevice(activeWorkspace, deviceId);
-    await refreshDevices(activeWorkspace);
+    try {
+      await api.approveDevice(activeWorkspace, deviceId);
+      await refreshDevices(activeWorkspace);
+    } catch (cause) {
+      setError(String(cause));
+    }
   };
 
   const revoke = async (deviceId: string) => {
     if (!activeWorkspace) return;
-    await api.revokeDevice(activeWorkspace, deviceId);
-    await refreshDevices(activeWorkspace);
+    try {
+      await api.revokeDevice(activeWorkspace, deviceId);
+      await refreshDevices(activeWorkspace);
+    } catch (cause) {
+      setError(String(cause));
+    }
   };
 
   const usedPercent = useMemo(() => {

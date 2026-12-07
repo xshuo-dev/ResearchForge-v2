@@ -3327,6 +3327,8 @@ class Store:
         return item
 
     def list_logs(self, project_id: str, limit: int = 200) -> list[dict[str, Any]]:
+        # Clamp like list_backup_runs: limit=0/-1 must not raise or unbounded-scan.
+        limit = max(1, min(int(limit), 1000))
         rows = self.conn.execute(
                 "SELECT * FROM project_logs WHERE project_id = ?"
             " ORDER BY created_at, rowid LIMIT ?",
@@ -4615,15 +4617,19 @@ class Store:
     def decide_approval(self, approval_id: str, decision: str, note: str | None = None) -> dict[str, Any]:
         if decision not in ("approved", "denied"):
             raise StoreError("decision must be approved or denied")
-        current = self.get_approval(approval_id)
-        if current["decision"] != "pending":
-            # Idempotent: a second click must not flip a decided approval.
-            return current
+        # Atomic conditional update: two concurrent deciders cannot both win —
+        # only the first UPDATE that still sees decision='pending' takes effect;
+        # rowcount==0 means another decider already decided (idempotent read-back).
         with self.conn:
-            self.conn.execute(
-                "UPDATE approvals SET decision = ?, decided_at = ?, note = ? WHERE approval_id = ?",
+            cursor = self.conn.execute(
+                "UPDATE approvals SET decision = ?, decided_at = ?, note = ? "
+                "WHERE approval_id = ? AND decision = 'pending'",
                 (decision, _now(), note, approval_id),
             )
+            if cursor.rowcount == 0:
+                # Either already decided (idempotent) or unknown id; get_approval
+                # raises StoreError for the latter and returns the row otherwise.
+                return self.get_approval(approval_id)
         return self.get_approval(approval_id)
 
     def pending_approvals(self, task_id: str | None = None) -> list[dict[str, Any]]:

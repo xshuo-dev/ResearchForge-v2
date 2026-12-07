@@ -1082,7 +1082,7 @@ class Sidecar:
 
         return HTTPStatus.NOT_FOUND, {"error": "unknown conversation or agent route"}
     def _rbac_guard(
-        self, method: str, parts: list[str], principal: str
+        self, method: str, parts: list[str], principal: str, body: bytes | None = None
     ) -> tuple[int, dict[str, Any]] | None:
         """Deny-by-default project access; returns a refusal or ``None`` to continue."""
         from runtime.security.rbac import PermissionDenied, RBACError
@@ -1105,10 +1105,9 @@ class Sidecar:
                 return HTTPStatus.FORBIDDEN, {"error": "admin role required"}
             return None
 
-        if len(parts) < 3 or parts[1] not in {"projects", "thesis"}:
-            return None
-        project_id = parts[2]
-        if not project_id:
+        project_id = self._route_project_id(parts, body)
+        if project_id is None:
+            # No resolvable project context (global/non-project routes).
             return None
 
         need = "view" if method in {"GET", "HEAD"} else "edit"
@@ -1122,6 +1121,50 @@ class Sidecar:
             return HTTPStatus.BAD_REQUEST, {"error": str(error)}
         return None
 
+    def _route_project_id(self, parts: list[str], body: bytes | None) -> str | None:
+        """Resolve the owning project for a resource route, or None when the route
+        carries no project context.
+
+        Resource families that live inside a project (tasks, runs, dag runs,
+        approvals, agent runs) must resolve their project before the guard can
+        enforce membership; without this every family except projects/thesis
+        skipped enforcement entirely. A None result means "no project context on
+        this route" and the guard passes through (global routes).
+        """
+        family = parts[1] if len(parts) > 1 else ""
+        if family in {"projects", "thesis"}:
+            return parts[2] if len(parts) > 2 else None
+        if family == "tasks" and len(parts) > 2:
+            try:
+                return str(self.store.get_task(parts[2])["project_id"])
+            except Exception:  # noqa: BLE001 - unknown task; the route answers 404
+                return None
+        if family == "dag" and len(parts) > 3 and parts[2] == "runs":
+            try:
+                row = self.store.get_dag_run(parts[3])
+                if row is not None:
+                    return str(row["project_id"])
+            except Exception:  # noqa: BLE001 - unknown run; the route answers 404
+                return None
+            return None
+        if family == "approvals" and len(parts) > 2:
+            try:
+                row = self.store.get_approval(parts[2])
+                if row is not None:
+                    return str(self.store.get_task(row["task_id"])["project_id"])
+            except Exception:  # noqa: BLE001 - unknown approval; the route answers 404
+                return None
+            return None
+        if family == "runs" and parts[1:] == ["runs"] and body:
+            payload = self._json(body)
+            project_id = str(payload.get("projectId", "") or "")
+            return project_id or None
+        if family == "agent" and parts[2:3] == ["runs"] and body:
+            payload = self._json(body)
+            project_id = str(payload.get("projectId", "") or "")
+            return project_id or None
+        return None
+
     def handle(
         self, method: str, raw_path: str, body: bytes, principal: str = ""
     ) -> tuple[int, dict[str, Any]]:
@@ -1132,7 +1175,7 @@ class Sidecar:
             return HTTPStatus.NOT_FOUND, {"error": "unknown route"}
 
         # RC21.3: server-side project permission check. The UI is never the boundary.
-        denied = self._rbac_guard(method, parts, principal)
+        denied = self._rbac_guard(method, parts, principal, body)
         if denied is not None:
             return denied
 
@@ -2382,7 +2425,7 @@ class Sidecar:
             try:
                 run = self.dag.get_run(parts[3])
             except Exception:
-                return HTTPStatus.NOT_FOUND, {"error": f"unknown dag run {parts[2]}"}
+                return HTTPStatus.NOT_FOUND, {"error": f"unknown dag run {parts[3]}"}
             return HTTPStatus.OK, run
 
         if len(parts) == 5 and parts[1] == "dag" and parts[2] == "runs" and parts[4] == "cancel" and method == "POST":
@@ -2448,7 +2491,7 @@ class Sidecar:
             try:
                 run = self.dag.get_run(parts[3])
             except Exception:
-                return HTTPStatus.NOT_FOUND, {"error": f"unknown dag run {parts[2]}"}
+                return HTTPStatus.NOT_FOUND, {"error": f"unknown dag run {parts[3]}"}
             dag = run["dag"]
             coord = dag.get("coord_task_id")
             since = int(query.get("since", ["0"])[0])
@@ -2641,7 +2684,12 @@ class Handler(BaseHTTPRequestHandler):
         try:
             status, payload = self.sidecar.handle(method, self.path, body, principal)  # type: ignore[union-attr]
         except Exception as error:  # pragma: no cover - defensive boundary
-            self._send(HTTPStatus.INTERNAL_SERVER_ERROR, {"error": f"{type(error).__name__}: {error}"})
+            # Log the detail server-side; never echo exception types/messages
+            # (which can carry SQL text or internal paths) to the client.
+            sys.stderr.write(
+                "sidecar request failed: " + type(error).__name__ + ": " + str(error) + "\n"
+            )
+            self._send(HTTPStatus.INTERNAL_SERVER_ERROR, {"error": "internal"})
             return
         self._send(status, payload)
 

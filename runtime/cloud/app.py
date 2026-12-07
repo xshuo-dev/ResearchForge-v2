@@ -134,8 +134,18 @@ class SecurityMiddleware(BaseHTTPMiddleware):
         origin = request.headers.get("origin")
         path = request.url.path
         if request.method in UNSAFE_METHODS:
-            if self.settings.allowed_origins and origin and origin not in self.settings.allowed_origins:
-                return _error(403, "origin is not allowed")
+            if origin:
+                allowed = set(self.settings.allowed_origins)
+                if not allowed:
+                    # Development default (no allow-list configured): derive the
+                    # same-origin origin from the Host header so genuine same-site
+                    # browser requests still pass while cross-site POSTs (which
+                    # carry an Origin that cannot match) are rejected.
+                    scheme = request.headers.get("x-forwarded-proto", "http")
+                    host = request.headers.get("host", "")
+                    allowed = {f"{scheme}://{host}"} if host else set()
+                if origin not in allowed:
+                    return _error(403, "origin is not allowed")
             if path not in CSRF_EXEMPT:
                 cookie_token = request.cookies.get(self.settings.csrf_cookie_name, "")
                 header_token = request.headers.get(self.settings.csrf_header_name, "")

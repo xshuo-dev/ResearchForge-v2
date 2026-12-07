@@ -81,8 +81,8 @@ def test_web_user_offers_work_to_a_paired_desktop_and_reads_its_results(live_ser
     # One connection per request: uvicorn closes idle keep-alive sockets after a
     # few seconds and a reused socket then fails with WinError 10054.
     keep = {"Connection": "close"}
-    owner = httpx.Client(base_url=base, timeout=30, headers=keep)
-    member = httpx.Client(base_url=base, timeout=30, headers=keep)
+    owner = httpx.Client(base_url=base, timeout=30, headers=keep, trust_env=False)
+    member = httpx.Client(base_url=base, timeout=30, headers=keep, trust_env=False)
     try:
         owner_session = _register(owner, f"owner-{stamp}@example.test")
         member_session = _register(member, f"member-{stamp}@example.test")

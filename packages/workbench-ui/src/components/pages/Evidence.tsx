@@ -134,9 +134,11 @@ export default function Evidence() {
                       <div className="rf-comment-side">
                         <StatusBadge tone={comment.state === "addressed" ? "ok" : "mute"} label={comment.state} />
                         {comment.state !== "addressed" ? (
-                          <Button size="sm" icon="check" onClick={() => void resolve(comment, "addressed")}>处理</Button>
-                        ) : null}
-                        <Button size="sm" icon="close" onClick={() => void resolve(comment, "dismissed")}>忽略</Button>
+                          <>
+                            <Button size="sm" icon="check" onClick={() => void resolve(comment, "addressed")}>处理</Button>
+                            <Button size="sm" icon="close" onClick={() => void resolve(comment, "dismissed")}>忽略</Button>
+                          </>
+                ) : null}
                       </div>
                     </li>
                   ))}

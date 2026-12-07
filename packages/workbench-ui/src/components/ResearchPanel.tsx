@@ -88,7 +88,7 @@ export function ResearchPanel({ live, projectId, onClose }: Props) {
       setRuns(list);
       setCurrent((previous) => {
         if (!previous) return list[0] ?? null;
-        return list.find((item) => item.runId === previous.runId) ?? previous;
+        return list.find((item) => item.runId === previous.runId) ?? list[0] ?? null;
       });
     } catch (error) {
       setError(live.errorMessage(error));

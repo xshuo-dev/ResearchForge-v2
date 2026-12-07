@@ -122,12 +122,23 @@ def split_command(command: str) -> list[str]:
     current: list[str] = []
     quote: str | None = None
     started = False
-    for char in command:
+    index = 0
+    while index < len(command):
+        char = command[index]
+        index += 1
         if quote is not None:
             if char == quote:
                 quote = None
-            else:
-                current.append(char)
+                continue
+            if char == "\\" and quote == '"':
+                # Mirror quote_command(): inside a double-quoted span, ``\\``
+                # and ``\"`` are the only escapes, so read them back verbatim.
+                next_char = command[index] if index < len(command) else ""
+                if next_char in ("\\", '"'):
+                    current.append(next_char)
+                    index += 1
+                    continue
+            current.append(char)
             continue
         if char in ("\"", "'"):
             quote = char
