@@ -107,3 +107,8 @@ pytest-cache-files-*/
 /screen*.png
 /shot*.png
 /*.exe
+
+# Runtime update-lock files written by the harness/sidecar during operations.
+# They are per-run artifacts, never source; keep them out of `git status`.
+.dsh-ops-update-*.lock
+**/.dsh-ops-update-*.lock
