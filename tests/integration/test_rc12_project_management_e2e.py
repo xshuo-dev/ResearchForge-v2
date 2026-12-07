@@ -73,6 +73,41 @@ def test_create_project_with_research_metadata(sidecar: Sidecar):
     assert row["topic"] == "计算机视觉在智慧农业中的应用"
 
 
+def test_attach_existing_folder_as_project(sidecar: Sidecar, scratch_session):
+    """An operator-picked folder becomes a project without being copied."""
+    folder = scratch_session / "my-local-code"
+    folder.mkdir(exist_ok=True)
+    (folder / "README.md").write_text("# local research code\n", encoding="utf-8")
+
+    status, body = sidecar.call(
+        "POST", "/v1/projects", {"attachExisting": True, "root": str(folder)}
+    )
+    assert status == 200, body
+    project = body["project"]
+    assert Path(project["root"]).resolve() == folder.resolve()
+    # The folder name is the fallback project name: nothing is invented.
+    assert project["name"] == "my-local-code"
+
+    # The registered project really reads files from that folder and stays inside it.
+    status, listing = sidecar.call("GET", f"/v1/projects/{project['project_id']}/files")
+    assert status == 200, listing
+    names = {str(item.get("rel") or item.get("name")) for item in listing.get("files", [])}
+    assert "README.md" in names
+
+
+def test_attach_rejects_relative_or_missing_folder(sidecar: Sidecar, scratch_session):
+    status, body = sidecar.call(
+        "POST", "/v1/projects", {"attachExisting": True, "root": "relative/path"}
+    )
+    assert status == 400, body
+
+    missing = scratch_session / "does-not-exist"
+    status, body = sidecar.call(
+        "POST", "/v1/projects", {"attachExisting": True, "root": str(missing)}
+    )
+    assert status == 400, body
+
+
 def test_search_and_clone_over_http(sidecar: Sidecar):
     status, created = sidecar.call(
         "POST", "/v1/projects", {"name": "Catalysis study", "topic": "chemistry", "tags": ["catalyst"]}

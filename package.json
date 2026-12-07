@@ -32,6 +32,7 @@
     "vitest": "^2.1.9"
   },
   "dependencies": {
+    "@tauri-apps/plugin-dialog": "^2.9.0",
     "@tiptap/pm": "^2.11.5",
     "@tiptap/react": "^2.11.5",
     "@tiptap/starter-kit": "^2.11.5",

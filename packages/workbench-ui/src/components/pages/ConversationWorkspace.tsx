@@ -13,6 +13,7 @@ import { Icon } from "../../lib/icons";
 import { formatBytes, formatClock, stateTone, useStateLabel } from "../../lib/format";
 import { PageBody } from "./Page";
 import { DataCard, EmptyState, ErrorState, LoadingState, StatusBadge, type BadgeTone } from "../ui/Data";
+import { AttachProject } from "../ui/AttachProject";
 import { Button, IconButton } from "../ui/Button";
 import { Select } from "../ui/Form";
 import { useT } from "../../lib/i18n";
@@ -690,6 +691,16 @@ export default function ConversationWorkspace() {
         {!rightCollapsed ? (
           <aside className="rf-conv-right">
             <DataCard title={t("conv.currentProject")} icon="projects" padded={false}>
+              <div className="rf-conv-attach">
+                <AttachProject
+                  live={live}
+                  onAttached={(project) => {
+                    projects.reload();
+                    setActiveProjectId(project.id);
+                    setCurrentProject(project);
+                  }}
+                />
+              </div>
               {activeProject ? (
                 <div className="rf-conv-kv">
                   <StatusBadge tone="info" label={activeProject.name} dot />

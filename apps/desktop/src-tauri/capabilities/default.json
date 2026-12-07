@@ -1,6 +1,6 @@
 {
   "identifier": "researchforge-default",
-  "description": "Least privilege for the workbench window. Only core APIs the shell itself needs are granted; there is no shell, no filesystem and no HTTP plugin permission, so the webview cannot spawn a process or read a path the Rust commands did not already validate.",
+  "description": "Least privilege for the workbench window. Core APIs only, plus the read-only directory chooser used by \"open a local folder as a project\". There is no shell, no general filesystem and no HTTP plugin permission: the webview cannot spawn a process or read a path the Rust commands (and the sidecar) did not already validate.",
   "windows": ["main"],
-  "permissions": ["core:default"]
+  "permissions": ["core:default", "dialog:allow-open"]
 }

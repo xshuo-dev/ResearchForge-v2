@@ -309,6 +309,21 @@ export interface LiveRunInfo {
   finishedAt: string | null;
 }
 
+/**
+ * Options for creating a project.
+ *
+ * `attachExisting` tells the sidecar to register `root` — an absolute path the
+ * operator picked on disk — instead of creating a folder under the workspace
+ * root. Attaching is an explicit, audited action; every later file operation is
+ * still confined to that root.
+ */
+export interface CreateProjectOptions {
+  /** Absolute directory to attach. Required when `attachExisting` is true. */
+  root?: string;
+  /** Attach an existing folder rather than creating one in the workspace. */
+  attachExisting?: boolean;
+}
+
 export interface LiveTaskInfo {
   id: string;
   projectId: string;

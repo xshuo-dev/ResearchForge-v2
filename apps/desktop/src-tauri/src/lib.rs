@@ -267,8 +267,18 @@ fn list_projects(state: tauri::State<'_, AppState>) -> R<Value> {
 }
 
 #[tauri::command]
-fn create_project(state: tauri::State<'_, AppState>, name: String) -> R<Value> {
-    via_sidecar(&state, "POST", "/v1/projects", Some(json!({ "name": name })))
+fn create_project(
+    state: tauri::State<'_, AppState>,
+    name: String,
+    root: Option<String>,
+    attach_existing: Option<bool>,
+) -> R<Value> {
+    let mut body = json!({ "name": name });
+    if attach_existing.unwrap_or(false) {
+        body["attachExisting"] = json!(true);
+        body["root"] = json!(root.unwrap_or_default());
+    }
+    via_sidecar(&state, "POST", "/v1/projects", Some(body))
         .unwrap_or_else(|| Err("local sidecar is not running".into()))
 }
 
@@ -1638,6 +1648,10 @@ pub fn run() {
     }));
 
     let app = tauri::Builder::default()
+        // Folder picker for "open a local folder as a project". The webview only
+        // gets the read-only directory chooser; reading the files themselves
+        // still goes through the sidecar's validated project routes.
+        .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
             // `RF_STATE_DIR` lets a portable/test install keep history next to
             // the project instead of the roaming profile; the normal product

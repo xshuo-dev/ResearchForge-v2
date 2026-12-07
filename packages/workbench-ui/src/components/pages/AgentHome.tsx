@@ -11,6 +11,7 @@ import { PageBody, PageHeader } from "./Page";
 import { DataCard, EmptyState, StatusBadge, type BadgeTone } from "../ui/Data";
 import { Button } from "../ui/Button";
 import { Select } from "../ui/Form";
+import { AttachProject } from "../ui/AttachProject";
 
 const QUICK_ENTRIES: { key: string; icon: IconName; path: string }[] = [
   { key: "home.quick.literature", icon: "literature", path: "/literature" },
@@ -132,14 +133,22 @@ export default function AgentHome() {
           </div>
 
           <div className="rf-home-controls">
-            <label className="rf-home-control">
+            <div className="rf-home-control">
               <span>{t("home.project")}</span>
               <Select
                 value={projectId}
                 onChange={(event) => pickProject(event.target.value)}
                 options={[{ value: "", label: t("home.noProject") }, ...projectOptions]}
               />
-            </label>
+              <AttachProject
+                live={live}
+                onAttached={(project) => {
+                  projects.reload();
+                  setProjectId(project.id);
+                  setCurrentProject(project);
+                }}
+              />
+            </div>
             <label className="rf-home-control">
               <span>{t("home.agent")}</span>
               <Select value={agentId} onChange={(event) => setAgentId(event.target.value)} options={agentOptions} />

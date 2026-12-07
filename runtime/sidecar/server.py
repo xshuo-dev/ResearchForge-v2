@@ -1517,15 +1517,48 @@ class Sidecar:
         if parts[1:] == ["projects"] and method == "POST":
             payload = self._json(body)
             name = str(payload.get("name", "")).strip()
-            if not name:
-                return HTTPStatus.BAD_REQUEST, {"error": "project needs a name"}
-            slug = "".join(ch if ch.isalnum() or ch in "-_" else "-" for ch in name.lower())[:40]
-            root = (self.projects_root / f"{slug or 'project'}-{os.urandom(3).hex()}").resolve()
-            root.mkdir(parents=True, exist_ok=True)
-            try:
-                root.relative_to(self.projects_root.resolve())
-            except ValueError:
-                return HTTPStatus.BAD_REQUEST, {"error": "project root escapes the projects directory"}
+            # Two creation modes: a new folder under the workspace root (default),
+            # or attaching a directory the operator already has on disk. Attaching
+            # is an explicit, audited action: the chosen root is validated here and
+            # every later file operation stays confined to it by projectfs.
+            attach = payload.get("attachExisting") is True or payload.get("attach_existing") is True
+            if attach:
+                raw_root = str(payload.get("root") or "").strip()
+                if not raw_root:
+                    return HTTPStatus.BAD_REQUEST, {
+                        "error": "attaching a folder needs an absolute directory path"
+                    }
+                candidate = Path(raw_root).expanduser()
+                if not candidate.is_absolute():
+                    return HTTPStatus.BAD_REQUEST, {
+                        "error": "the project root must be an absolute path"
+                    }
+                real = Path(os.path.realpath(candidate))
+                if not real.exists():
+                    return HTTPStatus.BAD_REQUEST, {
+                        "error": "the chosen folder does not exist"
+                    }
+                if not real.is_dir():
+                    return HTTPStatus.BAD_REQUEST, {
+                        "error": "the chosen path is not a directory"
+                    }
+                if real == Path(os.path.realpath(self.projects_root)):
+                    return HTTPStatus.BAD_REQUEST, {
+                        "error": "pick a project folder inside the workspace, not the workspace itself"
+                    }
+                if not name:
+                    name = real.name or "project"
+                root = real
+            else:
+                if not name:
+                    return HTTPStatus.BAD_REQUEST, {"error": "project needs a name"}
+                slug = "".join(ch if ch.isalnum() or ch in "-_" else "-" for ch in name.lower())[:40]
+                root = (self.projects_root / f"{slug or 'project'}-{os.urandom(3).hex()}").resolve()
+                root.mkdir(parents=True, exist_ok=True)
+                try:
+                    root.relative_to(self.projects_root.resolve())
+                except ValueError:
+                    return HTTPStatus.BAD_REQUEST, {"error": "project root escapes the projects directory"}
             try:
                 project = self.projects_service.create_project(
                     name[:80],
@@ -1553,6 +1586,10 @@ class Sidecar:
             project_id_value = str(project.get("project_id") or project.get("id") or "")
             if project_id_value:
                 self.rbac.grant(project_id_value, owner, "owner")
+            if attach and project_id_value:
+                self.projects_service.store.audit(
+                    "project_attach", {"projectId": project_id_value, "root": str(root)}
+                )
             return HTTPStatus.OK, {"project": project}
 
         # RC9 research-project management routes.

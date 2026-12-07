@@ -38,6 +38,7 @@ import type {
   LiteratureWork,
   Preview,
   ProjectInfo,
+  CreateProjectOptions,
   ProjectMemory,
   ProjectRisk,
   ProjectBudget,
@@ -326,8 +327,15 @@ export async function listProjects(): Promise<ProjectInfo[]> {
   return asArray<unknown>(await invoke<Raw>("list_projects"), "projects").map(normalizeProject);
 }
 
-export async function createProject(name: string): Promise<ProjectInfo> {
-  const created = await invoke<Raw>("create_project", { name });
+export async function createProject(
+  name: string,
+  options?: CreateProjectOptions,
+): Promise<ProjectInfo> {
+  const created = await invoke<Raw>("create_project", {
+    name,
+    root: options?.attachExisting ? options.root ?? "" : null,
+    attachExisting: options?.attachExisting === true,
+  });
   return normalizeProject((created as Raw)?.project ?? created);
 }
 

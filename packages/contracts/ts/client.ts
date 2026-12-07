@@ -32,6 +32,7 @@ import type {
   Preview,
   ProjectFile,
   ProjectInfo,
+  CreateProjectOptions,
   ProjectMemory,
   ProjectRisk,
   ProjectBudget,
@@ -132,7 +133,7 @@ export interface LiveClient {
 
   hostInfo(): Promise<HostInfo>;
   listProjects(): Promise<ProjectInfo[]>;
-  createProject(name: string): Promise<ProjectInfo>;
+  createProject(name: string, options?: CreateProjectOptions): Promise<ProjectInfo>;
   listTasks(projectId?: string): Promise<LiveTaskInfo[]>;
   getTask(taskId: string): Promise<LiveTaskInfo>;
   startRun(request: StartRunRequest): Promise<StartRunResult>;

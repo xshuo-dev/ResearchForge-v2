@@ -4820,3 +4820,14 @@ button:disabled,
   .rf-home-hero { padding: 18px; }
   .rf-home-lists { grid-template-columns: 1fr; }
 }
+
+/* ------------------------------------------------- attach local folder (P3) */
+.rf-attach {
+  display: grid;
+  gap: 6px;
+  margin-top: 8px;
+}
+.rf-attach .rf-input-wrap { width: 100%; }
+.rf-attach-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.rf-attach-error { margin: 0; font-size: var(--fs-xs); color: var(--bad); }
+.rf-conv-attach { padding: 10px 12px; border-bottom: 1px solid var(--line); }

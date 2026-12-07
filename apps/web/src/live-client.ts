@@ -43,6 +43,7 @@ import type {
   PdfPageView,
   ProjectFile,
   ProjectInfo,
+  CreateProjectOptions,
   ProjectMemory,
   ProjectRisk,
   ProjectBudget,
@@ -1177,8 +1178,13 @@ export const liveLiveClient: LiveClient = {
     return asArray<unknown>(raw.projects, "projects").map(normalizeProject);
   },
 
-  async createProject(name: string): Promise<ProjectInfo> {
-    const raw = await call<Raw>("POST", "/v1/projects", { name });
+  async createProject(name: string, options?: CreateProjectOptions): Promise<ProjectInfo> {
+    const raw = await call<Raw>("POST", "/v1/projects", {
+      name,
+      ...(options?.attachExisting
+        ? { attachExisting: true, root: options.root ?? "" }
+        : {}),
+    });
     return normalizeProject((raw.project ?? raw) as Raw);
   },
 
