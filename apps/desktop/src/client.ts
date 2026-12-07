@@ -75,6 +75,7 @@ import type {
   ProviderConfigRequest,
   ProviderStatus,
   ProviderTestResult,
+  ShellPolicy,
 } from "@rf/contracts";
 
 /**
@@ -115,6 +116,28 @@ export async function mcpStatus(): Promise<McpStatus> {
   return normalizeMcpStatus(raw);
 }
 
+export async function shellPolicy(): Promise<ShellPolicy> {
+  const raw = await sidecarRequest("GET", "/v1/host/shell");
+  return {
+    enabled: bool(raw.enabled),
+    label: str(raw.label, ""),
+    bashForbidden: bool(raw.bashForbidden),
+    powershellForbidden: bool(raw.powershellForbidden),
+    note: str(raw.note, ""),
+  };
+}
+
+export async function setShellPolicy(enabled: boolean): Promise<ShellPolicy> {
+  const raw = await sidecarRequest("POST", "/v1/host/shell", { enabled });
+  return {
+    enabled: bool(raw.enabled),
+    label: str(raw.label, ""),
+    bashForbidden: bool(raw.bashForbidden),
+    powershellForbidden: bool(raw.powershellForbidden),
+    note: str(raw.note, ""),
+  };
+}
+
 export const tauriClient: WorkbenchClient = {
   bootstrap,
   listRuns,
@@ -129,6 +152,8 @@ export const tauriClient: WorkbenchClient = {
   getProviderStatus,
   setProviderConfig,
   testProviderConnection,
+  shellPolicy,
+  setShellPolicy,
 };
 
 // ------------------------------------------------------------ live harness (P1)

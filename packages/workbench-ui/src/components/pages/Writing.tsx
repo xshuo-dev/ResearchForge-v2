@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 
 import type { ThesisWritingResult, ThesisWorkspace } from "../../../../contracts/ts/index";
 import { useWorkbench } from "../WorkbenchContext";
+import { useT } from "../../lib/i18n";
 import { useAsync } from "../../lib/useAsync";
 import { setQueryParam, useQueryParam } from "../../lib/router";
 import { PageBody, PageHeader, LiveGuard } from "./Page";
@@ -11,14 +12,15 @@ import { Field, Select } from "../ui/Form";
 import { Tabs } from "../ui/Nav";
 
 const MODES = [
-  { value: "draft", label: "起草" },
-  { value: "rewrite", label: "改写" },
-  { value: "expand", label: "扩写" },
-  { value: "polish", label: "润色" },
+  { value: "draft", label: "writing.modeDraft" },
+  { value: "rewrite", label: "writing.modeRewrite" },
+  { value: "expand", label: "writing.modeExpand" },
+  { value: "polish", label: "writing.modePolish" },
 ];
 
 export default function Writing() {
   const { live, notify, navigate } = useWorkbench();
+  const t = useT();
   const seededProject = useQueryParam("project");
   const [projectId, setProjectId] = useState(seededProject);
   const [chapterId, setChapterId] = useState("");
@@ -58,12 +60,12 @@ export default function Writing() {
       setTab("result");
       if (save) {
         thesis.reload();
-        notify({ tone: "ok", title: "已保存到章节", message: `版本 ${output.version ?? "—"}` });
+        notify({ tone: "ok", title: t("writing.savedToChapter"), message: `${t("writing.version")} ${output.version ?? "—"}` });
       } else {
-        notify({ tone: "info", title: "AI 已生成", message: `${output.totalTokens} tokens · ${output.elapsedMs}ms` });
+        notify({ tone: "info", title: t("writing.generated"), message: `${output.totalTokens} tokens · ${output.elapsedMs}ms` });
       }
     } catch (cause) {
-      notify({ tone: "bad", title: "生成失败", message: live.errorMessage(cause) });
+      notify({ tone: "bad", title: t("writing.failed"), message: live.errorMessage(cause) });
     } finally {
       setBusy(false);
     }
@@ -71,14 +73,14 @@ export default function Writing() {
 
   return (
     <>
-      <PageHeader icon="writing" title="AI 写作" subtitle="AI 起草、改写、扩写与润色，输出需人工审阅后保存" />
+      <PageHeader icon="writing" title={t("writing.title")} subtitle={t("writing.subtitle")} />
       <PageBody>
-        <LiveGuard live={Boolean(live)} title="需要本地运行时" message="AI 写作调用本机模型提供方，当前宿主没有可用运行时。" />
+        <LiveGuard live={Boolean(live)} title={t("writing.needRuntime")} message={t("writing.needRuntimeMsg")} />
         {live ? (
           <div className="rf-writing">
-            <DataCard title="写作配置" icon="writing" subtitle="选择项目与章节，描述写作要求">
+            <DataCard title={t("writing.configTitle")} icon="writing" subtitle={t("writing.configSub")}>
               <div className="rf-field-row">
-                <Field label="项目" required>
+                <Field label={t("writing.project")} required>
                   <Select
                     value={projectId}
                     onChange={(event) => {
@@ -89,7 +91,7 @@ export default function Writing() {
                     options={(projects.data ?? []).map((project) => ({ value: project.id, label: project.name }))}
                   />
                 </Field>
-                <Field label="章节" required>
+                <Field label={t("writing.chapter")} required>
                   <Select
                     value={chapterId}
                     onChange={(event) => {
@@ -100,33 +102,33 @@ export default function Writing() {
                   />
                 </Field>
               </div>
-              <Field label="写作模式" required>
-                <Select value={mode} onChange={(event) => setMode(event.target.value)} options={MODES} />
+              <Field label={t("writing.mode")} required>
+                <Select value={mode} onChange={(event) => setMode(event.target.value)} options={MODES.map((m) => ({ value: m.value, label: t(m.label as string) }))} />
               </Field>
-              <Field label="写作要求" required hint="AI 会据此生成或修改章节内容，请明确主题、结构与篇幅。">
+              <Field label={t("writing.requirement")} required hint={t("writing.requirementHint")}>
                 <textarea
                   className="rf-textarea"
                   rows={4}
                   value={requirement}
                   onChange={(event) => setRequirement(event.target.value)}
-                  placeholder="例如：围绕知识图谱在教育中的应用，撰写 1200 字的引言，含研究背景与问题陈述。"
+                  placeholder={t("writing.requirementPh")}
                 />
               </Field>
               <div className="rf-form-actions">
-                <Button icon="spark" onClick={() => void run(false)} disabled={busy || !projectId || !chapterId || !requirement.trim()}>生成预览</Button>
-                <Button variant="primary" icon="save" onClick={() => void run(true)} disabled={busy || !projectId || !chapterId || !requirement.trim()} loading={busy}>应用并保存</Button>
+                <Button icon="spark" onClick={() => void run(false)} disabled={busy || !projectId || !chapterId || !requirement.trim()}>{t("writing.preview")}</Button>
+                <Button variant="primary" icon="save" onClick={() => void run(true)} disabled={busy || !projectId || !chapterId || !requirement.trim()} loading={busy}>{t("writing.applySave")}</Button>
               </div>
             </DataCard>
 
             <DataCard
-              title="写作输出"
+              title={t("writing.outputTitle")}
               icon="eye"
-              subtitle="AI 生成内容未经人工确认不会写入章节"
+              subtitle={t("writing.outputSub")}
               actions={
                 <Tabs
                   items={[
-                    { id: "compose", label: "撰写" },
-                    { id: "result", label: "输出" },
+                    { id: "compose", label: t("writing.tabCompose") },
+                    { id: "result", label: t("writing.tabResult") },
                   ]}
                   value={tab}
                   onChange={setTab}
@@ -140,23 +142,23 @@ export default function Writing() {
                   {projectId && !thesis.loading && chapters.length === 0 ? (
                     <EmptyState
                       icon="thesis"
-                      title="该章节结构尚未创建"
-                      message="先到论文工作台生成大纲与章节，再回到这里写作。"
-                      action={<Button icon="thesis" onClick={() => navigate(`/thesis?project=${projectId}`)}>打开论文工作台</Button>}
+                      title={t("writing.noChapters")}
+                      message={t("writing.noChaptersMsg")}
+                      action={<Button icon="thesis" onClick={() => navigate(`/thesis?project=${projectId}`)}>{t("writing.openThesis")}</Button>}
                     />
                   ) : (
-                    <p className="rf-hint">填写写作要求后点击“生成预览”，结果会显示在“输出”页，确认后再保存。</p>
-                  )}
+                    <p className="rf-hint">{t("writing.composeHint")}</p>
+                  )}}
                 </>
               ) : !result ? (
-                <EmptyState icon="writing" title="暂无输出" message="生成后在此查看 AI 文本。" />
+                <EmptyState icon="writing" title={t("writing.noOutput")} message={t("writing.noOutputMsg")} />
               ) : (
                 <>
                   <div className="rf-result-meta">
                     <StatusBadge tone="info" label={result.mode} dot />
                     <span>{result.provider} · {result.model}</span>
                     <span>{result.totalTokens} tokens</span>
-                    {result.saved ? <StatusBadge tone="ok" label="已保存" /> : <StatusBadge tone="warn" label="未保存" />}
+                    {result.saved ? <StatusBadge tone="ok" label={t("writing.saved")} /> : <StatusBadge tone="warn" label={t("writing.unsaved")} />}}
                   </div>
                   <pre className="rf-result-text">{result.text}</pre>
                 </>

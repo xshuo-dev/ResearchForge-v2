@@ -1,12 +1,15 @@
 import { useWorkbench } from "../WorkbenchContext";
 import { useAsync } from "../../lib/useAsync";
+import { useT } from "../../lib/i18n";
 import { formatBytes, formatTime } from "../../lib/format";
 import type { HostInfo, RuntimeInfo } from "../../../../contracts/ts/index";
 import { PageBody, PageHeader, PageGrid, StatCard, DevStatus, SectionTitle } from "./Page";
 import { DataCard, EmptyState, ErrorState, LoadingState, ProgressBar } from "../ui/Data";
+import { ResourceTrendCard } from "../ui/ResourceTrend";
 
 export default function Usage() {
   const { live, client } = useWorkbench();
+  const t = useT();
 
   const runtime = useAsync(
     () => (live?.runtimeInfo ? live.runtimeInfo() : client.runtimeInfo ? client.runtimeInfo() : Promise.resolve<RuntimeInfo | null>(null)),
@@ -22,64 +25,68 @@ export default function Usage() {
 
   return (
     <>
-      <PageHeader icon="usage" title="用量与计费" subtitle="运行时用量、本地诊断与主机资源" />
+      <PageHeader icon="usage" title={t("usage.title")} subtitle={t("usage.subtitle")} />
       <PageBody>
         <PageGrid cols={4}>
-          <StatCard label="运行时" value={info?.status ?? "—"} hint={info?.processId ? `PID ${info.processId}` : "未连接"} icon="runtime" tone={info?.status === "live" ? "ok" : "warn"} />
-          <StatCard label="主机" value={hostInfo?.os.hostname ?? "—"} hint={hostInfo?.os.platform ?? "未读取"} icon="chip" />
-          <StatCard label="内存占用" value={hostInfo ? `${Math.round(hostInfo.memory.usedPercent)}%` : "—"} hint={hostInfo ? formatBytes(hostInfo.memory.totalBytes - hostInfo.memory.availableBytes) : undefined} icon="activity" tone="accent" />
-          <StatCard label="CPU 使用" value={hostInfo ? `${Math.round(hostInfo.cpu.usagePercent)}%` : "—"} hint={hostInfo?.cpu.logical ? `${hostInfo.cpu.logical} 逻辑核` : undefined} icon="chart" />
+          <StatCard label={t("usage.runtime")} value={info?.status ?? "—"} hint={info?.processId ? `PID ${info.processId}` : t("usage.notConnected")} icon="runtime" tone={info?.status === "live" ? "ok" : "warn"} />
+          <StatCard label={t("usage.host")} value={hostInfo?.os.hostname ?? "—"} hint={hostInfo?.os.platform ?? t("usage.notRead")} icon="chip" />
+          <StatCard label={t("usage.memory")} value={hostInfo ? `${Math.round(hostInfo.memory.usedPercent)}%` : "—"} hint={hostInfo ? formatBytes(hostInfo.memory.totalBytes - hostInfo.memory.availableBytes) : undefined} icon="activity" tone="accent" />
+          <StatCard label={t("usage.cpu")} value={hostInfo ? `${Math.round(hostInfo.cpu.usagePercent)}%` : "—"} hint={hostInfo?.cpu.logical ? `${hostInfo.cpu.logical} ${t("usage.cpuLogical")}` : undefined} icon="chart" />
         </PageGrid>
 
         <div className="rf-spacer-md" />
 
         <DevStatus
           icon="usage"
-          title="云端用量与计费尚未接入"
-          message="当前仅展示本机运行时与主机资源的只读诊断。云端账单、配额与计费明细将在接入云控制台契约后提供。"
-          hint="此处不显示任何预估或占位金额，避免误导。"
+          title={t("usage.cloud.title")}
+          message={t("usage.cloud.message")}
+          hint={t("usage.cloud.hint")}
         />
 
         <div className="rf-spacer-md" />
 
-        <SectionTitle title="主机资源" hint="本机 CPU、内存与磁盘" />
+        <SectionTitle title={t("usage.hostResources")} hint={t("usage.hostResourcesHint")} />
         <PageGrid cols={2}>
-          <DataCard title="内存" icon="activity" subtitle="物理内存使用">
+          <DataCard title={t("usage.memoryCard")} icon="activity" subtitle={t("usage.memoryCardSub")}>
             {host.loading ? (
-              <LoadingState label="读取主机…" />
+              <LoadingState label={t("usage.readingHost")} />
             ) : host.error ? (
               <ErrorState message={host.error} onRetry={host.reload} />
             ) : hostInfo ? (
               <>
-                <ProgressBar value={hostInfo.memory.usedPercent} label="已用" showValue tone="accent" />
+                <ProgressBar value={hostInfo.memory.usedPercent} label={t("usage.memoryUsed")} showValue tone="accent" />
                 <div className="rf-card-foot">
-                  <span className="rf-hint">共 {formatBytes(hostInfo.memory.totalBytes)} · 可用 {formatBytes(hostInfo.memory.availableBytes)}</span>
+                  <span className="rf-hint">{t("usage.memoryTotal")} {formatBytes(hostInfo.memory.totalBytes)} · {t("usage.memoryAvail")} {formatBytes(hostInfo.memory.availableBytes)}</span>
                 </div>
               </>
             ) : (
-              <EmptyState icon="activity" title="该宿主不提供主机信息" message="只有拥有本地运行时的桌面宿主才会提供主机诊断。" />
+              <EmptyState icon="activity" title={t("usage.hostEmptyTitle")} message={t("usage.hostEmptyMessage")} />
             )}
           </DataCard>
 
-          <DataCard title="磁盘与运行时" icon="folder" subtitle="工作区磁盘与解释器">
+          <DataCard title={t("usage.diskRuntime")} icon="folder" subtitle={t("usage.diskRuntimeSub")}>
             {info ? (
               <ul className="rf-kv-list">
-                <li><span>运行时</span><strong>{info.status}</strong></li>
-                <li><span>解释器</span><code>{info.runtime?.pythonPath ?? "—"}</code></li>
-                <li><span>工作区根</span><code>{info.workspaceRoot}</code></li>
-                <li><span>采集时间</span><strong>{formatTime(info.capturedAtUnix * 1000)}</strong></li>
+                <li><span>{t("usage.runtimeCard")}</span><strong>{info.status}</strong></li>
+                <li><span>{t("usage.interpreter")}</span><code>{info.runtime?.pythonPath ?? "—"}</code></li>
+                <li><span>{t("usage.workspaceRoot")}</span><code>{info.workspaceRoot}</code></li>
+                <li><span>{t("usage.capturedAt")}</span><strong>{formatTime(info.capturedAtUnix * 1000)}</strong></li>
                 {hostInfo?.disk ? (
                   <li>
-                    <span>磁盘 {hostInfo.disk.root}</span>
-                    <strong>{formatBytes(hostInfo.disk.freeBytes)} 可用</strong>
+                    <span>{t("usage.disk")} {hostInfo.disk.root}</span>
+                    <strong>{formatBytes(hostInfo.disk.freeBytes)} {t("usage.diskFree")}</strong>
                   </li>
                 ) : null}
               </ul>
             ) : (
-              <EmptyState icon="folder" title="未连接运行时" message="连接本机运行时后显示磁盘与解释器信息。" />
+              <EmptyState icon="folder" title={t("usage.notConnectedRuntime")} message={t("usage.notConnectedMsg")} />
             )}
           </DataCard>
         </PageGrid>
+
+        <div className="rf-spacer-md" />
+
+        <ResourceTrendCard hostInfo={hostInfo} loading={host.loading} error={host.error} onRetry={host.reload} />
       </PageBody>
     </>
   );

@@ -2,6 +2,7 @@ import { useState } from "react";
 
 import type { PdfPageView } from "../../../../contracts/ts/index";
 import { useWorkbench } from "../WorkbenchContext";
+import { useT } from "../../lib/i18n";
 import { useAsync } from "../../lib/useAsync";
 import { PageBody, PageHeader, LiveGuard, SectionTitle } from "./Page";
 import { DataCard, EmptyState, ErrorState, LoadingState, StatusBadge } from "../ui/Data";
@@ -10,6 +11,7 @@ import { Field, Input, Select } from "../ui/Form";
 
 export default function PdfReader() {
   const { live } = useWorkbench();
+  const t = useT();
   const [projectId, setProjectId] = useState("");
   const [rel, setRel] = useState("");
   const [view, setView] = useState<PdfPageView | null>(null);
@@ -35,42 +37,42 @@ export default function PdfReader() {
 
   return (
     <>
-      <PageHeader icon="pdf" title="PDF 阅读" subtitle="解析项目 PDF，抽取页面锚点与段落" />
+      <PageHeader icon="pdf" title={t("pdf.title")} subtitle={t("pdf.subtitle")} />
       <PageBody>
-        <LiveGuard live={Boolean(live)} title="需要本地运行时" message="PDF 解析依赖本机侧车进程，当前宿主没有可用运行时。" />
+        <LiveGuard live={Boolean(live)} title={t("pdf.needRuntime")} message={t("pdf.needRuntimeMsg")} />
         {live ? (
           <div className="rf-writing">
-            <DataCard title="打开 PDF" icon="pdf" subtitle="选择项目并输入工作区内的 PDF 路径">
+            <DataCard title={t("pdf.open")} icon="pdf" subtitle={t("pdf.openSub")}>
               <div className="rf-field-row">
-                <Field label="项目" required>
+                <Field label={t("pdf.project")} required>
                   <Select
                     value={projectId}
                     onChange={(event) => setProjectId(event.target.value)}
                     options={(projects.data ?? []).map((project) => ({ value: project.id, label: project.name }))}
                   />
                 </Field>
-                <Field label="PDF 路径" required hint="相对项目工作区的路径，例如 papers/intro.pdf">
+                <Field label={t("pdf.path")} required hint={t("pdf.pathHint")}>
                   <Input icon="file" value={rel} onChange={(event) => setRel(event.target.value)} placeholder="papers/intro.pdf" />
                 </Field>
               </div>
               <div className="rf-form-actions">
-                <Button icon="pdf" variant="primary" onClick={() => void load()} loading={loading} disabled={!projectId || !rel.trim()}>解析</Button>
+                <Button icon="pdf" variant="primary" onClick={() => void load()} loading={loading} disabled={!projectId || !rel.trim()}>{t("pdf.parse")}</Button>
               </div>
             </DataCard>
 
-            <DataCard title="解析结果" icon="eye" subtitle="页面、锚点与可引用段落">
+            <DataCard title={t("pdf.results")} icon="eye" subtitle={t("pdf.resultsSub")}>
               {loading ? (
-                <LoadingState label="解析中…" />
+                <LoadingState label={t("pdf.parsing")} />
               ) : error ? (
                 <ErrorState message={error} onRetry={() => void load()} />
               ) : !view ? (
-                <EmptyState icon="pdf" title="尚未解析" message="输入 PDF 路径后开始解析。" />
+                <EmptyState icon="pdf" title={t("pdf.notParsed")} message={t("pdf.notParsedMsg")} />
               ) : (
                 <>
                   <div className="rf-result-meta">
-                    <StatusBadge tone="accent" label={`${view.pages} 页`} dot />
-                    <span>{view.anchors.length} 个锚点</span>
-                    <span>{view.paragraphs.length} 段</span>
+                    <StatusBadge tone="accent" label={t("pdf.pages", { n: view.pages })} dot />
+                    <span>{t("pdf.anchors", { n: view.anchors.length })}</span>
+                    <span>{t("pdf.paragraphs", { n: view.paragraphs.length })}</span>
                   </div>
                   {view.notes.length ? (
                     <ul className="rf-note-list">
@@ -79,9 +81,9 @@ export default function PdfReader() {
                       ))}
                     </ul>
                   ) : null}
-                  <SectionTitle title="锚点" />
+                  <SectionTitle title={t("pdf.anchorTitle")} />
                   {view.anchors.length === 0 ? (
-                    <p className="rf-hint">未抽取到可定位锚点。</p>
+                    <p className="rf-hint">{t("pdf.noAnchors")}</p>
                   ) : (
                     <ul className="rf-anchor-list">
                       {view.anchors.map((anchor, index) => (
@@ -93,7 +95,7 @@ export default function PdfReader() {
                     </ul>
                   )}
                   <div className="rf-spacer-sm" />
-                  <SectionTitle title="段落" />
+                  <SectionTitle title={t("pdf.paragraphTitle")} />
                   <ul className="rf-para-list">
                     {view.paragraphs.map((paragraph, index) => (
                       <li key={index}>

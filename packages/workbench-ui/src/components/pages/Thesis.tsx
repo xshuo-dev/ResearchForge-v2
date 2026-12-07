@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
 
 import { useWorkbench } from "../WorkbenchContext";
+import { useT } from "../../lib/i18n";
 import { setQueryParam, useQueryParam } from "../../lib/router";
 import { ThesisPanel } from "../ThesisPanel";
 import { LiveGuard, PageBody, PageHeader } from "./Page";
 
 export default function Thesis() {
   const { live, navigate } = useWorkbench();
+  const t = useT();
   const seededProject = useQueryParam("project");
   const [projectId, setProjectId] = useState(seededProject);
 
@@ -15,12 +17,12 @@ export default function Thesis() {
 
   return (
     <>
-      <PageHeader icon="thesis" title="论文工作台" subtitle="章节编辑、模板编号、文献证据与 Word 导出" />
+      <PageHeader icon="thesis" title={t("th.title")} subtitle={t("th.subtitle")} />
       <PageBody padded={false}>
         <LiveGuard
           live={Boolean(live)}
-          title="需要本地运行时"
-          message="论文工作台依赖本机侧车进程读写章节与导出文档。"
+          title={t("th.needRuntime")}
+          message={t("th.needRuntimeMsg")}
         />
         {live ? (
           <ThesisPanel

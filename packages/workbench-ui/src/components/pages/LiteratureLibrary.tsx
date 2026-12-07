@@ -8,9 +8,11 @@ import type {
 } from "../../../../contracts/ts/index";
 import { useWorkbench } from "../WorkbenchContext";
 import { useAsync } from "../../lib/useAsync";
+import { useT } from "../../lib/i18n";
 import { EmptyState, ErrorState, LoadingState, StatusBadge } from "../ui/Data";
 import { Button } from "../ui/Button";
 import { Field, Input, SearchBar } from "../ui/Form";
+import { CitationNetwork, type CitationEdge, type CitationNode } from "../ui/CitationNetwork";
 
 const TRUST_TONE: Record<string, "ok" | "warn" | "bad" | "info" | "mute" | "accent"> = {
   peer_reviewed: "ok",
@@ -18,6 +20,21 @@ const TRUST_TONE: Record<string, "ok" | "warn" | "bad" | "info" | "mute" | "acce
   preprint: "warn",
   unknown: "mute",
 };
+
+/** LiteratureWork has no relation fields, so edges are derived from shared keywords. */
+function citationEdges(works: LiteratureWork[]): CitationEdge[] {
+  const edges: { from: string; to: string; shared: number }[] = [];
+  for (let i = 0; i < works.length; i += 1) {
+    for (let j = i + 1; j < works.length; j += 1) {
+      const shared = works[i].keywords.filter((keyword) => works[j].keywords.includes(keyword));
+      if (shared.length > 0) edges.push({ from: works[i].itemId, to: works[j].itemId, shared: shared.length });
+    }
+  }
+  return edges
+    .sort((a, b) => b.shared - a.shared)
+    .slice(0, 24)
+    .map(({ from, to }) => ({ from, to }));
+}
 
 export default function LiteratureLibrary({
   projectId,
@@ -27,6 +44,7 @@ export default function LiteratureLibrary({
   onMutated: () => void;
 }) {
   const { live, notify } = useWorkbench();
+  const t = useT();
   const [query, setQuery] = useState("");
   const [collectDoi, setCollectDoi] = useState("");
   const [selected, setSelected] = useState<LiteratureWork | null>(null);
@@ -50,10 +68,10 @@ export default function LiteratureLibrary({
     try {
       const result = await live.searchLiterature(projectId, { query: query.trim(), collect: true });
       const hits = (result.search as { works?: LiteratureWork[] }).works ?? [];
-      notify({ tone: "ok", title: "检索完成", message: `命中 ${hits.length} 条，已去重收藏` });
+      notify({ tone: "ok", title: t("lit.searchDone"), message: t("lit.searchDoneNote", { count: hits.length }) });
       works.reload();
     } catch (cause) {
-      notify({ tone: "bad", title: "检索失败", message: live.errorMessage(cause) });
+      notify({ tone: "bad", title: t("lit.searchFailed"), message: live.errorMessage(cause) });
     }
   };
 
@@ -62,10 +80,10 @@ export default function LiteratureLibrary({
     try {
       const result = await live.fetchLiteratureByDoi(projectId, { doi: collectDoi.trim(), collect: true });
       const hits = (result.fetch as { works?: LiteratureWork[] }).works ?? [];
-      notify({ tone: "ok", title: "DOI 获取完成", message: `命中 ${hits.length} 条` });
+      notify({ tone: "ok", title: t("lit.doiDone"), message: t("lit.doiDoneNote", { count: hits.length }) });
       works.reload();
     } catch (cause) {
-      notify({ tone: "bad", title: "DOI 获取失败", message: live.errorMessage(cause) });
+      notify({ tone: "bad", title: t("lit.doiFailed"), message: live.errorMessage(cause) });
     }
   };
 
@@ -76,7 +94,7 @@ export default function LiteratureLibrary({
       setNoteBody("");
       notes.reload();
     } catch (cause) {
-      notify({ tone: "bad", title: "笔记保存失败", message: live.errorMessage(cause) });
+      notify({ tone: "bad", title: t("lit.noteSavedFailed"), message: live.errorMessage(cause) });
     }
   };
 
@@ -86,9 +104,9 @@ export default function LiteratureLibrary({
     try {
       const result = await live.readLiterature(projectId, selected.itemId, { text: "" });
       setReading(result);
-      notify({ tone: "ok", title: "文献阅读完成", message: `提取 ${result.fields.length} 个字段（${result.source}）` });
+      notify({ tone: "ok", title: t("lit.readingDone"), message: t("lit.readingDoneNote", { count: result.fields.length, source: result.source }) });
     } catch (cause) {
-      notify({ tone: "bad", title: "阅读失败", message: live.errorMessage(cause) });
+      notify({ tone: "bad", title: t("lit.readingFailed"), message: live.errorMessage(cause) });
     } finally {
       setReadingBusy(false);
     }
@@ -111,9 +129,9 @@ export default function LiteratureLibrary({
         if (!docPreview) setDocPreview(doc);
       }
       works.reload();
-      notify({ tone: "ok", title: "文档已导入", message: "已解析并纳入文献库" });
+      notify({ tone: "ok", title: t("lit.docImported"), message: t("lit.docImportedNote") });
     } catch (cause) {
-      notify({ tone: "bad", title: "导入失败", message: live.errorMessage(cause) });
+      notify({ tone: "bad", title: t("lit.docImportFailed"), message: live.errorMessage(cause) });
     } finally {
       setUploadBusy(false);
       onMutated();
@@ -122,19 +140,26 @@ export default function LiteratureLibrary({
 
   const filtered = works.data?.filter((work) => (query ? work.title.toLowerCase().includes(query.toLowerCase()) : true)) ?? [];
 
+  const citationNodes: CitationNode[] = (works.data ?? []).map((work) => ({
+    id: work.itemId,
+    label: work.title || t("lit.noTitle"),
+    tone: TRUST_TONE[work.sourceTrust] ?? "mute",
+  }));
+  const citationEdgeList = citationEdges(works.data ?? []);
+
   return (
     <section className="rf-section">
-      <h4 className="rf-section-title">文献库（{works.data?.length ?? 0}）</h4>
+      <h4 className="rf-section-title">{t("lit.libraryTitle", { count: works.data?.length ?? 0 })}</h4>
 
       <div className="rf-literature-toolbar">
-        <SearchBar value={query} onChange={setQuery} onSearch={() => void runSearch()} placeholder="关键词检索文献…" />
-        <Button variant="primary" icon="search" onClick={() => void runSearch()}>检索并收藏</Button>
-        <Field label="DOI 获取">
+        <SearchBar value={query} onChange={setQuery} onSearch={() => void runSearch()} placeholder={t("lit.searchPlaceholder")} />
+        <Button variant="primary" icon="search" onClick={() => void runSearch()}>{t("lit.searchAndCollect")}</Button>
+        <Field label={t("lit.doiField")}>
           <Input value={collectDoi} onChange={(event) => setCollectDoi(event.target.value)} placeholder="10.xxxx/yyyy" />
         </Field>
-        <Button onClick={() => void collectByDoi()}>按 DOI 收藏</Button>
+        <Button onClick={() => void collectByDoi()}>{t("lit.collectByDoi")}</Button>
         <label className="rf-upload-label">
-          上传文档
+          {t("lit.uploadDoc")}
           <input
             type="file"
             accept=".pdf,.docx"
@@ -146,21 +171,21 @@ export default function LiteratureLibrary({
       </div>
 
       {works.loading ? (
-        <LoadingState label="读取文献…" />
+        <LoadingState label={t("lit.readingWorks")} />
       ) : works.error ? (
         <ErrorState message={works.error} onRetry={works.reload} />
       ) : filtered.length === 0 ? (
-        <EmptyState icon="book" title="暂无文献" message="通过检索、DOI 获取或上传文档向文献库添加文献。" />
+        <EmptyState icon="book" title={t("lit.emptyTitle")} message={t("lit.emptyMessage")} />
       ) : (
         <ul className="rf-literature-list">
           {filtered.map((work) => (
             <li key={work.itemId}>
               <button className={`rf-literature-row ${selected?.itemId === work.itemId ? "is-selected" : ""}`} onClick={() => { setSelected(work); setReading(null); }}>
-                <span className="rf-literature-title">{work.title || "(无标题)"}</span>
+                <span className="rf-literature-title">{work.title || t("lit.noTitle")}</span>
                 <span className="rf-literature-meta">
                   {work.doi && <span className="rf-mono">{work.doi}</span>}
                   {work.year && <span>{work.year}</span>}
-                  <span>引用 {work.citationCount}</span>
+                  <span>{t("lit.citations", { count: work.citationCount })}</span>
                   <StatusBadge tone={TRUST_TONE[work.sourceTrust] ?? "mute"} label={work.sourceTrust} dot />
                 </span>
               </button>
@@ -169,24 +194,45 @@ export default function LiteratureLibrary({
         </ul>
       )}
 
+      {(works.data?.length ?? 0) > 0 && (
+        <>
+          <div className="rf-spacer-md" />
+          <h4 className="rf-section-title">{t("lit.citationNet")}</h4>
+          <div className="rf-card">
+            <header className="rf-card-head">
+              <div className="rf-card-title">
+                <div>
+                  <h3>{t("lit.citationNet")}</h3>
+                  <p>{t("lit.citationNetSub")}</p>
+                </div>
+              </div>
+            </header>
+            <div className="rf-card-body">
+              <CitationNetwork nodes={citationNodes} edges={citationEdgeList} />
+              <p className="rf-hint">{t("lit.citationNetHint")}</p>
+            </div>
+          </div>
+        </>
+      )}
+
       {selected && (
         <div className="rf-literature-detail">
           <h5 className="rf-detail-title">{selected.title}</h5>
-          <p className="rf-meta">作者：{selected.authors.join("、") || "未知"} · 期刊：{selected.venue || "未知"} · 来源可信度：{selected.sourceTrust}</p>
+          <p className="rf-meta">{t("lit.authors")}{selected.authors.join("、") || t("lit.authorsUnknown")} · {t("lit.venue")}{selected.venue || t("lit.authorsUnknown")} · {t("lit.trust")}{selected.sourceTrust}</p>
           {selected.abstract && <p className="rf-abstract">{selected.abstract}</p>}
           <div className="rf-literature-actions">
-            <Button onClick={() => void runReading()} loading={readingBusy}>阅读提取</Button>
+            <Button onClick={() => void runReading()} loading={readingBusy}>{t("lit.readExtract")}</Button>
           </div>
 
           {reading && (
             <div className="rf-reading-result">
-              <h6 className="rf-reading-title">结构化阅读（来源：{reading.source}，文本长度 {reading.sourceTextLength}）</h6>
+              <h6 className="rf-reading-title">{t("lit.readingResultTitle", { source: reading.source, length: reading.sourceTextLength })}</h6>
               <ul className="rf-reading-fields">
                 {reading.fields.map((field) => (
                   <li key={field.field}>
                     <span className="rf-reading-field-name">{field.field}</span>
-                    <span className="rf-reading-value">{field.value || "（原文无支撑）"}</span>
-                    <span className="rf-reading-confidence">置信度 {field.confidence.toFixed(2)}</span>
+                    <span className="rf-reading-value">{field.value || t("lit.noSupport")}</span>
+                    <span className="rf-reading-confidence">{t("lit.confidence")}{field.confidence.toFixed(2)}</span>
                   </li>
                 ))}
               </ul>
@@ -194,15 +240,15 @@ export default function LiteratureLibrary({
           )}
 
           <div className="rf-literature-notes">
-            <h5 className="rf-detail-title">文献笔记（{notes.data?.length ?? 0}）</h5>
-            <Field label="新增笔记">
-              <Input value={noteBody} onChange={(event) => setNoteBody(event.target.value)} placeholder="记录对该文献的理解…" />
+            <h5 className="rf-detail-title">{t("lit.notesTitle", { count: notes.data?.length ?? 0 })}</h5>
+            <Field label={t("lit.newNote")}>
+              <Input value={noteBody} onChange={(event) => setNoteBody(event.target.value)} placeholder={t("lit.notePlaceholder")} />
             </Field>
-            <Button onClick={() => void addNote()} disabled={!noteBody.trim()}>保存笔记</Button>
+            <Button onClick={() => void addNote()} disabled={!noteBody.trim()}>{t("lit.saveNote")}</Button>
             {notes.loading ? (
-              <LoadingState label="读取笔记…" />
+              <LoadingState label={t("lit.readingNotes")} />
             ) : (notes.data?.length ?? 0) === 0 ? (
-              <p className="rf-meta">暂无笔记。</p>
+              <p className="rf-meta">{t("lit.noNotes")}</p>
             ) : (
               <ul className="rf-note-list">
                 {notes.data?.map((note) => (
@@ -216,10 +262,10 @@ export default function LiteratureLibrary({
 
       {docPreview && (
         <div className="rf-document-result">
-          <h5 className="rf-detail-title">已导入文档：{docPreview.title || docPreview.relPath}</h5>
+          <h5 className="rf-detail-title">{t("lit.importedDoc", { title: docPreview.title || docPreview.relPath })}</h5>
           <p className="rf-meta">
-            类型 {docPreview.kind} · {docPreview.pageCount} 页 · {docPreview.sectionCount} 节 ·
-            {docPreview.textAvailable ? " 含原生文本" : " 无原生文本（可能为扫描件）"} · SHA {(docPreview.sha256 ?? "").slice(0, 12)}
+            {t("lit.docKind", { kind: docPreview.kind, pages: docPreview.pageCount, sections: docPreview.sectionCount })}
+            {docPreview.textAvailable ? t("lit.nativeText") : t("lit.noNativeText")} · SHA {(docPreview.sha256 ?? "").slice(0, 12)}
           </p>
         </div>
       )}
@@ -234,7 +280,7 @@ function fileToBase64(file: File): Promise<string> {
       const result = reader.result as string;
       resolve(result.split(",")[1] ?? "");
     };
-    reader.onerror = () => reject(new Error("读取文件失败"));
+    reader.onerror = () => reject(new Error(t("lit.readFileFailed")));
     reader.readAsDataURL(file);
   });
 }

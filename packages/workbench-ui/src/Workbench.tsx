@@ -23,6 +23,7 @@ import Topbar from "./components/Topbar";
 import { Toast } from "./components/ui/Overlay";
 import { ErrorBoundary } from "./components/ui/ErrorBoundary";
 import { LoadingState } from "./components/ui/Data";
+import { CommandPalette, type Command } from "./components/ui";
 import type { RuntimeMode } from "./components/ui/Harness";
 
 /**
@@ -55,6 +56,7 @@ const AgentSettings = lazy(() => import("./components/pages/AgentSettings"));
 const Runtime = lazy(() => import("./components/pages/Runtime"));
 const Usage = lazy(() => import("./components/pages/Usage"));
 const Settings = lazy(() => import("./components/pages/Settings"));
+const Welcome = lazy(() => import("./components/pages/Welcome"));
 
 /** The host may report history either bare or wrapped; never crash the tree. */
 function normalizeHistory(value: History | { entries?: History["entries"] } | null | undefined): History {
@@ -90,6 +92,7 @@ const PAGES: Record<string, ComponentType> = {
   "/runtime": Runtime,
   "/usage": Usage,
   "/settings": Settings,
+  "/welcome": Welcome,
 };
 
 // v2: the harness ships dark-first, so a stored preference from the old
@@ -126,6 +129,7 @@ export default function Workbench({ client: api, live }: WorkbenchProps) {
   const [collapsed, setCollapsed] = useState(false);
   const [currentProject, setCurrentProject] = useState<ProjectInfo | null>(null);
   const [provider, setProvider] = useState<ProviderStatus | null>(null);
+  const [paletteOpen, setPaletteOpen] = useState(false);
 
   const [route, navigate] = useRoute();
   const path = route.split("?")[0];
@@ -210,6 +214,18 @@ export default function Workbench({ client: api, live }: WorkbenchProps) {
     [api, navigate, runs],
   );
 
+  // Global ⌘K / Ctrl+K command palette; Escape is handled inside the panel.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setPaletteOpen((open) => !open);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
   const handleClearHistory = useCallback(async () => {
     try {
       const next = await api.clearHistory();
@@ -222,6 +238,15 @@ export default function Workbench({ client: api, live }: WorkbenchProps) {
 
   const nav = useMemo(() => findNav(activePath), [activePath]);
   const Page = useMemo(() => PAGES[activePath] ?? Dashboard, [activePath]);
+
+  // First-run onboarding: a fresh install with no runs and no history sees
+  // the three-step welcome instead of an empty dashboard.
+  const showWelcome =
+    !fatal &&
+    Boolean(boot) &&
+    runs.length === 0 &&
+    history.entries.length === 0 &&
+    (activePath === "/" || activePath === "/dashboard" || activePath === "/conversation");
 
   const contextValue = useMemo(
     () => ({
@@ -252,6 +277,41 @@ export default function Workbench({ client: api, live }: WorkbenchProps) {
       notify,
       refresh,
     ],
+  );
+
+  const quickCommands: Command[] = useMemo(
+    () => [
+      {
+        id: "theme",
+        label: theme === "dark" ? "切换到浅色主题" : "切换到深色主题",
+        hint: "外观",
+        icon: theme === "dark" ? "sun" : "moon",
+        group: "操作",
+        run: () => {
+          setTheme((current) => (current === "dark" ? "light" : "dark"));
+        },
+      },
+      {
+        id: "refresh",
+        label: "刷新数据",
+        hint: "重新读取运行与项目",
+        icon: "refresh",
+        group: "操作",
+        run: () => {
+          void refresh();
+          notify({ tone: "info", title: "正在刷新…" });
+        },
+      },
+      {
+        id: "settings",
+        label: "打开设置",
+        hint: "模型与外观",
+        icon: "settings",
+        group: "操作",
+        run: () => navigate("/settings"),
+      },
+    ],
+    [theme, navigate, refresh, notify],
   );
 
   if (fatal) {
@@ -308,13 +368,20 @@ export default function Workbench({ client: api, live }: WorkbenchProps) {
           <main className="rf-page-scroll">
             <ErrorBoundary resetKey={activePath}>
               <Suspense fallback={<LoadingState label="正在加载页面…" />}>
-                <Page />
+                {showWelcome ? <Welcome /> : <Page />}
               </Suspense>
             </ErrorBoundary>
           </main>
         </div>
 
         {toast ? <Toast tone={toast.tone} title={toast.title} message={toast.message} onClose={() => setToast(null)} /> : null}
+
+        <CommandPalette
+          open={paletteOpen}
+          onClose={() => setPaletteOpen(false)}
+          commands={quickCommands}
+          onNavigate={(path) => navigate(path)}
+        />
       </div>
     </WorkbenchContext.Provider>
   );

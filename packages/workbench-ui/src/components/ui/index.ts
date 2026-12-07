@@ -14,6 +14,7 @@ export {
   type BadgeTone,
 } from "./Data";
 export { TaskTimeline, AgentStatus, type TimelineStep, type TimelineStepState } from "./Flow";
+export { default as CommandPalette, type Command } from "./CommandPalette";
 export {
   RuntimeStatus,
   ModelBadge,

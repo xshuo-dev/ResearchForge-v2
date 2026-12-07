@@ -2,6 +2,7 @@ import { useState } from "react";
 
 import type { Preview, ProjectFile, ProjectInfo } from "../../../../contracts/ts/index";
 import { useWorkbench } from "../WorkbenchContext";
+import { useT } from "../../lib/i18n";
 import { useAsync } from "../../lib/useAsync";
 import { formatBytes, relativeTime } from "../../lib/format";
 import { PageBody, PageHeader, LiveGuard, PageGrid } from "./Page";
@@ -12,6 +13,7 @@ import PreviewOverlay from "../PreviewOverlay";
 
 export default function Knowledge() {
   const { live, notify, navigate } = useWorkbench();
+  const t = useT();
   const [projectId, setProjectId] = useState("");
   const [preview, setPreview] = useState<Preview | null>(null);
   const [previewPath, setPreviewPath] = useState("");
@@ -34,7 +36,7 @@ export default function Knowledge() {
       setPreview(await live.readProjectFile(projectId, rel));
     } catch (cause) {
       setPreview(null);
-      notify({ tone: "bad", title: "无法读取文件", message: live.errorMessage(cause) });
+      notify({ tone: "bad", title: t("kn.readFailed"), message: live.errorMessage(cause) });
     } finally {
       setPreviewLoading(false);
     }
@@ -42,27 +44,27 @@ export default function Knowledge() {
 
   return (
     <>
-      <PageHeader icon="knowledge" title="知识库" subtitle="项目工作区文件与文献知识沉淀" />
+      <PageHeader icon="knowledge" title={t("kn.title")} subtitle={t("kn.subtitle")} />
       <PageBody>
-        <LiveGuard live={Boolean(live)} title="需要本地运行时" message="知识库读写依赖本机侧车进程，当前宿主没有可用运行时。" />
+        <LiveGuard live={Boolean(live)} title={t("kn.needRuntime")} message={t("kn.needRuntimeMsg")} />
         {live ? (
           <div className="rf-writing">
-            <DataCard title="工作区" icon="knowledge" subtitle="选择项目以浏览其文件">
-              <Field label="项目" required>
+            <DataCard title={t("kn.workspace")} icon="knowledge" subtitle={t("kn.workspaceSub")}>
+              <Field label={t("kn.project")} required>
                 <Select
                   value={projectId}
                   onChange={(event) => { setProjectId(event.target.value); setPreview(null); }}
                   options={(projects.data ?? []).map((project) => ({ value: project.id, label: project.name }))}
                 />
               </Field>
-              {selected ? <p className="rf-hint">项目根目录：<code>{selected.root}</code></p> : null}
+              {selected ? <p className="rf-hint">{t("kn.rootOf")}<code>{selected.root}</code></p> : null}
             </DataCard>
 
-            <DataCard title="文件" icon="folder" subtitle={selected ? selected.name : "尚未选择项目"}>
+            <DataCard title={t("kn.files")} icon="folder" subtitle={selected ? selected.name : t("kn.noProject")}>
               {!projectId ? (
-                <EmptyState icon="folder" title="请选择项目" message="从工作区下拉中选择项目以浏览文件。" />
+                <EmptyState icon="folder" title={t("kn.pickProject")} message={t("kn.pickProjectMsg")} />
               ) : files.loading ? (
-                <LoadingState label="读取文件…" />
+                <LoadingState label={t("kn.loadingFiles")} />
               ) : files.error ? (
                 <ErrorState message={files.error} onRetry={files.reload} />
               ) : files.data && files.data.length ? (
@@ -80,21 +82,21 @@ export default function Knowledge() {
                   ))}
                 </ul>
               ) : (
-                <EmptyState icon="folder" title="暂无文件" message="该项目还没有文件。" />
+                <EmptyState icon="folder" title={t("kn.noFiles")} message={t("kn.noFilesMsg")} />
               )}
             </DataCard>
 
             <PageGrid cols={2}>
-              <DataCard title="知识入口" icon="literature" subtitle="文献与主张管理在各自页面完成">
-                <p className="rf-hint">本页聚焦工作区文件浏览；文献检索、事实主张与人工批注在以下页面完成：</p>
+              <DataCard title={t("kn.entries")} icon="literature" subtitle={t("kn.entriesSub")}>
+                <p className="rf-hint">{t("kn.entriesHint")}</p>
                 <ul className="rf-kv-list">
-                  <li><span>文献来源</span><Button size="sm" onClick={() => navigate("/literature")}>前往文献</Button></li>
-                  <li><span>事实主张</span><Button size="sm" onClick={() => navigate("/evidence")}>前往证据</Button></li>
-                  <li><span>人工批注</span><Button size="sm" onClick={() => navigate("/evidence")}>前往证据</Button></li>
+                  <li><span>{t("kn.literature")}</span><Button size="sm" onClick={() => navigate("/literature")}>{t("kn.goLiterature")}</Button></li>
+                  <li><span>{t("kn.claims")}</span><Button size="sm" onClick={() => navigate("/evidence")}>{t("kn.goEvidence")}</Button></li>
+                  <li><span>{t("kn.annotations")}</span><Button size="sm" onClick={() => navigate("/evidence")}>{t("kn.goEvidence")}</Button></li>
                 </ul>
               </DataCard>
 
-              <DataCard title="文件统计" icon="chart" subtitle="按体积排序">
+              <DataCard title={t("kn.stats")} icon="chart" subtitle={t("kn.statsSub")}>
                 {files.data && files.data.length ? (
                   <ul className="rf-kv-list">
                     {[...files.data].sort((a, b) => b.bytes - a.bytes).slice(0, 8).map((file) => (
@@ -105,7 +107,7 @@ export default function Knowledge() {
                     ))}
                   </ul>
                 ) : (
-                  <EmptyState icon="chart" title="暂无统计" message="选择项目后显示文件体积分布。" />
+                  <EmptyState icon="chart" title={t("kn.noStats")} message={t("kn.noStatsMsg")} />
                 )}
               </DataCard>
             </PageGrid>

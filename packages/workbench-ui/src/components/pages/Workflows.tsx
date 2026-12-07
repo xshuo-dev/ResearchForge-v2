@@ -1,15 +1,17 @@
 import { useWorkbench } from "../WorkbenchContext";
+import { useT } from "../../lib/i18n";
 import LivePanel from "../LivePanel";
 import { LiveGuard, PageBody, PageHeader } from "./Page";
 
 export default function Workflows() {
   const { live, navigate } = useWorkbench();
+  const t = useT();
 
   return (
     <>
-      <PageHeader icon="workflow" title="执行工作流" subtitle="启动本机任务与智能体运行，实时观察事件流" />
+      <PageHeader icon="workflow" title={t("wf.title")} subtitle={t("wf.subtitle")} />
       <PageBody padded={false}>
-        <LiveGuard live={Boolean(live)} title="需要本地运行时" message="执行工作流依赖本机侧车进程，当前宿主没有可用运行时。" />
+        <LiveGuard live={Boolean(live)} title={t("wf.needRuntime")} message={t("wf.needRuntimeMsg")} />
         {live ? (
           <LivePanel
             live={live}

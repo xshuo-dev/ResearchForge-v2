@@ -2,6 +2,7 @@ import { useState } from "react";
 
 import type { Approval, ResearchRun } from "../../../../contracts/ts/index";
 import { useWorkbench } from "../WorkbenchContext";
+import { useT } from "../../lib/i18n";
 import { useAsync } from "../../lib/useAsync";
 import { formatClock } from "../../lib/format";
 import { PageBody, PageHeader, LiveGuard, SectionTitle } from "./Page";
@@ -21,6 +22,7 @@ function detailText(item: Approval): string {
 
 export default function Review() {
   const { live, notify } = useWorkbench();
+  const t = useT();
   const [mode, setMode] = useState<"pending" | "all">("pending");
   const [busy, setBusy] = useState<string | null>(null);
   const [note, setNote] = useState("");
@@ -41,13 +43,13 @@ export default function Review() {
       const result = await live.decideApproval(approvalId, decision, note.trim() || undefined);
       notify({
         tone: decision === "approve" ? "ok" : "warn",
-        title: decision === "approve" ? "已批准" : "已拒绝",
-        message: result.applied ? "变更已生效" : result.reason ?? "已记录",
+        title: decision === "approve" ? t("review.approved") : t("review.denied"),
+        message: result.applied ? t("review.applied") : result.reason ?? t("review.recorded"),
       });
       setNote("");
       approvals.reload();
     } catch (cause) {
-      notify({ tone: "bad", title: "操作失败", message: live.errorMessage(cause) });
+      notify({ tone: "bad", title: t("review.opFailed"), message: live.errorMessage(cause) });
     } finally {
       setBusy(null);
     }
@@ -60,11 +62,11 @@ export default function Review() {
       await live.resumeResearchRun(run.runId, decision);
       notify({
         tone: decision === "approve" ? "ok" : "warn",
-        title: decision === "approve" ? "已批准，流程继续" : "已拒绝，报告不写出",
+        title: decision === "approve" ? t("review.approvedFlow") : t("review.rejectedFlow"),
       });
       research.reload();
     } catch (cause) {
-      notify({ tone: "bad", title: "操作失败", message: live.errorMessage(cause) });
+      notify({ tone: "bad", title: t("review.opFailed"), message: live.errorMessage(cause) });
     } finally {
       setBusy(null);
     }
@@ -74,28 +76,28 @@ export default function Review() {
 
   return (
     <>
-      <PageHeader icon="review" title="审核" subtitle="待决的人工审批与科研流程审核点" />
+      <PageHeader icon="review" title={t("review.title")} subtitle={t("review.subtitle")} />
       <PageBody>
-        <LiveGuard live={Boolean(live)} title="需要本地运行时" message="审批与科研审核依赖本机侧车进程，当前宿主没有可用运行时。" />
+        <LiveGuard live={Boolean(live)} title={t("review.needRuntime")} message={t("review.needRuntimeMsg")} />
         {live ? (
           <>
             <div className="rf-writing">
               <DataCard
-                title="人工审批"
-                subtitle="文件写入、删除与工具调用等待人工确认"
+                title={t("review.humanTitle")}
+                subtitle={t("review.humanSub")}
                 icon="review"
                 actions={
                   <select className="rf-select" value={mode} onChange={(event) => { setMode(event.target.value as "pending" | "all"); approvals.reload(); }}>
-                    <option value="pending">仅待决</option>
-                    <option value="all">全部</option>
+                    <option value="pending">{t("review.onlyPending")}</option>
+                    <option value="all">{t("review.all")}</option>
                   </select>
                 }
               >
-                <Field label="审批备注" hint="批准或拒绝时会一并记录，便于审计追溯。">
-                  <Input value={note} onChange={(event) => setNote(event.target.value)} placeholder="例如：已核对目标路径，允许写入" />
+                <Field label={t("review.note")} hint={t("review.noteHint")}>
+                  <Input value={note} onChange={(event) => setNote(event.target.value)} placeholder={t("review.notePh")} />
                 </Field>
                 {approvals.loading ? (
-                  <LoadingState label="读取审批…" />
+                  <LoadingState label={t("review.loadingApprovals")} />
                 ) : approvals.error ? (
                   <ErrorState message={approvals.error} onRetry={approvals.reload} />
                 ) : approvals.data && approvals.data.length ? (
@@ -108,20 +110,20 @@ export default function Review() {
                           <span className="rf-review-meta">{item.kind} · {formatClock(item.requestedAt)}</span>
                         </div>
                         <div className="rf-review-actions">
-                          <Button size="sm" icon="check" onClick={() => void decide(item.approvalId, "approve")} loading={busy === item.approvalId}>批准</Button>
-                          <Button size="sm" variant="danger" icon="close" onClick={() => void decide(item.approvalId, "deny")} loading={busy === item.approvalId}>拒绝</Button>
+                          <Button size="sm" icon="check" onClick={() => void decide(item.approvalId, "approve")} loading={busy === item.approvalId}>{t("review.approve")}</Button>
+                          <Button size="sm" variant="danger" icon="close" onClick={() => void decide(item.approvalId, "deny")} loading={busy === item.approvalId}>{t("review.deny")}</Button>
                         </div>
                       </li>
                     ))}
                   </ul>
                 ) : (
-                  <EmptyState icon="check" title="暂无待决审批" message="当前没有需要人工确认的文件或工具操作。" />
+                  <EmptyState icon="check" title={t("review.noPending")} message={t("review.noPendingMsg")} />
                 )}
               </DataCard>
 
-              <DataCard title="科研审核点" subtitle="需要人工决策才能继续的科研流程" icon="research">
+              <DataCard title={t("review.researchTitle")} subtitle={t("review.researchSub")} icon="research">
                 {research.loading ? (
-                  <LoadingState label="读取科研运行…" />
+                  <LoadingState label={t("review.loadingResearch")} />
                 ) : research.error ? (
                   <ErrorState message={research.error} onRetry={research.reload} />
                 ) : waiting.length ? (
@@ -129,27 +131,27 @@ export default function Review() {
                     {waiting.map((run) => (
                       <li key={run.runId} className="rf-review-item">
                         <div className="rf-review-main">
-                          <StatusBadge tone="warn" label="等待审核" dot />
+                          <StatusBadge tone="warn" label={t("review.waiting")} dot />
                           <span className="rf-review-title">{run.runId}</span>
                           <span className="rf-review-meta">{run.reportPath}</span>
                           {run.request ? <p className="rf-review-question">{run.request.question}</p> : null}
                         </div>
                         <div className="rf-review-actions">
-                          <Button size="sm" icon="check" onClick={() => void resume(run, "approve")} loading={busy === run.runId}>批准</Button>
-                          <Button size="sm" variant="danger" icon="close" onClick={() => void resume(run, "reject")} loading={busy === run.runId}>拒绝</Button>
+                          <Button size="sm" icon="check" onClick={() => void resume(run, "approve")} loading={busy === run.runId}>{t("review.approve")}</Button>
+                          <Button size="sm" variant="danger" icon="close" onClick={() => void resume(run, "reject")} loading={busy === run.runId}>{t("review.deny")}</Button>
                         </div>
                       </li>
                     ))}
                   </ul>
                 ) : (
-                  <EmptyState icon="research" title="暂无待审核流程" message="科研流程会在此列出需要人工决策的审核点。" />
+                  <EmptyState icon="research" title={t("review.noWaiting")} message={t("review.noWaitingMsg")} />
                 )}
               </DataCard>
             </div>
 
             <div className="rf-spacer-md" />
-            <SectionTitle title="已决审批" hint="本次会话内的审批记录" />
-            <DataCard title="决策历史" icon="clock">
+            <SectionTitle title={t("review.decidedTitle")} hint={t("review.decidedHint")} />
+            <DataCard title={t("review.history")} icon="clock">
               {approvals.data && approvals.data.length ? (
                 <ul className="rf-kv-list">
                   {approvals.data.slice().reverse().map((item) => (
@@ -160,7 +162,7 @@ export default function Review() {
                   ))}
                 </ul>
               ) : (
-                <EmptyState icon="clock" title="暂无记录" message="审批决策会在此留痕。" />
+                <EmptyState icon="clock" title={t("review.noHistory")} message={t("review.noHistoryMsg")} />
               )}
             </DataCard>
           </>

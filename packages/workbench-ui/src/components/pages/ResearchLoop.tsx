@@ -12,6 +12,7 @@ import { PageBody, PageHeader, PageGrid, StatCard, SectionTitle, LiveGuard } fro
 import { DataCard, EmptyState, ErrorState, LoadingState, ProgressBar, StatusBadge, Table, type TableColumn } from "../ui/Data";
 import { Button } from "../ui/Button";
 import { Field, Input, Select } from "../ui/Form";
+import { useT } from "../../lib/i18n";
 
 const STEP_TONE: Record<string, "ok" | "warn" | "bad" | "mute" | "info"> = {
   completed: "ok",
@@ -22,14 +23,80 @@ const STEP_TONE: Record<string, "ok" | "warn" | "bad" | "mute" | "info"> = {
   skipped: "mute",
 };
 
+/** Escape a string for LaTeX body text (ctex/UTF-8 friendly). */
+function texEscape(value: string): string {
+  return value
+    .replace(/\\/g, "\\textbackslash{}")
+    .replace(/[{}]/g, (ch) => `\\${ch}`)
+    .replace(/[$_&%#]/g, (ch) => `\\${ch}`);
+}
+
+/** Escape a string for a BibTeX field value. */
+function bibtexEscape(value: string): string {
+  return value.replace(/["{}]/g, (ch) => `\\${ch}`);
+}
+
+/** Build a minimal compilable LaTeX article from a finished loop run. */
+function latexFromRun(run: ResearchLoopRun, steps: ResearchLoopStep[]): string {
+  const title = run.topic.trim() || run.paperRef.trim() || "Research Report";
+  const done = steps.filter((step) => step.state === "completed");
+  const body = done.length
+    ? done
+        .map(
+          (step) =>
+            `\\section{${texEscape(step.name)}}\n\nTODO: ${texEscape(t("loop.texPlaceholder", { name: step.name }))}\n`,
+        )
+        .join("\n")
+    : "\\section{Results}\n\nNo completed steps yet.\n";
+  return [
+    "\\documentclass[12pt]{article}",
+    "\\usepackage[UTF8]{ctex}",
+    "\\usepackage{graphicx}",
+    `\\title{${texEscape(title)}}`,
+    "\\author{ResearchForge}",
+    "\\date{\\today}",
+    "\\begin{document}",
+    "\\maketitle",
+    "\\begin{abstract}",
+    texEscape(
+      t("loop.texAbstract", { id: run.runId, done: run.completedSteps, total: run.stepCount, state: run.state }),
+    ),
+    "\\end{abstract}",
+    body,
+    "\\end{document}",
+  ].join("\n");
+}
+
+/** Build a BibTeX entry from a loop run's paper reference / topic. */
+function bibtexFromRun(run: ResearchLoopRun): string {
+  const key =
+    (run.paperRef || run.topic || "researchforge")
+      .replace(/[^A-Za-z0-9]/g, "")
+      .toLowerCase() || "researchforge";
+  const title = run.topic.trim() || run.paperRef.trim() || "Untitled Research Report";
+  return [
+    `@article{${key},`,
+    `  title     = {${bibtexEscape(title)}},`,
+    "  author    = {ResearchForge},",
+    "  journal   = {ResearchForge Research Loop},",
+    `  year      = {${new Date().getFullYear()}},`,
+    `  note      = {Run ${run.runId}},`,
+    "}",
+  ].join("\n");
+}
+
 export default function ResearchLoop() {
   const { live, notify } = useWorkbench();
+  const t = useT();
   const [projectId, setProjectId] = useState("");
   const [topic, setTopic] = useState("");
   const [paperRef, setPaperRef] = useState("");
   const [format, setFormat] = useState<"docx" | "pdf">("docx");
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<ResearchLoopResult | null>(null);
+  const [latexOut, setLatexOut] = useState<string | null>(null);
+  const [bibtexOut, setBibtexOut] = useState<string | null>(null);
+  const [copied, setCopied] = useState<string | null>(null);
 
   const projects = useAsync(
     () => (live ? live.searchProjects("") : Promise.resolve<ProjectInfo[]>([])),
@@ -54,11 +121,11 @@ export default function ResearchLoop() {
       runs.reload();
       notify({
         tone: next.run.blockedSteps || next.run.failedSteps ? "warn" : "ok",
-        title: `科研闭环 · ${next.run.state}`,
-        message: `${next.run.completedSteps}/${next.run.stepCount} 步完成`,
+        title: t("loop.loopDone", { state: next.run.state }),
+        message: t("loop.stepsDone", { done: next.run.completedSteps, total: next.run.stepCount }),
       });
     } catch (cause) {
-      notify({ tone: "bad", title: "科研闭环执行失败", message: live.errorMessage(cause) });
+      notify({ tone: "bad", title: t("loop.executionFailed"), message: live.errorMessage(cause) });
     } finally {
       setBusy(false);
     }
@@ -71,26 +138,38 @@ export default function ResearchLoop() {
       const next = await live.resumeResearchLoop(projectId, runId);
       setResult(next);
       runs.reload();
-      notify({ tone: "ok", title: "已从断点恢复", message: `${next.run.completedSteps}/${next.run.stepCount} 步完成` });
+      notify({ tone: "ok", title: t("loop.resumed"), message: t("loop.stepsDone", { done: next.run.completedSteps, total: next.run.stepCount }) });
     } catch (cause) {
-      notify({ tone: "bad", title: "恢复失败", message: live.errorMessage(cause) });
+      notify({ tone: "bad", title: t("loop.resumeFailed"), message: live.errorMessage(cause) });
     } finally {
       setBusy(false);
     }
   };
 
+  const copyExport = async (kind: "latex" | "bibtex") => {
+    const text = kind === "latex" ? latexOut : bibtexOut;
+    if (!text) return;
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(kind);
+      window.setTimeout(() => setCopied(null), 1600);
+    } catch {
+      notify({ tone: "warn", title: t("loop.copyFailed"), message: t("loop.copyFailedMsg") });
+    }
+  };
+
   const stepColumns: TableColumn<ResearchLoopStep>[] = [
     { key: "ordinal", label: "#", width: "56px", align: "right" },
-    { key: "name", label: "步骤" },
+    { key: "name", label: t("loop.step") },
     {
       key: "state",
-      label: "状态",
+      label: t("loop.state"),
       width: "110px",
       render: (row) => <StatusBadge tone={STEP_TONE[row.state] ?? "mute"} label={row.state} dot />,
     },
     {
       key: "detail",
-      label: "详情",
+      label: t("loop.detail"),
       render: (row) => {
         const entries = Object.entries(row.detail ?? {});
         if (!entries.length) return "—";
@@ -100,20 +179,20 @@ export default function ResearchLoop() {
           .join(" · ");
       },
     },
-    { key: "error", label: "错误", render: (row) => row.error || "—" },
+    { key: "error", label: t("loop.error"), render: (row) => row.error || "—" },
   ];
 
   const runColumns: TableColumn<ResearchLoopRun>[] = [
     {
       key: "state",
-      label: "状态",
+      label: t("loop.stateCol"),
       width: "120px",
       render: (row) => <StatusBadge tone={STEP_TONE[row.state] ?? "mute"} label={row.state} dot />,
     },
-    { key: "topic", label: "课题", render: (row) => row.topic || "—" },
+    { key: "topic", label: t("loop.topic"), render: (row) => row.topic || "—" },
     {
       key: "progress",
-      label: "进度",
+      label: t("loop.progress"),
       width: "160px",
       render: (row) => (
         <ProgressBar
@@ -124,12 +203,12 @@ export default function ResearchLoop() {
     },
     {
       key: "blocked",
-      label: "阻塞/失败",
+      label: t("loop.blockedFailed"),
       width: "110px",
       align: "right",
       render: (row) => `${row.blockedSteps}/${row.failedSteps}`,
     },
-    { key: "createdAt", label: "时间", width: "180px" },
+    { key: "createdAt", label: t("loop.time"), width: "180px" },
   ];
 
   const active = result ?? null;
@@ -138,24 +217,24 @@ export default function ResearchLoop() {
     <>
       <PageHeader
         icon="research"
-        title="科研闭环工作台"
-        subtitle="自然语言课题 → 检索 → 证据 → 写作 → 质量门禁 → 交付"
+        title={t("loop.title")}
+        subtitle={t("loop.subtitle")}
         actions={
           <Button size="sm" icon="play" variant="primary" disabled={!projectId || busy} onClick={() => void start()}>
-            {busy ? "执行中…" : "启动闭环"}
+            {busy ? t("loop.running") : t("loop.startLoop")}
           </Button>
         }
       />
       <PageBody>
         <LiveGuard
           live={Boolean(live)}
-          title="需要本地运行时"
-          message="科研闭环由本机侧车编排，当前宿主没有可用运行时。"
+          title={t("loop.needLocalRuntime")}
+          message={t("loop.needLocalRuntimeMsg")}
         />
 
-        <DataCard title="闭环参数" icon="settings" subtitle="每一步都会落库，失败可断点恢复">
+        <DataCard title={t("loop.params")} icon="settings" subtitle={t("loop.paramsSub")}>
           <div className="rf-form-grid">
-            <Field label="科研项目" required>
+            <Field label={t("loop.project")} required>
               <Select
                 value={projectId}
                 onChange={(event) => {
@@ -165,13 +244,13 @@ export default function ResearchLoop() {
                 options={(projects.data ?? []).map((item) => ({ value: item.id, label: item.name || item.id }))}
               />
             </Field>
-            <Field label="研究课题">
-              <Input value={topic} onChange={(event) => setTopic(event.target.value)} placeholder="如：多模态检索增强生成" />
+            <Field label={t("loop.topic")}>
+              <Input value={topic} onChange={(event) => setTopic(event.target.value)} placeholder={t("loop.topicPlaceholder")} />
             </Field>
-            <Field label="论文标识">
+            <Field label={t("loop.paperRef")}>
               <Input value={paperRef} onChange={(event) => setPaperRef(event.target.value)} placeholder="paper-..." />
             </Field>
-            <Field label="导出格式">
+            <Field label={t("loop.exportFormat")}>
               <Select
                 value={format}
                 onChange={(event) => setFormat(event.target.value === "pdf" ? "pdf" : "docx")}
@@ -187,30 +266,30 @@ export default function ResearchLoop() {
 
         <div className="rf-spacer-md" />
 
-        <SectionTitle title="本次运行" />
+        <SectionTitle title={t("loop.currentRun")} />
         {busy ? (
-          <LoadingState label="执行科研闭环…" />
+          <LoadingState label={t("loop.executingLoop")} />
         ) : !active ? (
-          <EmptyState icon="research" title="暂无闭环运行" message="选择项目并启动闭环。" />
+          <EmptyState icon="research" title={t("loop.noRunTitle")} message={t("loop.noRunMsg")} />
         ) : (
           <>
             <PageGrid cols={4}>
-              <StatCard label="运行状态" value={active.run.state} icon="research" tone={STEP_TONE[active.run.state] ?? "mute"} />
-              <StatCard label="完成步骤" value={`${active.run.completedSteps}/${active.run.stepCount}`} icon="check" />
-              <StatCard label="阻塞步骤" value={active.run.blockedSteps} icon="alert" tone={active.run.blockedSteps ? "warn" : "ok"} />
-              <StatCard label="失败步骤" value={active.run.failedSteps} icon="alert" tone={active.run.failedSteps ? "bad" : "ok"} />
+              <StatCard label={t("loop.runState")} value={active.run.state} icon="research" tone={STEP_TONE[active.run.state] ?? "mute"} />
+              <StatCard label={t("loop.completedSteps")} value={`${active.run.completedSteps}/${active.run.stepCount}`} icon="check" />
+              <StatCard label={t("loop.blockedSteps")} value={active.run.blockedSteps} icon="alert" tone={active.run.blockedSteps ? "warn" : "ok"} />
+              <StatCard label={t("loop.failedSteps")} value={active.run.failedSteps} icon="alert" tone={active.run.failedSteps ? "bad" : "ok"} />
             </PageGrid>
 
             <div className="rf-spacer-sm" />
 
             <DataCard
-              title="步骤明细"
+              title={t("loop.stepDetail")}
               icon="workflow"
-              subtitle={`run ${active.run.runId}`}
+              subtitle={t("loop.run", { id: active.run.runId })}
               actions={
                 active.run.blockedSteps || active.run.failedSteps ? (
                   <Button size="sm" icon="refresh" disabled={busy} onClick={() => void resume(active.run.runId)}>
-                    断点恢复
+                    {t("loop.resume")}
                   </Button>
                 ) : null
               }
@@ -219,18 +298,68 @@ export default function ResearchLoop() {
                 columns={stepColumns}
                 rows={[...active.steps].sort((a, b) => a.ordinal - b.ordinal)}
                 rowKey={(row) => row.stepId}
-                empty={<EmptyState icon="inbox" title="暂无步骤" />}
+                empty={<EmptyState icon="inbox" title={t("loop.noSteps")} />}
               />
+            </DataCard>
+
+            <div className="rf-spacer-md" />
+
+            <DataCard
+              title={t("loop.academicExport")}
+              icon="save"
+              subtitle={t("loop.exportSub")}
+            >
+              <div className="rf-export-actions">
+                <Button
+                  size="sm"
+                  icon="save"
+                  variant="primary"
+                  onClick={() => setLatexOut(latexFromRun(active.run, active.steps))}
+                >
+                  {t("loop.genLatex")}
+                </Button>
+                <Button
+                  size="sm"
+                  icon="book"
+                  onClick={() => setBibtexOut(bibtexFromRun(active.run))}
+                >
+                  {t("loop.genBibtex")}
+                </Button>
+                {latexOut ? (
+                  <Button size="sm" icon="copy" onClick={() => void copyExport("latex")}>
+                    {copied === "latex" ? t("loop.copied") : t("loop.copyLatex")}
+                  </Button>
+                ) : null}
+                {bibtexOut ? (
+                  <Button size="sm" icon="copy" onClick={() => void copyExport("bibtex")}>
+                    {copied === "bibtex" ? t("loop.copied") : t("loop.copyBibtex")}
+                  </Button>
+                ) : null}
+              </div>
+              {latexOut ? (
+                <pre className="rf-export-pre">{latexOut}</pre>
+              ) : null}
+              {bibtexOut ? (
+                <pre className="rf-export-pre rf-export-pre--bib">{bibtexOut}</pre>
+              ) : null}
+              {!latexOut && !bibtexOut ? (
+                <EmptyState
+                  icon="save"
+                  title={t("loop.noExportTitle")}
+                  message={t("loop.noExportMsg")}
+                />
+              ) : null}
             </DataCard>
           </>
         )}
 
         <div className="rf-spacer-md" />
 
-        <SectionTitle title="历史运行" hint={runs.data ? `${runs.data.length} 条` : undefined} />
-        <DataCard title="科研闭环历史" icon="list">
+        <SectionTitle title={t("loop.historyRuns")} hint={runs.data ? t("loop.historyRunsHint", { count: runs.data.length }) : undefined} />
+
+        <DataCard title={t("loop.historyTitle")} icon="list">
           {runs.loading ? (
-            <LoadingState label="读取历史…" />
+            <LoadingState label={t("loop.readingHistory")} />
           ) : runs.error ? (
             <ErrorState message={runs.error} onRetry={runs.reload} />
           ) : (
@@ -244,10 +373,10 @@ export default function ResearchLoop() {
                   .researchLoopRun(projectId, row.runId)
                   .then(setResult)
                   .catch((cause: unknown) =>
-                    notify({ tone: "bad", title: "读取运行失败", message: live.errorMessage(cause) }),
+                    notify({ tone: "bad", title: t("loop.readRunFailed"), message: live.errorMessage(cause) }),
                   );
               }}
-              empty={<EmptyState icon="inbox" title="暂无历史" />}
+              empty={<EmptyState icon="inbox" title={t("loop.noHistory")} />}
             />
           )}
         </DataCard>

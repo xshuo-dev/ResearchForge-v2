@@ -7,6 +7,7 @@ import { PageBody, PageHeader, PageGrid, StatCard, SectionTitle } from "./Page";
 import { DataCard, EmptyState, ErrorState, LoadingState, StatusBadge } from "../ui/Data";
 import { Button } from "../ui/Button";
 import { Field, Input, Select } from "../ui/Form";
+import { useT } from "../../lib/i18n";
 
 const PROVIDER_OPTIONS = [
   { value: "deepseek", label: "DeepSeek" },
@@ -46,6 +47,7 @@ type ProviderApi = {
 
 export default function Models() {
   const { live, client, navigate, notify } = useWorkbench();
+  const t = useT();
 
   const runtime = useAsync(
     () => (live?.runtimeInfo ? live.runtimeInfo() : client.runtimeInfo ? client.runtimeInfo() : Promise.resolve<RuntimeInfo | null>(null)),
@@ -91,7 +93,7 @@ export default function Models() {
   const handleSave = async () => {
     const fn = providerFn("setProviderConfig");
     if (!fn) {
-      setFormError("当前宿主未提供 Provider 配置入口。");
+      setFormError(t("models.providerConfigMissing"));
       return;
     }
     setSaving(true);
@@ -105,7 +107,7 @@ export default function Models() {
       });
       setApiKey("");
       await providerStatus.reload();
-      notify({ tone: "ok", title: "Provider 配置已保存", message: `${next.provider} · ${next.model}` });
+      notify({ tone: "ok", title: t("models.providerSaved"), message: `${next.provider} · ${next.model}` });
     } catch (cause) {
       setFormError(client.errorMessage(cause));
     } finally {
@@ -116,7 +118,7 @@ export default function Models() {
   const handleTest = async () => {
     const fn = providerFn("testProviderConnection");
     if (!fn) {
-      setFormError("当前宿主未提供连接测试入口。");
+      setFormError(t("models.testMissing"));
       return;
     }
     setTesting(true);
@@ -126,9 +128,9 @@ export default function Models() {
       const result = (await fn()) as ProviderTestResult;
       setTestResult(result);
       if (result.ok) {
-        notify({ tone: "ok", title: "连接测试成功", message: `${result.elapsedSeconds}s · ${result.reply ?? "ok"}` });
+        notify({ tone: "ok", title: t("models.testOkTitle"), message: `${result.elapsedSeconds}s · ${result.reply ?? "ok"}` });
       } else {
-        notify({ tone: "bad", title: "连接测试失败", message: result.error ?? "未知错误" });
+        notify({ tone: "bad", title: t("models.testFailTitle"), message: result.error ?? t("models.unknownError") });
       }
     } catch (cause) {
       setFormError(client.errorMessage(cause));
@@ -139,27 +141,27 @@ export default function Models() {
 
   return (
     <>
-      <PageHeader icon="model" title="模型中心" subtitle="多模型 Provider 配置与运行时诊断" />
+      <PageHeader icon="model" title={t("models.title")} subtitle={t("models.subtitle")} />
       <PageBody>
         <PageGrid cols={3}>
           <StatCard
-            label="运行时模式"
+            label={t("models.runtimeMode")}
             value={info?.status ?? "—"}
-            hint={info?.runtime ? `Python ${info.runtime.pythonVersion}` : "未连接运行时"}
+            hint={info?.runtime ? `Python ${info.runtime.pythonVersion}` : t("models.notConnectedRuntime")}
             icon="runtime"
             tone={info?.status === "live" ? "ok" : info?.status === "failed" ? "bad" : "warn"}
           />
           <StatCard
-            label="侧车进程"
-            value={info?.sidecar ? `PID ${info.sidecar.pid}` : "未连接"}
-            hint={info?.sidecar ? info.sidecar.endpoint : "侧车未启动"}
+            label={t("models.sidecar")}
+            value={info?.sidecar ? `PID ${info.sidecar.pid}` : t("models.sidecarNotConnected")}
+            hint={info?.sidecar ? info.sidecar.endpoint : t("models.sidecarNotStarted")}
             icon="plug"
             tone={info?.sidecar ? "ok" : "warn"}
           />
           <StatCard
-            label="API 密钥"
-            value={status ? (status.keyPresent ? "已配置" : "未配置") : "未检测到"}
-            hint="仅显示存在性，不暴露密钥内容"
+            label={t("models.apiKey")}
+            value={status ? (status.keyPresent ? t("models.apiKeyConfigured") : t("models.apiKeyNotConfigured")) : t("models.apiKeyNotDetected")}
+            hint={t("models.apiKeyHint")}
             icon="key"
             tone={status ? (status.keyPresent ? "ok" : "mute") : "mute"}
           />
@@ -167,43 +169,43 @@ export default function Models() {
 
         <div className="rf-spacer-md" />
 
-        <SectionTitle title="Provider 配置" hint="密钥经 DPAPI 加密后保存在侧车状态库，不会明文存储或回显" />
-        <DataCard title="模型接入" icon="model" subtitle="选择提供方并配置 Base URL、模型 ID 与 API Key">
+        <SectionTitle title={t("models.providerConfig")} hint={t("models.providerConfigHint")} />
+        <DataCard title={t("models.modelAccess")} icon="model" subtitle={t("models.modelAccessSub")}>
           <div className="rf-form-grid">
-            <Field label="提供方" required>
+            <Field label={t("models.provider")} required>
               <Select value={provider} onChange={(event) => onProviderChange(event.target.value)} options={PROVIDER_OPTIONS} />
             </Field>
-            <Field label="Base URL" hint="可使用自定义兼容端点">
+            <Field label={t("models.baseUrl")} hint={t("models.baseUrlHint")}>
               <Input icon="link" value={baseUrl} onChange={(event) => setBaseUrl(event.target.value)} placeholder="https://..." />
             </Field>
-            <Field label="模型 ID" required>
-              <Input icon="model" value={model} onChange={(event) => setModel(event.target.value)} placeholder="如 deepseek-chat" />
+            <Field label={t("models.modelId")} required>
+              <Input icon="model" value={model} onChange={(event) => setModel(event.target.value)} placeholder={t("models.modelPlaceholder")} />
             </Field>
-            <Field label="API Key" hint="密码输入，保存后不回显">
+            <Field label={t("models.apiKeyField")} hint={t("models.apiKeyFieldHint")}>
               <Input icon="key" type="password" value={apiKey} onChange={(event) => setApiKey(event.target.value)} placeholder="sk-..." autoComplete="off" />
             </Field>
           </div>
 
           {status ? (
             <ul className="rf-kv-list">
-              <li><span>当前提供方</span><strong>{status.provider}</strong></li>
-              <li><span>Base URL</span><code>{status.baseUrl}</code></li>
-              <li><span>模型</span><code>{status.model}</code></li>
-              <li><span>密钥来源</span><code>{status.keySource}</code></li>
-              <li><span>密钥状态</span>
-                <StatusBadge tone={status.keyPresent ? "ok" : "mute"} label={status.keyPresent ? `已加载 · 前缀 ${status.keyPrefix}` : "未加载"} />
+              <li><span>{t("models.currentProvider")}</span><strong>{status.provider}</strong></li>
+              <li><span>{t("models.currentBaseUrl")}</span><code>{status.baseUrl}</code></li>
+              <li><span>{t("models.currentModel")}</span><code>{status.model}</code></li>
+              <li><span>{t("models.keySource")}</span><code>{status.keySource}</code></li>
+              <li><span>{t("models.keyStatus")}</span>
+                <StatusBadge tone={status.keyPresent ? "ok" : "mute"} label={status.keyPresent ? `${t("models.keyLoaded")} · ${t("models.keyLoadedPrefix")} ${status.keyPrefix}` : t("models.keyNotLoaded")} />
               </li>
             </ul>
           ) : (
-            <EmptyState icon="key" title="尚未读取 Provider 状态" message="保存配置或连接侧车后自动读取。" />
+            <EmptyState icon="key" title={t("models.providerStatusEmptyTitle")} message={t("models.providerStatusEmptyMsg")} />
           )}
 
           {formError ? <p className="rf-form-error">{formError}</p> : null}
 
           {testResult ? (
             <div className={`rf-test-result ${testResult.ok ? "is-ok" : "is-bad"}`}>
-              <strong>{testResult.ok ? "连接成功" : "连接失败"}</strong>
-              {testResult.elapsedSeconds !== undefined ? <span>耗时 {testResult.elapsedSeconds}s</span> : null}
+              <strong>{testResult.ok ? t("models.testOk") : t("models.testFail")}</strong>
+              {testResult.elapsedSeconds !== undefined ? <span>{t("models.testElapsed")} {testResult.elapsedSeconds}s</span> : null}
               {testResult.reply ? <code>{testResult.reply}</code> : null}
               {testResult.error ? <span className="rf-tone-bad">{testResult.error}</span> : null}
             </div>
@@ -211,36 +213,36 @@ export default function Models() {
 
           <div className="rf-card-foot">
             <Button size="sm" icon="save" variant="primary" disabled={saving} onClick={() => void handleSave()}>
-              {saving ? "保存中…" : "保存配置"}
+              {saving ? t("models.saveConfigSaving") : t("models.saveConfig")}
             </Button>
             <Button size="sm" icon="check" disabled={testing} onClick={() => void handleTest()}>
-              {testing ? "测试中…" : "连接测试"}
+              {testing ? t("models.testConnectionTesting") : t("models.testConnection")}
             </Button>
           </div>
         </DataCard>
 
         <div className="rf-spacer-md" />
 
-        <SectionTitle title="运行时诊断" hint="来自本机侧车的只读诊断信息" />
-        <DataCard title="解释器与进程" icon="runtime" subtitle="已解析的 Python 运行时">
+        <SectionTitle title={t("models.runtimeDiagnostics")} hint={t("models.runtimeDiagnosticsHint")} />
+        <DataCard title={t("models.interpreter")} icon="runtime" subtitle={t("models.interpreterSub")}>
           {runtime.loading ? (
-            <LoadingState label="读取运行时…" />
+            <LoadingState label={t("models.readingRuntime")} />
           ) : runtime.error ? (
             <ErrorState message={runtime.error} onRetry={runtime.reload} />
           ) : info ? (
             <ul className="rf-kv-list">
-              <li><span>状态</span><strong>{info.status}</strong></li>
-              <li><span>Python</span><code>{info.runtime?.pythonPath ?? "—"}</code></li>
-              <li><span>版本</span><code>{info.runtime?.pythonVersion ?? "—"}</code></li>
-              <li><span>工作区根</span><code>{info.workspaceRoot}</code></li>
-              <li><span>进程</span><strong>{info.processId}</strong></li>
-              {info.error ? <li><span>错误</span><strong className="rf-tone-bad">{info.error}</strong></li> : null}
+              <li><span>{t("models.status")}</span><strong>{info.status}</strong></li>
+              <li><span>{t("models.python")}</span><code>{info.runtime?.pythonPath ?? "—"}</code></li>
+              <li><span>{t("models.version")}</span><code>{info.runtime?.pythonVersion ?? "—"}</code></li>
+              <li><span>{t("models.workspaceRoot")}</span><code>{info.workspaceRoot}</code></li>
+              <li><span>{t("models.process")}</span><strong>{info.processId}</strong></li>
+              {info.error ? <li><span>{t("models.error")}<strong className="rf-tone-bad">{info.error}</strong></li> : null}
             </ul>
           ) : (
-            <EmptyState icon="runtime" title="该宿主不提供诊断接口" message="此宿主未提供运行时信息。" />
+            <EmptyState icon="runtime" title={t("models.hostNoDiagnosticsTitle")} message={t("models.hostNoDiagnosticsMsg")} />
           )}
           <div className="rf-card-foot">
-            <Button size="sm" icon="runtime" onClick={() => navigate("/runtime")}>打开运行时</Button>
+            <Button size="sm" icon="runtime" onClick={() => navigate("/runtime")}>{t("models.openRuntime")}</Button>
           </div>
         </DataCard>
       </PageBody>

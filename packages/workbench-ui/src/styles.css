@@ -4365,3 +4365,329 @@ button:disabled,
   outline: none;
   box-shadow: 0 0 0 3px var(--bad-soft);
 }
+
+/* ── Command palette (⌘K) ─────────────────────────────────────────── */
+
+.rf-cmdk {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: none;
+}
+.rf-cmdk--open {
+  display: block;
+}
+.rf-cmdk-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgb(0 0 0 / 0.45);
+  backdrop-filter: blur(2px);
+}
+.rf-cmdk-panel {
+  position: absolute;
+  left: 50%;
+  top: 14vh;
+  transform: translateX(-50%);
+  width: min(620px, 92vw);
+  max-height: 60vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  box-shadow: 0 18px 48px rgb(0 0 0 / 0.4);
+  overflow: hidden;
+}
+.rf-cmdk-input-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-4);
+  border-bottom: 1px solid var(--line);
+  color: var(--text-mute);
+}
+.rf-cmdk-input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: none;
+  outline: none;
+  color: var(--text);
+  font-size: 14px;
+}
+.rf-cmdk-input::placeholder {
+  color: var(--text-mute);
+}
+.rf-cmdk-esc {
+  font-size: 11px;
+  color: var(--text-mute);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 1px 6px;
+}
+.rf-cmdk-hint {
+  display: flex;
+  gap: var(--sp-4);
+  padding: 6px var(--sp-4);
+  font-size: 11px;
+  color: var(--text-mute);
+  border-bottom: 1px solid var(--line);
+}
+.rf-cmdk-hint kbd {
+  font-family: var(--mono);
+  font-size: 10px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 0 4px;
+  margin-right: 2px;
+}
+.rf-cmdk-list {
+  overflow-y: auto;
+  padding: var(--sp-2);
+}
+.rf-cmdk-empty {
+  display: grid;
+  justify-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-6);
+  color: var(--text-mute);
+}
+.rf-cmdk-item {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  width: 100%;
+  padding: 8px var(--sp-3);
+  border-radius: 8px;
+  text-align: left;
+  color: var(--text);
+}
+.rf-cmdk-item.is-active {
+  background: var(--accent-soft);
+}
+.rf-cmdk-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rf-cmdk-hint-text {
+  flex-shrink: 1;
+  max-width: 45%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  color: var(--text-mute);
+}
+.rf-cmdk-group {
+  flex-shrink: 0;
+  font-size: 10px;
+  color: var(--text-mute);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 1px 8px;
+}
+
+/* ── Welcome onboarding ───────────────────────────────────────────── */
+
+.rf-welcome-steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--sp-5);
+}
+@media (max-width: 900px) {
+  .rf-welcome-steps {
+    grid-template-columns: 1fr;
+  }
+}
+.rf-welcome-step {
+  display: grid;
+  gap: var(--sp-3);
+}
+.rf-welcome-step-num {
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+  font-size: 13px;
+}
+.rf-welcome-goals {
+  display: grid;
+  gap: var(--sp-2);
+}
+.rf-welcome-goal {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-2);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.rf-welcome-goal:hover {
+  border-color: var(--accent);
+}
+
+/* ── Empty-state teaching action ─────────────────────────────────── */
+
+.rf-empty-action {
+  margin-top: var(--sp-4);
+}
+
+/* ── Citation network ────────────────────────────────────────────── */
+
+.rf-citation-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.rf-citation-node-label {
+  font-size: 11px;
+  fill: var(--text);
+}
+.rf-citation-edge {
+  stroke: var(--line-strong);
+  stroke-width: 1;
+}
+
+/* ── Reviewer coverage bars ─────────────────────────────────────── */
+
+.rf-reviewer-bars {
+  display: grid;
+  gap: var(--sp-3);
+}
+.rf-reviewer-bar-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  margin-bottom: 4px;
+}
+.rf-reviewer-bar-track {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.rf-reviewer-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+}
+
+/* ── Resource trend chart ───────────────────────────────────────── */
+
+.rf-trend-chart {
+  width: 100%;
+  display: block;
+}
+
+/* ── First-run welcome: step cards, empty notes, citation network ────── */
+
+.rf-empty-note {
+  margin: 0;
+  color: var(--text-mute);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-body);
+}
+
+.rf-quick-card.is-active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.rf-conflict-badge {
+  margin: 0 0 8px;
+}
+
+.rf-form-note {
+  margin: 8px 0 0;
+  color: var(--text-mute);
+  font-size: var(--fs-xs);
+}
+
+.rf-form-stack {
+  display: grid;
+  gap: 12px;
+}
+
+.rf-mcp-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+/* ── Citation network layout ─────────────────────────────────────────── */
+
+.rf-citation-wrap {
+  display: grid;
+  justify-items: center;
+  gap: var(--sp-3);
+}
+
+.rf-citation-node circle {
+  fill: var(--surface-2);
+  stroke: var(--line-strong);
+}
+
+.rf-citation-node--ok circle { stroke: var(--ok); }
+.rf-citation-node--warn circle { stroke: var(--warn); }
+.rf-citation-node--bad circle { stroke: var(--bad); }
+.rf-citation-node--info circle { stroke: var(--info); }
+.rf-citation-node--mute circle { stroke: var(--mute); }
+.rf-citation-node--accent circle { stroke: var(--accent); }
+
+/* ── Resource trend chart ───────────────────────────────────────────── */
+
+.rf-trend-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-4);
+  margin-top: var(--sp-4);
+}
+
+@media (max-width: 640px) {
+  .rf-trend-pair { grid-template-columns: 1fr; }
+}
+
+.rf-trend-label {
+  display: block;
+  font-size: var(--fs-xs);
+  color: var(--text-mute);
+  margin-bottom: var(--sp-2);
+}
+
+/* --- Academic export (LaTeX / BibTeX) --------------------------------------- */
+.rf-export-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.rf-export-pre {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--inset, var(--surface-2));
+  font-family: var(--mono);
+  font-size: 11.5px;
+  line-height: 1.6;
+  color: var(--text-dim);
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 420px;
+  overflow: auto;
+}
+.rf-export-pre--bib {
+  border-color: var(--accent, var(--line-strong));
+  background: var(--accent-soft, var(--surface-2));
+}

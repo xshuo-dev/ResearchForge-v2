@@ -15,18 +15,16 @@ import { PageBody } from "./Page";
 import { DataCard, EmptyState, ErrorState, LoadingState, StatusBadge, type BadgeTone } from "../ui/Data";
 import { Button, IconButton } from "../ui/Button";
 import { Select } from "../ui/Form";
+import { useT } from "../../lib/i18n";
 import {
   ExecutionLog,
   ToolCallItem,
   type ExecutionLogEntry,
   type ExecutionStatus,
 } from "../ui/Harness";
+import Timeline from "../Timeline";
 
-const EXAMPLE_GOALS = [
-  "帮我创建一个计算机科学本科毕业论文项目，研究方向是人工智能在软件工程中的应用。",
-  "创建一个硕士论文项目，研究方向是大语言模型在医疗问答中的可信评估。",
-  "创建一个文献综述项目，围绕零信任架构的研究现状做梳理。",
-];
+const EXAMPLE_GOAL_KEYS = ["conv.exampleGoal1", "conv.exampleGoal2", "conv.exampleGoal3"];
 
 type RuntimeState = "checking" | "live" | "disconnected";
 
@@ -76,32 +74,46 @@ type Phase =
   | "failed"
   | "runtime-disconnected";
 
-const PHASE_META: Record<Phase, { label: string; tone: BadgeTone }> = {
-  empty: { label: "等待输入", tone: "mute" },
-  ready: { label: "就绪", tone: "info" },
-  sending: { label: "发送中", tone: "accent" },
-  streaming: { label: "流式生成", tone: "accent" },
-  planning: { label: "规划任务", tone: "accent" },
-  executing: { label: "执行中", tone: "info" },
-  "waiting-approval": { label: "等待授权", tone: "warn" },
-  completed: { label: "已完成", tone: "ok" },
-  failed: { label: "失败", tone: "bad" },
-  "runtime-disconnected": { label: "执行器未连接", tone: "warn" },
+const PHASE_TONE: Record<Phase, BadgeTone> = {
+  empty: "mute",
+  ready: "info",
+  sending: "accent",
+  streaming: "accent",
+  planning: "accent",
+  executing: "info",
+  "waiting-approval": "warn",
+  completed: "ok",
+  failed: "bad",
+  "runtime-disconnected": "warn",
+};
+
+const PHASE_KEY: Record<Phase, string> = {
+  empty: "conv.phaseEmpty",
+  ready: "conv.phaseReady",
+  sending: "conv.phaseSending",
+  streaming: "conv.phaseStreaming",
+  planning: "conv.phasePlanning",
+  executing: "conv.phaseExecuting",
+  "waiting-approval": "conv.phaseWaitingApproval",
+  completed: "conv.phaseCompleted",
+  failed: "conv.phaseFailed",
+  "runtime-disconnected": "conv.phaseDisconnected",
 };
 
 const MODEL_OPTIONS = [
-  { value: "auto", label: "自动（默认）" },
+  { value: "auto", label: t("conv.modelAuto") },
   { value: "deepseek", label: "DeepSeek" },
   { value: "openai", label: "OpenAI" },
   { value: "anthropic", label: "Anthropic Claude" },
   { value: "gemini", label: "Google Gemini" },
-  { value: "glm", label: "智谱 GLM" },
+  { value: "glm", label: t("conv.modelGlm") },
   { value: "qwen", label: "Qwen" },
-  { value: "custom", label: "自定义端点" },
+  { value: "custom", label: t("conv.modelCustom") },
 ];
 
 export default function ConversationWorkspace() {
   const { live, navigate, notify, setCurrentProject } = useWorkbench();
+  const t = useT();
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [messages, setMessages] = useState<ConversationMessage[]>([]);
@@ -182,7 +194,7 @@ export default function ConversationWorkspace() {
     const content = input.trim();
     if (!content || sending) return;
     if (!live) {
-      setPhaseError("本地运行时未连接，无法发送消息。请先启动本地执行器。");
+      setPhaseError(t("conv.runtimeNotConnected"));
       return;
     }
     setSending(true);
@@ -193,7 +205,7 @@ export default function ConversationWorkspace() {
     let convId = selectedId;
     try {
       if (!convId) {
-        const conv = await live.createConversation(content.slice(0, 28) || "新对话");
+        const conv = await live.createConversation(content.slice(0, 28) || t("conv.newConversation"));
         convId = conv.conversationId;
         setSelectedId(convId);
       }
@@ -239,7 +251,7 @@ export default function ConversationWorkspace() {
       files.reload();
       approvals.reload();
       conversations.reload();
-      notify({ tone: "ok", title: "项目已创建", message: result.project.name });
+      notify({ tone: "ok", title: t("conv.projectCreated"), message: result.project.name });
     } catch (error) {
       setPhaseError(live.errorMessage(error));
     } finally {
@@ -265,7 +277,7 @@ export default function ConversationWorkspace() {
             ts: new Date().toISOString(),
             type: "stream.error",
             source: "ui",
-            payload: { message: "事件流订阅失败" },
+            payload: { message: t("conv.streamError") },
           } as unknown as RfEvent,
         ]);
       }
@@ -277,11 +289,11 @@ export default function ConversationWorkspace() {
     async (agentId: string, prompt: string, projectId: string) => {
       if (runningAgent) return;
       if (!live) {
-        setPhaseError("本地运行时未连接，无法调度 Agent。");
+        setPhaseError(t("conv.agentRuntimeNotConnected"));
         return;
       }
       if (!projectId) {
-        setPhaseError("当前没有可用项目，请先创建或选择一个项目。");
+        setPhaseError(t("conv.noProjectForAgent"));
         return;
       }
       setRunningAgent(true);
@@ -346,7 +358,7 @@ export default function ConversationWorkspace() {
       eventUnsubRef.current = null;
     }
     setActiveTaskId(null);
-    notify({ tone: "warn", title: "已停止当前任务" });
+    notify({ tone: "warn", title: t("conv.taskStopped") });
   }, [notify]);
 
   useEffect(() => {
@@ -428,16 +440,16 @@ export default function ConversationWorkspace() {
         {/* ---------------------------------------------------------- left rail */}
         <aside className="rf-conv-rail">
           <Button variant="primary" block icon="plus" onClick={() => void newConversation()}>
-            新建对话
+            {t("conv.newChat")}
           </Button>
 
-          <DataCard title="历史对话" icon="chat" padded={false}>
+          <DataCard title={t("conv.historyChats")} icon="chat" padded={false}>
             {conversations.loading ? (
-              <LoadingState label="加载对话…" />
+              <LoadingState label={t("conv.loadingChats")} />
             ) : conversations.error ? (
               <ErrorState message={conversations.error} onRetry={() => void conversations.reload()} />
             ) : (conversations.data ?? []).length === 0 ? (
-              <EmptyState icon="chat" title="暂无对话" message="点击「新建对话」开始研究。" />
+              <EmptyState icon="chat" title={t("conv.noChats")} message={t("conv.noChatsMsg")} />
             ) : (
               <ul className="rf-conv-list">
                 {(conversations.data ?? []).map((conv) => (
@@ -456,22 +468,22 @@ export default function ConversationWorkspace() {
             )}
           </DataCard>
 
-          <DataCard title="快捷入口" icon="grid" padded={false}>
+          <DataCard title={t("conv.quickEntries")} icon="grid" padded={false}>
             <div className="rf-conv-quick">
               <button type="button" className="rf-conv-quick-item" onClick={() => navigate("/projects")}>
-                <Icon name="projects" size={15} />研究项目
+                <Icon name="projects" size={15} />{t("conv.quickProjects")}
               </button>
               <button type="button" className="rf-conv-quick-item" onClick={() => navigate("/agent")}>
-                <Icon name="agent" size={15} />Agent 管理
+                <Icon name="agent" size={15} />{t("conv.quickAgents")}
               </button>
               <button type="button" className="rf-conv-quick-item" onClick={() => navigate("/models")}>
-                <Icon name="model" size={15} />模型中心
+                <Icon name="model" size={15} />{t("conv.quickModels")}
               </button>
               <button type="button" className="rf-conv-quick-item" onClick={() => navigate("/skills")}>
-                <Icon name="skills" size={15} />工具与 Skills
+                <Icon name="skills" size={15} />{t("conv.quickSkills")}
               </button>
               <button type="button" className="rf-conv-quick-item" onClick={() => navigate("/settings")}>
-                <Icon name="settings" size={15} />系统设置
+                <Icon name="settings" size={15} />{t("conv.quickSettings")}
               </button>
             </div>
           </DataCard>
@@ -479,18 +491,18 @@ export default function ConversationWorkspace() {
         {/* ---------------------------------------------------------- center */}
         <section className="rf-conv-center">
           <div className="rf-conv-stage">
-            <StatusBadge tone={PHASE_META[phase].tone} label={PHASE_META[phase].label} dot />
+            <StatusBadge tone={PHASE_TONE[phase]} label={t(PHASE_KEY[phase])} dot />
             {activeTaskId ? (
               <span className="rf-conv-stage-task">
                 <Icon name="activity" size={14} />
-                任务 {activeTaskId.slice(0, 8)}
+                {t("conv.taskPrefix")} {activeTaskId.slice(0, 8)}
               </span>
             ) : null}
             <IconButton
               icon={rightCollapsed ? "chevronRight" : "chevronLeft"}
               size="sm"
               variant="plain"
-              title={rightCollapsed ? "展开右侧面板" : "折叠右侧面板"}
+              title={rightCollapsed ? t("conv.expandRight") : t("conv.collapseRight")}
               onClick={() => setRightCollapsed((v) => !v)}
             />
           </div>
@@ -498,7 +510,7 @@ export default function ConversationWorkspace() {
           {runtimeState === "checking" ? (
             <div className="rf-conv-notice rf-conv-notice--mute">
               <Icon name="info" size={16} />
-              <span className="rf-conv-notice-body">正在检测本地运行时…</span>
+              <span className="rf-conv-notice-body">{t("conv.checkingRuntime")}</span>
             </div>
           ) : null}
 
@@ -506,10 +518,10 @@ export default function ConversationWorkspace() {
             <div className="rf-conv-notice rf-conv-notice--warn">
               <Icon name="alert" size={16} />
               <div className="rf-conv-notice-body">
-                <strong>本地执行器未连接</strong>
-                <span>仍可输入消息、创建和保存对话。需要调用模型或执行工具时，请先启动本地运行时。</span>
+                <strong>{t("conv.executorDisconnected")}</strong>
+                <span>{t("conv.executorDisconnectedMsg")}</span>
                 <Button variant="subtle" size="sm" icon="refresh" onClick={() => void checkRuntime()}>
-                  重新检测
+                  {t("conv.recheck")}
                 </Button>
               </div>
             </div>
@@ -519,7 +531,7 @@ export default function ConversationWorkspace() {
             <div className="rf-conv-notice rf-conv-notice--bad">
               <Icon name="alert" size={16} />
               <div className="rf-conv-notice-body">
-                <strong className="rf-conv-notice-error">执行失败</strong>
+                <strong className="rf-conv-notice-error">{t("conv.executionFailed")}</strong>
                 <span className="rf-conv-notice-error">{phaseError}</span>
               </div>
             </div>
@@ -529,13 +541,13 @@ export default function ConversationWorkspace() {
             {messages.length === 0 ? (
               <EmptyState
                 icon="spark"
-                title="开始你的研究对话"
-                message="用自然语言描述研究目标，ResearchForge 将自动规划任务并调度专业 Agent。"
+                title={t("conv.startResearch")}
+                message={t("conv.startResearchMsg")}
                 action={
                   <div className="rf-conv-examples">
-                    {EXAMPLE_GOALS.map((goal) => (
-                      <button key={goal} type="button" className="rf-conv-example" onClick={() => setInput(goal)}>
-                        {goal}
+                    {EXAMPLE_GOAL_KEYS.map((key) => (
+                      <button key={key} type="button" className="rf-conv-example" onClick={() => setInput(t(key))}>
+                        {t(key)}
                       </button>
                     ))}
                   </div>
@@ -546,7 +558,7 @@ export default function ConversationWorkspace() {
                 {messages.map((msg) => (
                   <li key={msg.messageId} className={["rf-conv-msg", msg.role === "user" ? "rf-conv-msg--user" : ""].filter(Boolean).join(" ")}>
                     <div className="rf-conv-msg-head">
-                      <span className="rf-conv-msg-role">{msg.role === "user" ? "我" : "Agent"}</span>
+                      <span className="rf-conv-msg-role">{msg.role === "user" ? t("conv.roleMe") : t("conv.roleAgent")}</span>
                       <span className="rf-conv-msg-time">{formatClock(msg.createdAt)}</span>
                     </div>
                     <div className="rf-conv-msg-body">{msg.content}</div>
@@ -555,7 +567,7 @@ export default function ConversationWorkspace() {
                 {sending ? (
                   <li className="rf-conv-msg rf-conv-msg--pending">
                     <div className="rf-conv-msg-head">
-                      <span className="rf-conv-msg-role">Agent</span>
+                      <span className="rf-conv-msg-role">{t("conv.roleAgent")}</span>
                     </div>
                     <div className="rf-conv-msg-body">
                       <span className="rf-conv-stream-dots">
@@ -570,21 +582,21 @@ export default function ConversationWorkspace() {
 
           {plan ? (
             <DataCard
-              title="研究计划"
-              subtitle="确认后将创建真实项目与任务"
+              title={t("conv.planTitle")}
+              subtitle={t("conv.planSub")}
               icon="research"
               tone="accent"
-              actions={<StatusBadge tone="warn" label="待确认" dot />}
+              actions={<StatusBadge tone="warn" label={t("conv.pendingConfirm")} dot />}
             >
               <dl className="rf-conv-plan-fields">
-                <div><dt>项目名称</dt><dd>{plan.projectTitle}</dd></div>
-                <div><dt>研究方向</dt><dd>{plan.researchDirection}</dd></div>
-                <div><dt>学科</dt><dd>{plan.discipline}</dd></div>
-                <div><dt>学位</dt><dd>{plan.degree}</dd></div>
-                {plan.goals.length ? <div><dt>研究目标</dt><dd>{plan.goals.join("；")}</dd></div> : null}
-                {plan.researchQuestions.length ? <div><dt>研究问题</dt><dd>{plan.researchQuestions.join("；")}</dd></div> : null}
-                {plan.scope ? <div><dt>研究范围</dt><dd>{plan.scope}</dd></div> : null}
-                {plan.method ? <div><dt>研究方法</dt><dd>{plan.method}</dd></div> : null}
+                <div><dt>{t("conv.planProjectName")}</dt><dd>{plan.projectTitle}</dd></div>
+                <div><dt>{t("conv.planDirection")}</dt><dd>{plan.researchDirection}</dd></div>
+                <div><dt>{t("conv.planDiscipline")}</dt><dd>{plan.discipline}</dd></div>
+                <div><dt>{t("conv.planDegree")}</dt><dd>{plan.degree}</dd></div>
+                {plan.goals.length ? <div><dt>{t("conv.planGoals")}</dt><dd>{plan.goals.join("；")}</dd></div> : null}
+                {plan.researchQuestions.length ? <div><dt>{t("conv.planQuestions")}</dt><dd>{plan.researchQuestions.join("；")}</dd></div> : null}
+                {plan.scope ? <div><dt>{t("conv.planScope")}</dt><dd>{plan.scope}</dd></div> : null}
+                {plan.method ? <div><dt>{t("conv.planMethod")}</dt><dd>{plan.method}</dd></div> : null}
               </dl>
               <ul className="rf-conv-tasks">
                 {plan.tasks.map((task, index) => (
@@ -597,17 +609,17 @@ export default function ConversationWorkspace() {
               </ul>
               <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
                 <Button variant="primary" icon="check" loading={confirming} onClick={() => void confirm()}>
-                  确认并创建项目
+                  {t("conv.confirmCreate")}
                 </Button>
-                <Button variant="ghost" onClick={() => setPlan(null)}>取消</Button>
+                <Button variant="ghost" onClick={() => setPlan(null)}>{t("conv.cancel")}</Button>
               </div>
             </DataCard>
           ) : null}
 
           {created ? (
-            <DataCard title="项目已创建" icon="check" tone="ok" actions={<StatusBadge tone="ok" label="完成" dot />}>
+            <DataCard title={t("conv.projectCreated")} icon="check" tone="ok" actions={<StatusBadge tone="ok" label={t("conv.done")} dot />}>
               <p className="rf-conv-created-title">{created.project.name}</p>
-              <p className="rf-conv-muted">工作区：{created.project.root}</p>
+              <p className="rf-conv-muted">{t("conv.workspace")}{created.project.root}</p>
               <ul className="rf-conv-tasks">
                 {created.tasks.map((task, index) => (
                   <li key={task.taskId}>
@@ -618,8 +630,8 @@ export default function ConversationWorkspace() {
                 ))}
               </ul>
               <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
-                <Button variant="secondary" icon="projects" onClick={() => navigate("/projects")}>打开项目</Button>
-                <Button variant="secondary" icon="thesis" onClick={() => navigate("/thesis")}>论文工作区</Button>
+                <Button variant="secondary" icon="projects" onClick={() => navigate("/projects")}>{t("conv.openProject")}</Button>
+                <Button variant="secondary" icon="thesis" onClick={() => navigate("/thesis")}>{t("conv.thesisWorkspace")}</Button>
               </div>
             </DataCard>
           ) : null}
@@ -633,7 +645,7 @@ export default function ConversationWorkspace() {
                 onChange={(event) => setModelChoice(event.target.value)}
                 className="rf-conv-agent-select"
               />
-              <span className="rf-conv-hint">Enter 发送 · Shift+Enter 换行</span>
+              <span className="rf-conv-hint">{t("conv.enterSend")}</span>
             </div>
             <div className="rf-conv-composer-row">
               <textarea
@@ -641,8 +653,8 @@ export default function ConversationWorkspace() {
                 value={input}
                 placeholder={
                   live
-                    ? "描述你的研究目标或任务…"
-                    : "描述你的研究目标…（运行时未连接，可先输入并保存）"
+                    ? t("conv.placeholderLive")
+                    : t("conv.placeholderOffline")
                 }
                 onChange={(event) => setInput(event.target.value)}
                 onKeyDown={(event) => {
@@ -653,10 +665,10 @@ export default function ConversationWorkspace() {
                 }}
               />
               {sending ? (
-                <IconButton icon="stop" size="md" variant="primary" title="停止生成" onClick={() => void stop()} />
+                <IconButton icon="stop" size="md" variant="primary" title={t("conv.stopGenerating")} onClick={() => void stop()} />
               ) : (
                 <Button variant="primary" icon="play" disabled={!input.trim()} onClick={() => void send()}>
-                  发送
+                  {t("conv.send")}
                 </Button>
               )}
             </div>
@@ -665,18 +677,18 @@ export default function ConversationWorkspace() {
         {/* --------------------------------------------------------- right panel */}
         {!rightCollapsed ? (
           <aside className="rf-conv-right">
-            <DataCard title="当前项目" icon="projects" padded={false}>
+            <DataCard title={t("conv.currentProject")} icon="projects" padded={false}>
               {activeProject ? (
                 <div className="rf-conv-kv">
                   <StatusBadge tone="info" label={activeProject.name} dot />
                   <span className="rf-conv-muted">{activeProject.root}</span>
                 </div>
               ) : (
-                <EmptyState icon="projects" title="请选择项目" message="创建或选择对话后自动关联项目。" />
+                <EmptyState icon="projects" title={t("conv.selectProject")} message={t("conv.selectProjectMsg")} />
               )}
             </DataCard>
 
-            <DataCard title="任务执行计划" icon="research" padded={false}>
+            <DataCard title={t("conv.taskPlan")} icon="research" padded={false}>
               {plan ? (
                 <ul className="rf-conv-tasks">
                   {plan.tasks.map((task, index) => (
@@ -687,9 +699,9 @@ export default function ConversationWorkspace() {
                   ))}
                 </ul>
               ) : tasks.loading ? (
-                <LoadingState label="加载任务…" />
+                <LoadingState label={t("conv.loadingTasks")} />
               ) : (tasks.data ?? []).length === 0 ? (
-                <EmptyState icon="research" title="暂无任务" message="发送消息或调度 Agent 后生成任务。" />
+                <EmptyState icon="research" title={t("conv.noTasks")} message={t("conv.noTasksMsg")} />
               ) : (
                 <ul className="rf-conv-tasks">
                   {(tasks.data ?? []).map((task) => (
@@ -703,7 +715,7 @@ export default function ConversationWorkspace() {
               )}
             </DataCard>
 
-            <DataCard title="调度 Agent" icon="agent" padded={false}>
+            <DataCard title={t("conv.dispatchAgent")} icon="agent" padded={false}>
               <div className="rf-conv-agent-select">
                 <Select
                   options={agentOptions}
@@ -714,7 +726,7 @@ export default function ConversationWorkspace() {
               <textarea
                 className="rf-conv-agent-prompt"
                 value={agentPrompt}
-                placeholder="输入 Agent 任务指令…"
+                placeholder={t("conv.agentPromptPlaceholder")}
                 onChange={(event) => setAgentPrompt(event.target.value)}
               />
               <Button
@@ -725,21 +737,21 @@ export default function ConversationWorkspace() {
                 disabled={!selectedAgentId || !agentPrompt.trim() || !activeProjectId || runningAgent}
                 onClick={() => void runAgent(selectedAgentId, agentPrompt, activeProjectId ?? "")}
               >
-                {runningAgent ? "执行中…" : "运行 Agent"}
+                {runningAgent ? t("conv.runningAgent") : t("conv.runAgent")}
               </Button>
               {!activeProjectId ? (
-                <p className="rf-conv-muted">需要先创建或选择项目才能调度 Agent。</p>
+                <p className="rf-conv-muted">{t("conv.needProjectFirst")}</p>
               ) : null}
             </DataCard>
 
             <DataCard
-              title="工具调用"
+              title={t("conv.toolCalls")}
               icon="chip"
               padded={false}
               actions={<StatusBadge tone={toolCalls.length ? "info" : "mute"} label={String(toolCalls.length)} />}
             >
               {toolCalls.length === 0 ? (
-                <EmptyState icon="chip" title="暂无工具调用" message="Agent 执行时将实时显示工具事件。" />
+                <EmptyState icon="chip" title={t("conv.noToolCalls")} message={t("conv.noToolCallsMsg")} />
               ) : (
                 <div className="rf-conv-toolcalls">
                   {toolCalls.slice(0, 30).map((call) => (
@@ -756,23 +768,31 @@ export default function ConversationWorkspace() {
             </DataCard>
 
             <DataCard
-              title="执行日志"
+              title={t("conv.executionTrace")}
               icon="list"
               padded={false}
+              subtitle={t("conv.traceSub")}
               actions={<StatusBadge tone={logEntries.length ? "info" : "mute"} label={String(logEntries.length)} />}
             >
-              <ExecutionLog
-                entries={logEntries.slice(0, 60)}
-                maxHeight={260}
-                empty="任务开始后将记录生命周期事件"
-              />
+              {logEntries.length === 0 ? (
+                <EmptyState icon="list" title={t("conv.noEvents")} message={t("conv.noEventsMsg")} />
+              ) : (
+                <Timeline events={logEntries.map((entry, index) => ({
+                  schema: "rf.task.event.v1",
+                  seq: index + 1,
+                  type: entry.type,
+                  ts: entry.ts,
+                  task_id: activeTaskId ?? "",
+                  payload: { text: entry.message, status: entry.status },
+                }))} />
+              )}
             </DataCard>
 
-            <DataCard title="文件变更" icon="file" padded={false}>
+            <DataCard title={t("conv.fileChanges")} icon="file" padded={false}>
               {files.loading ? (
-                <LoadingState label="加载文件…" />
+                <LoadingState label={t("conv.loadingFiles")} />
               ) : (files.data ?? []).length === 0 ? (
-                <EmptyState icon="file" title="暂无文件" message={activeProjectId ? "项目工作区暂无文件。" : "选择项目后查看文件。"} />
+                <EmptyState icon="file" title={t("conv.noFiles")} message={activeProjectId ? t("conv.noFilesMsgProject") : t("conv.noFilesMsgNoProject")} />
               ) : (
                 <ul className="rf-conv-files">
                   {([...(files.data ?? [])] as ProjectFile[]).sort((a, b) => (b.modifiedMs ?? 0) - (a.modifiedMs ?? 0)).map((f) => (
@@ -787,15 +807,15 @@ export default function ConversationWorkspace() {
             </DataCard>
 
             <DataCard
-              title="审批请求"
+              title={t("conv.approvals")}
               icon="shield"
               padded={false}
               actions={<StatusBadge tone={(approvals.data ?? []).length > 0 ? "warn" : "mute"} label={String((approvals.data ?? []).length)} />}
             >
               {approvals.loading ? (
-                <LoadingState label="加载审批…" />
+                <LoadingState label={t("conv.loadingApprovals")} />
               ) : (approvals.data ?? []).length === 0 ? (
-                <EmptyState icon="shield" title="暂无待审批" message="高风险操作将在此等待授权。" />
+                <EmptyState icon="shield" title={t("conv.noApprovals")} message={t("conv.noApprovalsMsg")} />
               ) : (
                 <ul className="rf-conv-approvals">
                   {(approvals.data ?? []).map((ap) => (
@@ -806,10 +826,10 @@ export default function ConversationWorkspace() {
                       </div>
                       <div className="rf-conv-approval-actions">
                         <Button variant="primary" size="sm" icon="check" onClick={() => void decideApproval(ap.approvalId, "approve")}>
-                          允许
+                          {t("conv.approve")}
                         </Button>
                         <Button variant="danger" size="sm" icon="close" onClick={() => void decideApproval(ap.approvalId, "deny")}>
-                          拒绝
+                          {t("conv.deny")}
                         </Button>
                       </div>
                     </li>

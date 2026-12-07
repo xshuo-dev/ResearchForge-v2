@@ -12,14 +12,8 @@ import { PageBody, PageHeader, PageGrid, StatCard, SectionTitle, LiveGuard } fro
 import { DataCard, EmptyState, ErrorState, LoadingState, StatusBadge, Table, type TableColumn } from "../ui/Data";
 import { Button } from "../ui/Button";
 import { Field, Input, Select } from "../ui/Form";
+import { useT } from "../../lib/i18n";
 
-const ROLES = [
-  { value: "", label: "全部专业审稿人" },
-  { value: "literature-reviewer", label: "文献审稿人" },
-  { value: "evidence-reviewer", label: "证据审稿人" },
-  { value: "methodology-reviewer", label: "方法审稿人" },
-  { value: "data-reviewer", label: "数据审稿人" },
-];
 
 const STATE_TONE: Record<string, "ok" | "warn" | "bad" | "mute" | "info"> = {
   completed: "ok",
@@ -31,6 +25,7 @@ const STATE_TONE: Record<string, "ok" | "warn" | "bad" | "mute" | "info"> = {
 
 export default function Collaboration() {
   const { live, notify } = useWorkbench();
+  const t = useT();
   const [projectId, setProjectId] = useState("");
   const [paperRef, setPaperRef] = useState("");
   const [role, setRole] = useState("");
@@ -52,7 +47,7 @@ export default function Collaboration() {
     if (!live || !projectId) return;
     const workers = maxWorkers.trim() ? Number(maxWorkers) : NaN;
     if (maxWorkers.trim() && !Number.isFinite(workers)) {
-      notify({ tone: "bad", title: "参数无效", message: "最大并发数必须是数字" });
+      notify({ tone: "bad", title: t("collab.invalidParam"), message: t("collab.invalidWorkers") });
       return;
     }
     setRunning(true);
@@ -66,11 +61,11 @@ export default function Collaboration() {
       runs.reload();
       notify({
         tone: next.run.failedTasks > 0 ? "warn" : "ok",
-        title: `审稿完成 · ${next.run.state}`,
-        message: `${next.tasks.length} 个任务，失败 ${next.run.failedTasks} 个`,
+        title: t("collab.reviewDone", { state: next.run.state }),
+        message: t("collab.tasksSummary", { tasks: next.tasks.length, failed: next.run.failedTasks }),
       });
     } catch (cause) {
-      notify({ tone: "bad", title: "审稿执行失败", message: live.errorMessage(cause) });
+      notify({ tone: "bad", title: t("collab.reviewFailed"), message: live.errorMessage(cause) });
     } finally {
       setRunning(false);
     }
@@ -79,65 +74,90 @@ export default function Collaboration() {
   const runColumns: TableColumn<CollaborationRun>[] = [
     {
       key: "state",
-      label: "状态",
+      label: t("collab.state"),
       width: "120px",
       render: (row) => <StatusBadge tone={STATE_TONE[row.state] ?? "mute"} label={row.state} dot />,
     },
-    { key: "paperRef", label: "论文", render: (row) => row.paperRef || "—" },
-    { key: "reviewerCount", label: "审稿人", width: "90px", align: "right" },
-    { key: "taskCount", label: "任务", width: "80px", align: "right" },
+    { key: "paperRef", label: t("collab.paper"), render: (row) => row.paperRef || "—" },
+    { key: "reviewerCount", label: t("collab.reviewers"), width: "90px", align: "right" },
+    { key: "taskCount", label: t("collab.taskCountShort"), width: "80px", align: "right" },
     {
       key: "failedTasks",
-      label: "失败",
+      label: t("collab.failed"),
       width: "80px",
       align: "right",
       render: (row) => (
         <StatusBadge tone={row.failedTasks ? "bad" : "ok"} label={String(row.failedTasks)} />
       ),
     },
-    { key: "totalTokens", label: "Tokens", width: "100px", align: "right" },
-    { key: "createdAt", label: "时间", width: "180px" },
+    { key: "totalTokens", label: t("collab.tokens"), width: "100px", align: "right" },
+    { key: "createdAt", label: t("collab.time"), width: "180px" },
   ];
 
   const taskColumns: TableColumn<CollaborationTask>[] = [
-    { key: "role", label: "角色", width: "180px" },
+    { key: "role", label: t("collab.roleLabel"), width: "180px" },
     {
       key: "state",
-      label: "状态",
+      label: t("collab.stateCol"),
       width: "110px",
       render: (row) => <StatusBadge tone={STATE_TONE[row.state] ?? "mute"} label={row.state} />,
     },
-    { key: "attempts", label: "尝试", width: "80px", align: "right" },
-    { key: "elapsedMs", label: "耗时(ms)", width: "100px", align: "right" },
-    { key: "totalTokens", label: "Tokens", width: "90px", align: "right" },
-    { key: "findingCount", label: "问题数", width: "90px", align: "right" },
-    { key: "error", label: "错误", render: (row) => row.error || "—" },
+    { key: "attempts", label: t("collab.attempts"), width: "80px", align: "right" },
+    { key: "elapsedMs", label: t("collab.elapsedMs"), width: "100px", align: "right" },
+    { key: "totalTokens", label: t("collab.tokens"), width: "90px", align: "right" },
+    { key: "findingCount", label: t("collab.findingCount"), width: "90px", align: "right" },
+    { key: "error", label: t("collab.error"), render: (row) => row.error || "—" },
   ];
 
   const active = result ?? null;
+
+  const coverage = (() => {
+    const counts = new Map<string, number>();
+    for (const task of active?.tasks ?? []) {
+      counts.set(task.role, (counts.get(task.role) ?? 0) + task.findingCount);
+    }
+    const max = Math.max(1, ...counts.values());
+    return Array.from(counts.entries()).map(([role, count]) => ({
+      role,
+      label: t("collab.role" + (role === "literature-reviewer" ? "Literature" : role === "evidence-reviewer" ? "Evidence" : role === "methodology-reviewer" ? "Methodology" : role === "data-reviewer" ? "Data" : "Unknown")),
+      tone: ROLE_META[role]?.tone ?? "info",
+      count,
+      percent: Math.round((count / max) * 100),
+    }));
+  })();
+
+  const reviewList = (active?.review ?? null) as Record<string, unknown> | null;
+  const reviewArray = Array.isArray(reviewList?.conflicts)
+    ? reviewList.conflicts
+    : Array.isArray(reviewList?.findings)
+      ? reviewList.findings
+      : [];
+  const conflictCount = reviewArray.length;
+
+  const coverageSummary = coverage.map((row) => `${row.label} ${row.count}`).join(" · ");
 
   return (
     <>
       <PageHeader
         icon="agent"
-        title="多 Agent 协作审稿"
-        subtitle="专业审稿人独立并行审查，结果持久化且可追溯"
+        title={t("collab.title")}
+        subtitle={t("collab.subtitle")}
         actions={
           <Button size="sm" icon="play" variant="primary" disabled={!projectId || running} onClick={() => void start()}>
-            {running ? "审稿中…" : "开始审稿"}
+            {running ? t("collab.reviewing") : t("collab.startReview")}
           </Button>
         }
       />
       <PageBody>
         <LiveGuard
           live={Boolean(live)}
-          title="需要本地运行时"
-          message="多 Agent 审稿由本机侧车调度，当前宿主没有可用运行时。"
+          title={t("collab.needLocalRuntime")}
+          message={t("collab.needLocalRuntimeMsg")}
         />
 
-        <DataCard title="审稿参数" icon="settings" subtitle="单个审稿人失败不会静默丢弃，会记录为失败任务">
+        <DataCard title={t("collab.params")} icon="settings" subtitle={t("collab.paramsSub")}>
           <div className="rf-form-grid">
-            <Field label="科研项目" required>
+            <Field label={t("collab.project")} required>
               <Select
                 value={projectId}
                 onChange={(event) => {
@@ -147,13 +167,19 @@ export default function Collaboration() {
                 options={(projects.data ?? []).map((item) => ({ value: item.id, label: item.name || item.id }))}
               />
             </Field>
-            <Field label="论文标识">
+            <Field label={t("collab.paperRef")}>
               <Input value={paperRef} onChange={(event) => setPaperRef(event.target.value)} placeholder="paper-..." />
             </Field>
-            <Field label="审稿角色">
-              <Select value={role} onChange={(event) => setRole(event.target.value)} options={ROLES} />
+            <Field label={t("collab.role")}>
+              <Select value={role} onChange={(event) => setRole(event.target.value)} options={[
+                  { value: "", label: t("collab.allRoles") },
+                  { value: "literature-reviewer", label: t("collab.roleLiterature") },
+                  { value: "evidence-reviewer", label: t("collab.roleEvidence") },
+                  { value: "methodology-reviewer", label: t("collab.roleMethodology") },
+                  { value: "data-reviewer", label: t("collab.roleData") },
+                ]} />
             </Field>
-            <Field label="并发数" hint="1-8">
+            <Field label={t("collab.maxWorkers")} hint={t("collab.maxWorkersHint")}>
               <Input value={maxWorkers} onChange={(event) => setMaxWorkers(event.target.value)} placeholder="4" />
             </Field>
           </div>
@@ -162,40 +188,69 @@ export default function Collaboration() {
 
         <div className="rf-spacer-md" />
 
-        <SectionTitle title="本次结果" />
+        <SectionTitle title={t("collab.currentResult")} />
         {running ? (
-          <LoadingState label="并行审稿中…" />
+          <LoadingState label={t("collab.reviewingParallel")} />
         ) : !active ? (
-          <EmptyState icon="agent" title="暂无审稿结果" message="选择项目后开始多 Agent 审稿。" />
+          <EmptyState icon="agent" title={t("collab.noResultTitle")} message={t("collab.noResultMsg")} />
         ) : (
           <>
             <PageGrid cols={4}>
-              <StatCard label="运行状态" value={active.run.state} icon="agent" tone={STATE_TONE[active.run.state] ?? "mute"} />
-              <StatCard label="任务数" value={active.tasks.length} icon="list" />
-              <StatCard label="失败任务" value={active.run.failedTasks} icon="alert" tone={active.run.failedTasks ? "bad" : "ok"} />
-              <StatCard label="Token 总量" value={active.run.totalTokens} icon="usage" />
+              <StatCard label={t("collab.runState")} value={active.run.state} icon="agent" tone={STATE_TONE[active.run.state] ?? "mute"} />
+              <StatCard label={t("collab.taskCount")} value={active.tasks.length} icon="list" />
+              <StatCard label={t("collab.failedTasks")} value={active.run.failedTasks} icon="alert" tone={active.run.failedTasks ? "bad" : "ok"} />
+              <StatCard label={t("collab.totalTokens")} value={active.run.totalTokens} icon="usage" />
             </PageGrid>
 
             <div className="rf-spacer-sm" />
 
-            <DataCard title="任务明细" icon="branch" subtitle={`run ${active.run.runId}`}>
+            <DataCard title={t("collab.taskDetail")} icon="branch" subtitle={t("collab.run", { id: active.run.runId })}>
               <Table
                 columns={taskColumns}
                 rows={active.tasks}
                 rowKey={(row) => row.taskId}
-                empty={<EmptyState icon="inbox" title="暂无任务" />}
+                empty={<EmptyState icon="inbox" title={t("collab.noTasks")} />}
               />
             </DataCard>
 
             <div className="rf-spacer-sm" />
 
-            <DataCard title="审稿意见" icon="review" subtitle="每条意见都应带证据引用">
-              {active.review ? (
-                <pre style={{ whiteSpace: "pre-wrap", margin: 0 }}>
-                  {JSON.stringify(active.review, null, 2)}
-                </pre>
+            <DataCard title={t("collab.reviewerCoverage")} icon="list" subtitle={t("collab.reviewerCoverageSub")}>
+              {coverage.length === 0 ? (
+                <p className="rf-hint">{t("collab.noTaskData")}</p>
               ) : (
-                <EmptyState icon="review" title="暂无审稿意见" />
+                <div className="rf-reviewer-bars">
+                  {coverage.map((row) => (
+                    <div key={row.role} className="rf-reviewer-bar">
+                      <span className="rf-reviewer-label">{row.label}</span>
+                      <div className="rf-reviewer-track">
+                        <div className={`rf-reviewer-fill rf-reviewer-fill--${row.tone}`} style={{ width: `${row.percent}%` }} />
+                      </div>
+                      <span className="rf-reviewer-count">{row.count}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </DataCard>
+
+            <div className="rf-spacer-sm" />
+
+            <DataCard title={t("collab.reviewComments")} icon="review" subtitle={t("collab.reviewCommentsSub")}>
+              {active.review ? (
+                <>
+                  {conflictCount > 0 ? (
+                    <p className="rf-conflict-badge">
+                      <StatusBadge tone="warn" label={t("collab.conflictsDetected", { count: conflictCount })} dot />
+                    </p>
+                  ) : (
+                    <p className="rf-hint">{t("collab.summaryPrefix")}{coverageSummary || t("collab.noFindings")}</p>
+                  )}
+                  <pre style={{ whiteSpace: "pre-wrap", margin: "8px 0 0" }}>
+                    {JSON.stringify(active.review, null, 2)}
+                  </pre>
+                </>
+              ) : (
+                <EmptyState icon="review" title={t("collab.noReview")} />
               )}
             </DataCard>
           </>
@@ -203,10 +258,11 @@ export default function Collaboration() {
 
         <div className="rf-spacer-md" />
 
-        <SectionTitle title="历史运行" hint={runs.data ? `${runs.data.length} 条` : undefined} />
-        <DataCard title="协作审稿历史" icon="list">
+        <SectionTitle title={t("collab.historyRuns")} hint={runs.data ? t("collab.historyRunsHint", { count: runs.data.length }) : undefined} />
+
+        <DataCard title={t("collab.historyTitle")} icon="list">
           {runs.loading ? (
-            <LoadingState label="读取历史…" />
+            <LoadingState label={t("collab.readingHistory")} />
           ) : runs.error ? (
             <ErrorState message={runs.error} onRetry={runs.reload} />
           ) : (
@@ -220,10 +276,10 @@ export default function Collaboration() {
                   .collaborationRun(projectId, row.runId)
                   .then(setResult)
                   .catch((cause: unknown) =>
-                    notify({ tone: "bad", title: "读取运行失败", message: live.errorMessage(cause) }),
+                    notify({ tone: "bad", title: t("collab.readRunFailed"), message: live.errorMessage(cause) }),
                   );
               }}
-              empty={<EmptyState icon="inbox" title="暂无历史" />}
+              empty={<EmptyState icon="inbox" title={t("collab.noHistory")} />}
             />
           )}
         </DataCard>

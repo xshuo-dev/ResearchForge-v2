@@ -80,6 +80,14 @@ import type {
   ProviderTestResult,
 } from "./types";
 
+export interface ShellPolicy {
+  enabled: boolean;
+  label: string;
+  bashForbidden: boolean;
+  powershellForbidden: boolean;
+  note: string;
+}
+
 export interface WorkbenchClient {
   /** Environment, workspace root, contract version and the run list. */
   bootstrap(): Promise<Bootstrap>;
@@ -102,6 +110,9 @@ export interface WorkbenchClient {
   setProviderConfig?(request: ProviderConfigRequest): Promise<ProviderStatus>;
   /** Multi-model Provider Gateway: run a real connectivity test through litellm. */
   testProviderConnection?(): Promise<ProviderTestResult>;
+  /** Shell execution capability: read/toggle the operator-approved generic-shell gate. */
+  shellPolicy?(): Promise<ShellPolicy>;
+  setShellPolicy?(enabled: boolean): Promise<ShellPolicy>;
 }
 
 

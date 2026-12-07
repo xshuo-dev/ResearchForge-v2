@@ -7,6 +7,7 @@ import type {
   ProjectInfo,
 } from "../../../../contracts/ts/index";
 import { useWorkbench } from "../WorkbenchContext";
+import { useT } from "../../lib/i18n";
 import { useAsync } from "../../lib/useAsync";
 import { setQueryParam, useQueryParam } from "../../lib/router";
 import { PageBody, PageHeader, PageGrid, StatCard, SectionTitle, LiveGuard } from "./Page";
@@ -24,6 +25,7 @@ const STATUS_TONE: Record<string, "ok" | "warn" | "bad" | "mute" | "info"> = {
 
 export default function EvidenceGraph() {
   const { live } = useWorkbench();
+  const t = useT();
   const seededProject = useQueryParam("project");
   const [projectId, setProjectId] = useState(seededProject);
   const [claimId, setClaimId] = useState("");
@@ -58,10 +60,10 @@ export default function EvidenceGraph() {
   );
 
   const claimColumns: TableColumn<EvidenceClaim>[] = [
-    { key: "text", label: "论点", render: (row) => <span>{row.text}</span> },
-    { key: "kind", label: "类型", width: "110px" },
-    { key: "confidence", label: "置信度", width: "90px", align: "right", render: (row) => Number(row.confidence ?? 0).toFixed(2) },
-    { key: "createdAt", label: "创建时间", width: "170px" },
+    { key: "text", label: t("eg.claimCol"), render: (row) => <span>{row.text}</span> },
+    { key: "kind", label: t("eg.kindCol"), width: "110px" },
+    { key: "confidence", label: t("eg.confidenceCol"), width: "90px", align: "right", render: (row) => Number(row.confidence ?? 0).toFixed(2) },
+    { key: "createdAt", label: t("eg.createdCol"), width: "170px" },
   ];
 
   const node = graph.data;
@@ -71,8 +73,8 @@ export default function EvidenceGraph() {
     <>
       <PageHeader
         icon="evidence"
-        title="证据图谱"
-        subtitle="论点 → 证据 → 原始文献 → DOI/URL → 页码"
+        title={t("eg.title")}
+        subtitle={t("eg.subtitle")}
         actions={
           <Button
             size="sm"
@@ -83,20 +85,20 @@ export default function EvidenceGraph() {
               trace.reload();
             }}
           >
-            刷新
+            {t("eg.refresh")}
           </Button>
         }
       />
       <PageBody>
         <LiveGuard
           live={Boolean(live)}
-          title="需要本地运行时"
-          message="证据图谱由本机侧车持久化，当前宿主没有可用运行时。"
+          title={t("eg.needRuntime")}
+          message={t("eg.needRuntimeMsg")}
         />
 
-        <DataCard title="选择项目与论点" icon="projects" subtitle="图谱数据直接来自 SQLite evidence_* 表">
+        <DataCard title={t("eg.select")} icon="projects" subtitle={t("eg.selectSub")}>
           <div className="rf-form-grid">
-            <Field label="科研项目" required>
+            <Field label={t("eg.project")} required>
               <Select
                 value={projectId}
                 onChange={(event) => {
@@ -106,7 +108,7 @@ export default function EvidenceGraph() {
                 options={(projects.data ?? []).map((item) => ({ value: item.id, label: item.name || item.id }))}
               />
             </Field>
-            <Field label="论点">
+            <Field label={t("eg.claim")}>
               <Select
                 value={claimId}
                 onChange={(event) => setClaimId(event.target.value)}
@@ -120,10 +122,10 @@ export default function EvidenceGraph() {
 
         <div className="rf-spacer-md" />
 
-        <SectionTitle title="论点列表" hint={claims.data ? `${claims.data.length} 条` : undefined} />
-        <DataCard title="论点" icon="list">
+        <SectionTitle title={t("eg.claimsTitle")} hint={claims.data ? t("eg.claimsHint", { n: claims.data.length }) : undefined} />
+        <DataCard title={t("eg.claim")} icon="list">
           {claims.loading ? (
-            <LoadingState label="读取论点…" />
+            <LoadingState label={t("eg.loadingClaims")} />
           ) : claims.error ? (
             <ErrorState message={claims.error} onRetry={claims.reload} />
           ) : (
@@ -132,31 +134,31 @@ export default function EvidenceGraph() {
               rows={claims.data ?? []}
               rowKey={(row) => row.claimId}
               onRowClick={(row) => setClaimId(row.claimId)}
-              empty={<EmptyState icon="evidence" title="暂无论点" message="先在证据页或论文工作台添加论点。" />}
+              empty={<EmptyState icon="evidence" title={t("eg.noClaims")} message={t("eg.noClaimsMsg")} />}
             />
           )}
         </DataCard>
 
         <div className="rf-spacer-md" />
 
-        <SectionTitle title="溯源结果" hint="只有来源 DOI 已核验且存在定位信息才算完全可追溯" />
+        <SectionTitle title={t("eg.traceTitle")} hint={t("eg.traceHint")} />
         {!claimId ? (
-          <EmptyState icon="evidence" title="请选择论点" message="选择一条论点查看其证据图谱与溯源链。" />
+          <EmptyState icon="evidence" title={t("eg.pickClaim")} message={t("eg.pickClaimMsg")} />
         ) : graph.loading ? (
-          <LoadingState label="构建证据图谱…" />
+          <LoadingState label={t("eg.loadingGraph")} />
         ) : graph.error ? (
           <ErrorState message={graph.error} onRetry={graph.reload} />
         ) : !node ? (
-          <EmptyState icon="evidence" title="暂无图谱数据" />
+          <EmptyState icon="evidence" title={t("eg.noGraph")} />
         ) : (
           <>
             <PageGrid cols={4}>
-              <StatCard label="验证状态" value={node.status} icon="shield" tone={STATUS_TONE[node.status] ?? "mute"} />
-              <StatCard label="证据片段" value={node.evidence.length} icon="evidence" />
-              <StatCard label="引用来源" value={node.citations.length} icon="literature" />
+              <StatCard label={t("eg.status")} value={node.status} icon="shield" tone={STATUS_TONE[node.status] ?? "mute"} />
+              <StatCard label={t("eg.evidenceCount")} value={node.evidence.length} icon="evidence" />
+              <StatCard label={t("eg.citationCount")} value={node.citations.length} icon="literature" />
               <StatCard
-                label="完全可追溯"
-                value={tr ? (tr.fullyTraced ? "是" : "否") : "—"}
+                label={t("eg.fullyTraced")}
+                value={tr ? (tr.fullyTraced ? t("eg.fullyTracedYes") : t("eg.fullyTracedNo")) : "—"}
                 icon="link"
                 tone={tr?.fullyTraced ? "ok" : "warn"}
               />
@@ -164,7 +166,7 @@ export default function EvidenceGraph() {
 
             <div className="rf-spacer-sm" />
 
-            <DataCard title="论点" icon="evidence">
+            <DataCard title={t("eg.claim")} icon="evidence">
               <p>{node.claim.text}</p>
               <div className="rf-card-foot">
                 <StatusBadge tone={STATUS_TONE[node.status] ?? "mute"} label={node.status} dot />
@@ -175,37 +177,37 @@ export default function EvidenceGraph() {
             <div className="rf-spacer-sm" />
 
             {node.evidence.length === 0 ? (
-              <EmptyState icon="evidence" title="该论点暂无证据" message="证据关系必须由服务层显式建立，不能由模型自行声明。" />
+              <EmptyState icon="evidence" title={t("eg.noEvidence")} message={t("eg.noEvidenceMsg")} />
             ) : (
               node.evidence.map((item) => (
                 <DataCard
                   key={item.evidenceId}
-                  title={`证据 · ${item.support}`}
+                  title={t("eg.evidenceOf", { support: item.support })}
                   icon="evidence"
-                  subtitle={`sha256 ${(item.quoteSha256 ?? "").slice(0, 16)}…`}
+                  subtitle={t("eg.shaPrefix", { sha: (item.quoteSha256 ?? "").slice(0, 16) })}
                 >
                   <p>{item.quote}</p>
                   <ul className="rf-kv-list">
                     <li>
-                      <span>来源</span>
+                      <span>{t("eg.source")}</span>
                       <strong>
                         {item.sources.length
                           ? item.sources.map((source) => source.title || source.doi || source.sourceId).join("; ")
-                          : "无原始来源"}
+                          : t("eg.noSource")}
                       </strong>
                     </li>
                     <li>
-                      <span>DOI</span>
+                      <span>{t("eg.doi")}</span>
                       <code>{item.sources.map((source) => source.doi).filter(Boolean).join(", ") || "—"}</code>
                     </li>
                     <li>
-                      <span>定位</span>
+                      <span>{t("eg.locator")}</span>
                       <code>
                         {item.locators.length
                           ? item.locators
                               .map((locator) => `${locator.kind}${locator.page ? ` p.${locator.page}` : ""}${locator.section ? ` §${locator.section}` : ""}`)
                               .join("; ")
-                          : "locator 缺失"}
+                          : t("eg.locatorMissing")}
                       </code>
                     </li>
                   </ul>
@@ -215,21 +217,21 @@ export default function EvidenceGraph() {
 
             <div className="rf-spacer-sm" />
 
-            <DataCard title="溯源链" icon="branch" subtitle="Claim → Evidence → Source → Locator">
+            <DataCard title={t("eg.chainTitle")} icon="branch" subtitle={t("eg.chainSub")}>
               {trace.loading ? (
-                <LoadingState label="读取溯源链…" />
+                <LoadingState label={t("eg.loadingChain")} />
               ) : trace.error ? (
                 <ErrorState message={trace.error} onRetry={trace.reload} />
               ) : !tr || tr.chains.length === 0 ? (
-                <EmptyState icon="branch" title="暂无可追溯链" message="证据尚未关联到任何原始来源。" />
+                <EmptyState icon="branch" title={t("eg.noChains")} message={t("eg.noChainsMsg")} />
               ) : (
                 <ul className="rf-kv-list">
                   {tr.chains.map((chain, index) => (
                     <li key={`${chain.evidenceId}-${chain.sourceId}-${index}`}>
                       <span>{chain.title || chain.sourceId}</span>
                       <strong>
-                        DOI {chain.doi || "—"} · {chain.sourceVerified ? "来源已核验" : "来源未核验"} ·{" "}
-                        {chain.locatorPresent ? "定位存在" : "定位缺失"}
+                        DOI {chain.doi || "—"} · {chain.sourceVerified ? t("eg.sourceVerified") : t("eg.sourceUnverified")} ·{" "}
+                        {chain.locatorPresent ? t("eg.locatorPresent") : t("eg.locatorAbsent")}
                       </strong>
                     </li>
                   ))}

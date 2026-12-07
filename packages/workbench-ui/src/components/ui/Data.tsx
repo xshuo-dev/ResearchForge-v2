@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { Icon, type IconName } from "../../lib/icons";
+import { Button } from "./Button";
 
 export type BadgeTone = "ok" | "warn" | "bad" | "info" | "mute" | "accent";
 
@@ -155,22 +156,54 @@ export function DataCard({ title, subtitle, icon, tone, actions, children, class
   );
 }
 
+export interface EmptyStateAction {
+  label: string;
+  icon?: IconName;
+  onClick: () => void;
+}
+
 export interface EmptyStateProps {
   icon?: IconName;
   title: ReactNode;
   message?: ReactNode;
-  action?: ReactNode;
+  /** Inline node, or a declarative action rendered as a "试试这个" button. */
+  action?: ReactNode | EmptyStateAction;
   className?: string;
 }
 
 /** Neutral empty placeholder for lists and tables. */
+/** Normalize the action union: a declarative EmptyStateAction renders as the
+ *  "试试这个" CTA; any other ReactNode renders as-is. */
+function normalizeAction(action: ReactNode | EmptyStateAction): ReactNode {
+  if (action && typeof action === "object" && "onClick" in action && "label" in action) {
+    const objectAction = action as EmptyStateAction;
+    return (
+      <>
+        <span className="rf-empty-action-hint">试试这个</span>
+        <Button icon={objectAction.icon} onClick={objectAction.onClick}>{objectAction.label}</Button>
+      </>
+    );
+  }
+  return action;
+}
+
 export function EmptyState({ icon = "inbox", title, message, action, className }: EmptyStateProps) {
+  const actionObject = action && typeof action === "object" && "onClick" in (action as EmptyStateAction)
+    ? (action as EmptyStateAction)
+    : null;
   return (
     <div className={["rf-empty", className ?? ""].filter(Boolean).join(" ")}>
       <span className="rf-empty-icon"><Icon name={icon} size={22} /></span>
       <strong>{title}</strong>
       {message ? <p>{message}</p> : null}
-      {action ? <div className="rf-empty-action">{action}</div> : null}
+      {actionObject ? (
+        <div className="rf-empty-action">
+          <span className="rf-empty-action-hint">试试这个</span>
+          <Button icon={actionObject.icon} onClick={actionObject.onClick}>{actionObject.label}</Button>
+        </div>
+      ) : action ? (
+        <div className="rf-empty-action">{normalizeAction(action)}</div>
+      ) : null}
     </div>
   );
 }

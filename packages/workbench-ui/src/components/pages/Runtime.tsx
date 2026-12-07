@@ -1,13 +1,15 @@
 import { useWorkbench } from "../WorkbenchContext";
+import { useT } from "../../lib/i18n";
 import RuntimePanel from "../RuntimePanel";
 import { PageBody, PageHeader } from "./Page";
 
 export default function Runtime() {
   const { client, boot, refresh, navigate } = useWorkbench();
+  const t = useT();
 
   return (
     <>
-      <PageHeader icon="runtime" title="运行时" subtitle="侧车进程、Python 解释器与启动诊断" />
+      <PageHeader icon="runtime" title={t("rt.title")} subtitle={t("rt.subtitle")} />
       <PageBody padded={false}>
         <RuntimePanel
           client={client}

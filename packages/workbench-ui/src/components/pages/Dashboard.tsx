@@ -75,7 +75,7 @@ export default function Dashboard() {
           <StatCard label={t("dashboard.stats.runs")} value={runs.length} hint={`${running} ${t("dashboard.stats.runningSuffix")}`} icon="activity" tone="accent" />
           <StatCard
             label={t("dashboard.stats.executor")}
-            value={boot?.app.modeLabel ?? "初始化中"}
+            value={boot?.app.modeLabel ?? t("dashboard.stats.initializing")}
             hint={boot?.sidecar ? `${t("dashboard.stats.sidecarPrefix")} :${boot.sidecar.port}` : t("dashboard.stats.notConnected")}
             icon="runtime"
             tone={boot?.app.mode === "live" ? "ok" : boot?.app.mode === "failed" ? "bad" : "warn"}
@@ -109,7 +109,7 @@ export default function Dashboard() {
             }
           >
             {runs.length === 0 ? (
-              <EmptyState icon="inbox" title={t("dashboard.recentRuns.empty.title")} message={t("dashboard.recentRuns.empty.message")} />
+              <EmptyState icon="inbox" title={t("dashboard.recentRuns.empty.title")} message={t("dashboard.recentRuns.empty.message")} action={{ label: t("dashboard.recentRuns.empty.action"), icon: "play", onClick: () => navigate("/workflows") }} />
             ) : (
               <Table columns={columns} rows={runs.slice(0, 8)} rowKey={(row) => row.id} compact />
             )}

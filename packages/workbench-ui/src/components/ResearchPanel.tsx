@@ -14,6 +14,7 @@ import { formatClock } from "../lib/format";
 import { badgeTone, runState, tone } from "../lib/researchState";
 import { Button } from "./ui/Button";
 import { StatusBadge } from "./ui/Data";
+import { TaskTimeline, type TimelineStep, type TimelineStepState } from "./ui/Flow";
 
 function shortPath(value: string): string {
   const parts = value.split(/[\\/]/).filter(Boolean);
@@ -267,6 +268,27 @@ export function ResearchPanel({ live, projectId, onClose }: Props) {
 
           <div className="research-card">
             <strong>阶段</strong>
+            {current?.steps?.length ? (
+              <TaskTimeline
+                className="research-timeline"
+                steps={(["plan", "retrieve", "experiment", "verify", "review", "write"] as const).map((name, index) => {
+                  const step = current?.steps.find((item) => item.stage === name);
+                  let state: TimelineStepState = "pending";
+                  if (step) {
+                    const status = step.status ?? "done";
+                    if (["failed", "rejected", "mismatch", "unsupported"].includes(status)) state = "error";
+                    else if (["done", "approved", "pass", "ok", "supported"].includes(status)) state = "done";
+                    else state = "active";
+                  }
+                  return {
+                    id: `${name}-${index}`,
+                    label: ({ plan: "规划", retrieve: "检索", experiment: "实验", verify: "核验", review: "审核", write: "写作" } as const)[name],
+                    state,
+                    note: step?.note || (step?.at ? formatClock(step.at) : undefined),
+                  } satisfies TimelineStep;
+                })}
+              />
+            ) : null}
             <ol className="research-stages">
               {(current?.steps ?? []).map((step, index) => (
                 <li key={`${step.stage}-${index}`} className={tone(step.status ?? "done")}>
