@@ -207,7 +207,15 @@ class CostGuard:
         the caller's ``BEGIN IMMEDIATE`` transaction on ``conn``.
         """
         row = conn.execute("SELECT * FROM budget_state WHERE day = ?", (day,)).fetchone()
-        ratio = (spent_cny / self.daily_budget_cny) if self.daily_budget_cny > 0 else 0.0
+        # In tokens mode no CNY pricing exists, so the money ratio is always 0
+        # and would never open the circuit. Fall back to the token ratio against
+        # the daily token cap so the breaker still trips in tokens mode.
+        if self.daily_budget_cny > 0:
+            ratio = spent_cny / self.daily_budget_cny
+        elif self.daily_token_cap > 0:
+            ratio = spent_tokens / self.daily_token_cap
+        else:
+            ratio = 0.0
         current = str((dict(row)["circuit_state"] if row else "") or CLOSED)
 
         if ratio >= 1.0:
@@ -218,7 +226,7 @@ class CostGuard:
             state = current if current in (WARNING, OPEN) else CLOSED
 
         warned_at = dict(row)["warned_at"] if row else None
-        if state == WARNING and not warned_at:
+        if (state == WARNING and not warned_at) or state == OPEN:
             warned_at = _now_iso()
 
         conn.execute(
@@ -292,15 +300,11 @@ class CostGuard:
 
                 # Outstanding reservations are committed but not yet settled spend.
                 # Without counting them, N concurrent requests each see "room in the
-                # pot", every one is allowed, and the daily budget is blown.
-                outstanding_daily = sum(
-                    float(res.get("amount") or 0.0) for res in self._reservations.values()
-                )
-                outstanding_task = sum(
-                    float(res.get("amount") or 0.0)
-                    for res in self._reservations.values()
-                    if res.get("task_id") == task_id
-                )
+                # pot", every one is allowed, and the daily budget is blown. The
+                # ledger is authoritative across processes and restarts; the
+                # in-process map only holds this process's live reservations.
+                outstanding_daily = self._outstanding(conn, day, "daily", "")
+                outstanding_task = self._outstanding(conn, day, "task", task_id)
                 if mode == MODE_TOKENS:
                     daily_limit = self.daily_token_cap
                     task_limit = self.task_token_cap
@@ -341,13 +345,37 @@ class CostGuard:
                                       task_used=task_used, task_limit=task_limit)
 
     def _task_spend(self, conn: Any, day: str, task_id: str) -> float:
+        """Net charged spend for a task: settled minus released.
+
+        Counting only ``settle`` rows ignored ``release`` rows, so a released
+        reservation still looked spent. ``SUM`` is NULL when no row matches.
+        """
         if not task_id:
             return 0.0
         row = conn.execute(
-            "SELECT COALESCE(SUM(amount_cny), 0.0) AS spent FROM budget_ledger "
-            "WHERE day = ? AND task_id = ? AND action = 'settle'", (day, task_id),
+            "SELECT COALESCE(SUM(CASE WHEN action = 'settle' THEN amount_cny ELSE -amount_cny END), 0.0) AS spent"
+            " FROM budget_ledger WHERE day = ? AND task_id = ? AND action IN ('settle', 'release')",
+            (day, task_id),
         ).fetchone()
         return float(row["spent"] if row else 0.0)
+
+    def _outstanding(self, conn: Any, day: str, scope: str, task_id: str) -> float:
+        """Reservations committed but not yet settled or released.
+
+        ``reserve`` rows are money/tokens held by an in-flight request:
+        ``settle`` converts one into actual spend and ``release`` returns it.
+        The in-process ``_reservations`` map only covers this process's live
+        requests; after a restart it is empty, so the ledger is the only
+        authority that keeps concurrent reservations from blowing the budget.
+        """
+        row = conn.execute(
+            "SELECT COALESCE(SUM(amount_cny), 0.0) AS outstanding FROM budget_ledger "
+            "WHERE day = ? AND scope = ? AND task_id = ? AND action = 'reserve' "
+            "AND ref_id NOT IN (SELECT ref_id FROM budget_ledger "
+            "  WHERE day = ? AND action IN ('settle', 'release'))",
+            (day, scope, task_id or "", day),
+        ).fetchone()
+        return float(row["outstanding"] if row else 0.0)
 
     def settle(self, request_id: str, *, task_id: str = "", model: str = "",
                est: CostEstimate | None = None) -> float:

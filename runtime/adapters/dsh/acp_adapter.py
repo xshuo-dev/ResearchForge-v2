@@ -366,6 +366,10 @@ class DshAcpAgentRuntime:
         except Exception:  # noqa: BLE001
             pass
         finally:
+            # Mark the loop dead so _ensure_loop never hands this loop out again:
+            # a stopped loop would accept coroutines that never run.
+            with self._lock:
+                self._loop_stopped = True
             try:
                 loop.call_soon_threadsafe(loop.stop)
             except Exception:  # noqa: BLE001

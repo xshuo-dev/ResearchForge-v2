@@ -347,7 +347,13 @@ class OpenHandsRuntimeAdapter:
     # --------------------------------------------------------------- events
     def _on_event(self, event: Any) -> None:
         """SDK callback: map a raw event into the product contract."""
+        # The SDK may still deliver late events while/after teardown; a
+        # closed runtime must not accept them (usage deltas, recorder writes).
         raw_type = type(event).__name__
+        with self._lock:
+            if self._closed:
+                return
+            self._raw_counts[raw_type] = self._raw_counts.get(raw_type, 0) + 1
         self._raw_counts[raw_type] = self._raw_counts.get(raw_type, 0) + 1
         if raw_type == "ConversationErrorEvent":
             self._last_error = {

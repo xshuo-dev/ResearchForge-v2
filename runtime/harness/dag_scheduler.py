@@ -40,6 +40,8 @@ CANCELLED = "cancelled"
 INTERRUPTED = "interrupted"
 
 TERMINAL_STATES = {COMPLETED, FAILED, CANCELLED, INTERRUPTED}
+#: DAG run states that are final: once reached, no worker may write node state.
+TERMINAL_DAG_STATES = {"completed", "partial", "failed", "cancelled", "interrupted"}
 SUCCESS_STATES = {COMPLETED}
 
 
@@ -152,6 +154,8 @@ class DagScheduler:
             "lock": threading.RLock(),
             "cancel": False,
             "nodes": nodes_state,
+            "_worker_gen": {},
+            "dag_state": "running",
         }
         with self._lock:
             self._runs[dag_id] = rt
@@ -652,8 +656,13 @@ class DagScheduler:
                     break
                 # RC12.4 human pause: while a non-terminal run is paused, nothing is
                 # dispatched and the loop just waits. The pause flag lives in the
-                # store so it survives a scheduler restart.
-                if self.store.get_dag_run(dag_id).get("paused"):
+                # store so it survives a scheduler restart. A store hiccup here must
+                # not kill the scheduling loop; treat it as "not paused".
+                try:
+                    paused = bool(self.store.get_dag_run(dag_id).get("paused"))
+                except Exception:  # noqa: BLE001 - store failures are non-fatal here
+                    paused = False
+                if paused:
                     time.sleep(0.3)
                     continue
                 with lock:
@@ -692,6 +701,9 @@ class DagScheduler:
                             target=self._node_worker, args=(rt, nid), name="dag-node-" + nid, daemon=True
                         )
                         node["_thread"] = worker
+                        node.setdefault("_worker_generation", 0)
+                        node["_worker_generation"] += 1
+                        rt["_worker_gen"][nid] = node["_worker_generation"]
                         worker.start()
                     # mark nodes waiting on a failed dependency as failed
                     for nid, node in rt["nodes"].items():
@@ -715,6 +727,7 @@ class DagScheduler:
                     break
                 time.sleep(0.3)
         except Exception as error:  # noqa: BLE001 - the scheduler must never die silently
+            rt["dag_state"] = "failed"
             try:
                 self.store.set_dag_run_state(dag_id, "failed")
             except Exception:  # noqa: BLE001 - the run may already be terminal
@@ -730,6 +743,13 @@ class DagScheduler:
         max_attempts = max(1, int(node["max_attempts"]))
         backoff = max(0, int(node["backoff_seconds"]))
         while True:
+            # A stale worker (superseded by a retry dispatch) or a DAG that has
+            # already reached a terminal state must not touch node state.
+            with lock:
+                stale = node.get("_worker_generation") != rt["_worker_gen"].get(nid)
+                dag_terminal = rt["dag_state"] in TERMINAL_DAG_STATES
+            if stale or dag_terminal:
+                return
             try:
                 # Count this dispatch as an attempt, so ``attempts`` is the number
                 # of times the node has been run (the retry-budget basis).
@@ -756,6 +776,7 @@ class DagScheduler:
                 )
                 task_id = started["taskId"]
                 run_id = started["runId"]
+                deadline = time.monotonic() + max(30, int(node["timeout_seconds"]))
                 while True:
                     if rt["cancel"]:
                         try:
@@ -773,6 +794,21 @@ class DagScheduler:
                     except Exception:  # noqa: BLE001
                         task = {}
                     st = task.get("state")
+                    if st is None:
+                        # The task row vanished (cleanup, store fault). Never poll
+                        # forever: fail the attempt after a bounded grace window so
+                        # the worker thread always terminates.
+                        if time.monotonic() > deadline:
+                            self._record_failure(
+                                rt,
+                                nid,
+                                "task row disappeared while the node was running",
+                                error_type="TaskVanished",
+                                error_classification="store",
+                            )
+                            return
+                        time.sleep(0.5)
+                        continue
                     if st == "completed":
                         verification = self._detect_output_file(rt, node)
                         with lock:
@@ -927,6 +963,7 @@ class DagScheduler:
                     node["state"] = CANCELLED
                     node["finished_at"] = _now()
                     self._persist_node(rt, nid)
+            rt["dag_state"] = "cancelled"
             self.store.set_dag_run_state(rt["dag_id"], "cancelled")
             self._emit(rt["coord_task_id"], rt["dag_id"], "dag.cancelled", self._summary(rt))
 
@@ -938,6 +975,14 @@ class DagScheduler:
             if worker is not None and worker.is_alive():
                 worker.join(timeout=5.0)
         summary = self._summary(rt)
+        # Safety net: a node whose worker thread refused to drain (stuck run)
+        # must not leave the DAG with a non-terminal node forever. Force it into
+        # a terminal state so the run can honestly complete/fail.
+        for node in rt["nodes"].values():
+            if node.get("state") not in TERMINAL_STATES:
+                node["state"] = INTERRUPTED
+                node["finished_at"] = _now()
+                self._persist_node(rt, node["node_id"])
         all_ok = all(n["state"] == COMPLETED for n in rt["nodes"].values())
         if all_ok:
             state = "completed"
@@ -947,6 +992,8 @@ class DagScheduler:
             # successful node at all is a hard failure. Either way it is not a
             # success, so ``dag.failed`` is emitted to the stream.
             state = "partial" if succeeded else "failed"
+        with rt["lock"]:
+            rt["dag_state"] = state
         try:
             self.store.set_dag_run_state(rt["dag_id"], state)
         except Exception:  # noqa: BLE001 - the run may already be terminal (e.g. cancelled)

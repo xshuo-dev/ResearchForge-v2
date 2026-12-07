@@ -131,6 +131,12 @@ def restore(database_url: str, source: pathlib.Path, *, master_key: bytes) -> di
                     written[table] = 0
                     continue
                 columns = list(rows[0].keys())
+                # Column names come from the (encrypted) backup file; refuse
+                # anything that is not a plain identifier so a tampered file
+                # cannot smuggle SQL through the column list.
+                for name in columns:
+                    if not name.replace("_", "").isalnum() or not name.isidentifier():
+                        raise BackupError(f"refusing non-identifier column {name!r} in backup")
                 statement = text(
                     f'INSERT INTO "{table}" ({", ".join(columns)}) '
                     f'VALUES ({", ".join(":" + name for name in columns)}) ON CONFLICT DO NOTHING'

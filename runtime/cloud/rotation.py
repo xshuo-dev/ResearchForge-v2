@@ -93,26 +93,34 @@ class RotationService:
 
     # -- writing ---------------------------------------------------------------
     def reencrypt(self) -> dict:
-        """Decrypt every sealed value with the key that wrote it, re-seal with the current one."""
+        """Decrypt every sealed value with the key that wrote it, re-seal with the current one.
+
+        The ring is snapshotted at entry: a concurrent ``rotate()`` mid-pass must not
+        mix sealers from two different keys inside one transaction (that would write
+        ciphertext sealed by a key the scan does not know about).
+        """
 
         rewritten = 0
         skipped = 0
+        # Snapshot the ring's crypto methods; `rotate()` swaps `self.keys` on
+        # another thread/process and a live lookup mid-pass would mix keys.
+        ring = self.keys
         with self.db.begin() as conn:
             for table, key_column, column in SEALED_COLUMNS:
                 select = sql_text(f"SELECT {key_column} AS id, {column} AS sealed FROM {table} FOR UPDATE")  # noqa: S608 - fixed identifiers
                 update = sql_text(f"UPDATE {table} SET {column} = :sealed WHERE {key_column} = :id")  # noqa: S608 - fixed identifiers
                 for record in conn.execute(select).mappings():
                     sealed = record["sealed"]
-                    if not sealed or not self.keys.needs_reencryption(str(sealed)):
+                    if not sealed or not ring.needs_reencryption(str(sealed)):
                         skipped += 1
                         continue
                     try:
-                        plaintext = self.keys.open(str(sealed))
+                        plaintext = ring.open(str(sealed))
                     except SecurityError:
                         # A row sealed by a key that is no longer retained stays untouched
                         # instead of being replaced by something we could not read.
                         skipped += 1
                         continue
-                    conn.execute(update, {"sealed": self.keys.seal(plaintext), "id": record["id"]})
+                    conn.execute(update, {"sealed": ring.seal(plaintext), "id": record["id"]})
                     rewritten += 1
         return {"rewritten": rewritten, "untouched": skipped, "report": self.report()}

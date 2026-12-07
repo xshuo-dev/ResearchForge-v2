@@ -254,12 +254,38 @@ class ModelGateway:
         canonical = MODEL_MAP.get(model, model)
         if prompt_tokens < 0 or completion_tokens < 0:
             raise GatewayError("token counts must not be negative")
+        # Tenant isolation: settle must not accept a workspace the caller is not
+        # a member of (admit checks this too; settle must not be the odd one out).
+        self.tenants.require_workspace(user_id, workspace_id)
         with self.db.begin() as conn:
             existing = fetch_one(
                 conn, "SELECT id FROM model_usage WHERE request_id = :r", {"r": request_id}
             )
             if existing is not None:
                 raise GatewayError("request_id was already settled", status=409)
+            # Guard against settling a request_id that belongs to another
+            # workspace: cross-workspace usage records would corrupt budgets.
+            admitted = fetch_one(
+                conn,
+                "SELECT id FROM model_usage WHERE request_id = :r AND workspace_id = :w",
+                {"r": request_id, "w": workspace_id},
+            )
+            prior = fetch_one(
+                conn,
+                "SELECT id FROM usage_hold WHERE request_id = :r AND workspace_id = :w",
+                {"r": request_id, "w": workspace_id},
+            )
+            # If the request_id exists but under a different workspace, refuse
+            # rather than double-counting another tenant's request.
+            if admitted is None and prior is None:
+                other = fetch_one(
+                    conn,
+                    "SELECT workspace_id FROM model_usage WHERE request_id = :r "
+                    "UNION SELECT workspace_id FROM usage_hold WHERE request_id = :r",
+                    {"r": request_id},
+                )
+                if other is not None:
+                    raise GatewayError("request_id belongs to another workspace", status=403)
             execute(
                 conn,
                 "INSERT INTO model_usage (workspace_id, user_id, model, request_id, prompt_tokens, "

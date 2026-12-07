@@ -197,7 +197,7 @@ class LiteratureSearchEngine:
         deduped = dedup(collected)
         unique = [enrich(work) for work in deduped["unique"]]
         unique.sort(key=lambda work: (-work.citation_count, -work.quality_score, work.title))
-        status = "ok" if (per_provider or not selected) else "failed"
+        status = "ok" if per_provider else "failed"
         result = SearchResult(
             query=query,
             strategy=strategy,

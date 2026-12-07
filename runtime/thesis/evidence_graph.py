@@ -1006,7 +1006,7 @@ class EvidenceGraphService:
                         if not locator.get("source_id")
                         or locator.get("source_id") == source["source_id"]
                     ],
-                    "locatorPresent": bool(evidence.get("locators")),
+                    "locatorPresent": bool(locators),
                     "sourceVerified": source.get("doi_verification") == "verified",
                 }
                 chains.append(chain)

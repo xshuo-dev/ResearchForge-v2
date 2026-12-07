@@ -435,7 +435,7 @@ class Sidecar:
     def market_catalog(self) -> dict[str, Any]:
         import hashlib
 
-        from ..market.registry import MarketError, archive_path, load_catalog
+        from runtime.market.registry import MarketError, archive_path, load_catalog
 
         catalog_path = Path(__file__).resolve().parents[2] / "runtime" / "skills" / "dist" / "catalog.json"
         key = self._market_key()
@@ -1317,7 +1317,7 @@ class Sidecar:
         if parts[1:] == ["market", "install"] and method == "POST":
             import hashlib
 
-            from ..market.registry import MarketError, archive_path, load_catalog
+            from runtime.market.registry import MarketError, archive_path, load_catalog
 
             payload = self._json(body)
             catalog_path = Path(__file__).resolve().parents[2] / "runtime" / "skills" / "dist" / "catalog.json"

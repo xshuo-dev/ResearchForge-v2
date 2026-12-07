@@ -123,6 +123,13 @@ def load_settings(env: dict | None = None) -> Settings:
     source = dict(os.environ if env is None else env)
     import base64
 
+    def _env_int(name: str, default: int) -> int:
+        raw = source.get(name, "")
+        try:
+            return int(raw) if str(raw).strip() else default
+        except (TypeError, ValueError):
+            raise ConfigError(f"{name} must be an integer, got {raw!r}") from None
+
     raw_key = source.get("RF_MASTER_KEY", "")
     try:
         master_key = base64.b64decode(raw_key, validate=True) if raw_key else b""
@@ -138,18 +145,18 @@ def load_settings(env: dict | None = None) -> Settings:
         environment=environment,
         database_url=source.get("RF_DATABASE_URL", ""),
         master_key=master_key,
-        session_minutes=int(source.get("RF_SESSION_MINUTES", DEFAULT_SESSION_MINUTES)),
-        csrf_minutes=int(source.get("RF_CSRF_MINUTES", DEFAULT_CSRF_MINUTES)),
-        max_body_bytes=int(source.get("RF_MAX_BODY_BYTES", DEFAULT_MAX_BODY_BYTES)),
+        session_minutes=_env_int("RF_SESSION_MINUTES", DEFAULT_SESSION_MINUTES),
+        csrf_minutes=_env_int("RF_CSRF_MINUTES", DEFAULT_CSRF_MINUTES),
+        max_body_bytes=_env_int("RF_MAX_BODY_BYTES", DEFAULT_MAX_BODY_BYTES),
         allowed_origins=origins,
         debug=_env_flag("RF_DEBUG", False),
         docs_enabled=source.get("RF_DOCS", "on").strip().lower() not in {"0", "off", "false", "no"},
         cookie_secure=_env_flag("RF_COOKIE_SECURE", environment.lower() in {"production", "prod"}),
-        rate_limit_per_minute=int(source.get("RF_RATE_LIMIT", 120)),
-        login_attempts_per_15m=int(source.get("RF_LOGIN_ATTEMPTS", 10)),
+        rate_limit_per_minute=_env_int("RF_RATE_LIMIT", 120),
+        login_attempts_per_15m=_env_int("RF_LOGIN_ATTEMPTS", 10),
         data_dir=pathlib.Path(source.get("RF_CLOUD_DATA", ".tools/cloud")),
         object_store_dir=pathlib.Path(source.get("RF_CLOUD_OBJECTS", ".tools/cloud/objects")),
-        max_upload_bytes=int(source.get("RF_MAX_UPLOAD", 52_428_800)),
+        max_upload_bytes=_env_int("RF_MAX_UPLOAD", 52_428_800),
         operator_emails=tuple(
             item.strip().lower()
             for item in source.get("RF_OPERATOR_EMAILS", "").split(",")

@@ -238,22 +238,18 @@ class SyncService:
 
         digest = hashlib.sha256(content).hexdigest()
         key = f"{uuid.uuid4().hex}"
-        target = object_path(store_root, workspace_id, key)
-        target.parent.mkdir(parents=True, exist_ok=True)
         sealed_name = f"{key}.enc"
         sealed = self.sealer.seal_bytes(content)
-        (store_root / workspace_id / sealed_name).write_text(sealed, encoding="ascii")
 
         with self.db.begin() as conn:
             device = self.devices.require_usable(
                 conn, device_id=device_id, workspace_id=workspace_id
             )
             file_id = new_id()
-            conn.execute(
-                _text(
-                    "INSERT INTO sync_file (id, workspace_id, device_id, path, object_key, bytes, content_type, sha256, expires_at) "
-                    "VALUES (:id, :w, :d, :p, :k, :b, :t, :s, now() + (:ttl || ' minutes')::interval)"
-                ),
+            execute(
+                conn,
+                "INSERT INTO sync_file (id, workspace_id, device_id, path, object_key, bytes, content_type, sha256, expires_at) "
+                "VALUES (:id, :w, :d, :p, :k, :b, :t, :s, now() + (:ttl || ' minutes')::interval)",
                 {
                     "id": file_id,
                     "w": workspace_id,
@@ -266,6 +262,13 @@ class SyncService:
                     "ttl": ttl_minutes,
                 },
             )
+
+        # Write the sealed bytes only after the DB row is committed: a failed
+        # INSERT must not leave an orphan file on disk (and a failed write
+        # must not leave a row pointing at missing content).
+        target = object_path(store_root, workspace_id, sealed_name)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(sealed, encoding="ascii")
         return {
             "fileId": file_id,
             "path": clean,
@@ -287,7 +290,10 @@ class SyncService:
             raise SyncError("file not found", status=404)
         if row["expires_at"] <= datetime.datetime.now(datetime.timezone.utc):
             raise SyncError("file link has expired", status=410)
-        sealed_path = store_root / workspace_id / row["object_key"]
+        # Validate against path traversal: object_key comes from the DB and
+        # must never escape the workspace prefix (a tampered backup row such
+        # as "../../sensitive" would read outside the store).
+        sealed_path = object_path(store_root, workspace_id, str(row["object_key"]))
         if not sealed_path.is_file():
             raise SyncError("file content is missing", status=404)
         data = self.sealer.open_bytes(sealed_path.read_text(encoding="ascii"))

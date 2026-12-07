@@ -5638,6 +5638,17 @@ class Store:
     def save_thesis_document(self, project_id: str, kind: str, doc_id: str, body: Any) -> dict[str, Any]:
         now = _now()
         payload = json.dumps(body, sort_keys=True, ensure_ascii=False)
+        existing = self.conn.execute(
+            "SELECT 1 FROM thesis_documents WHERE project_id=? AND kind=? AND doc_id=?",
+            (project_id, kind, doc_id),
+        ).fetchone()
+        if existing is not None and kind == "claim":
+            # Claims are the migration source for the evidence graph: an
+            # overwrite would silently change the evidence base the graph was
+            # built from. Refuse to replace a claim document in place.
+            raise StoreError(
+                f"claim document {doc_id!r} already exists; refusing to overwrite"
+            )
         self.conn.execute(
             "INSERT INTO thesis_documents (project_id, kind, doc_id, body, created_at, updated_at)"
             " VALUES (?,?,?,?,?,?) ON CONFLICT(project_id, kind, doc_id) DO UPDATE SET"
