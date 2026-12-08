@@ -1,0 +1,262 @@
+[
+  {
+    "route": "/",
+    "hasShell": true,
+    "dupTitles": 0,
+    "actionButtons": 0,
+    "cards": 0,
+    "overlaps": 0,
+    "hasTopbarDesc": true,
+    "overflowX": false
+  },
+  {
+    "route": "/conversation",
+    "hasShell": true,
+    "dupTitles": 0,
+    "actionButtons": 0,
+    "cards": 0,
+    "overlaps": 0,
+    "hasTopbarDesc": true,
+    "overflowX": false
+  },
+  {
+    "route": "/dashboard",
+    "hasShell": true,
+    "dupTitles": 0,
+    "actionButtons": 1,
+    "cards": 0,
+    "overlaps": 0,
+    "hasTopbarDesc": true,
+    "overflowX": false
+  },
+  {
+    "route": "/projects",
+    "hasShell": true,
+    "dupTitles": 0,
+    "actionButtons": 1,
+    "cards": 0,
+    "overlaps": 0,
+    "hasTopbarDesc": true,
+    "overflowX": false
+  },
+  {
+    "route": "/thesis",
+    "hasShell": true,
+    "dupTitles": 0,
+    "actionButtons": 0,
+    "cards": 0,
+    "overlaps": 0,
+    "hasTopbarDesc": true,
+    "overflowX": false
+  },
+  {
+    "route": "/writing",
+    "hasShell": true,
+    "dupTitles": 0,
+    "actionButtons": 0,
+    "cards": 0,
+    "overlaps": 0,
+    "hasTopbarDesc": true,
+    "overflowX": false
+  },
+  {
+    "route": "/literature",
+    "hasShell": true,
+    "dupTitles": 0,
+    "actionButtons": 0,
+    "cards": 0,
+    "overlaps": 0,
+    "hasTopbarDesc": true,
+    "overflowX": false
+  },
+  {
+    "route": "/capabilities",
+    "hasShell": true,
+    "dupTitles": 0,
+    "actionButtons": 0,
+    "cards": 0,
+    "overlaps": 0,
+    "hasTopbarDesc": true,
+    "overflowX": false
+  },
+  {
+    "route": "/pdf",
+    "hasShell": true,
+    "dupTitles": 0,
+    "actionButtons": 0,
+    "cards": 0,
+    "overlaps": 0,
+    "hasTopbarDesc": true,
+    "overflowX": false
+  },
+  {
+    "route": "/evidence",
+    "hasShell": true,
+    "dupTitles": 0,
+    "actionButtons": 0,
+    "cards": 0,
+    "overlaps": 0,
+    "hasTopbarDesc": true,
+    "overflowX": false
+  },
+  {
+    "route": "/evidence-graph",
+    "hasShell": true,
+    "dupTitles": 0,
+    "actionButtons": 1,
+    "cards": 0,
+    "overlaps": 0,
+    "hasTopbarDesc": true,
+    "overflowX": false
+  },
+  {
+    "route": "/quality-gate",
+    "hasShell": true,
+    "dupTitles": 0,
+    "actionButtons": 1,
+    "cards": 0,
+    "overlaps": 0,
+    "hasTopbarDesc": true,
+    "overflowX": false
+  },
+  {
+    "route": "/collaboration",
+    "hasShell": true,
+    "dupTitles": 0,
+    "actionButtons": 1,
+    "cards": 0,
+    "overlaps": 0,
+    "hasTopbarDesc": true,
+    "overflowX": false
+  },
+  {
+    "route": "/research-loop",
+    "hasShell": true,
+    "dupTitles": 0,
+    "actionButtons": 1,
+    "cards": 0,
+    "overlaps": 0,
+    "hasTopbarDesc": true,
+    "overflowX": false
+  },
+  {
+    "route": "/research",
+    "hasShell": true,
+    "dupTitles": 0,
+    "actionButtons": 0,
+    "cards": 0,
+    "overlaps": 0,
+    "hasTopbarDesc": true,
+    "overflowX": false
+  },
+  {
+    "route": "/workflows",
+    "hasShell": true,
+    "dupTitles": 0,
+    "actionButtons": 0,
+    "cards": 0,
+    "overlaps": 0,
+    "hasTopbarDesc": true,
+    "overflowX": false
+  },
+  {
+    "route": "/review",
+    "hasShell": true,
+    "dupTitles": 0,
+    "actionButtons": 0,
+    "cards": 0,
+    "overlaps": 0,
+    "hasTopbarDesc": true,
+    "overflowX": false
+  },
+  {
+    "route": "/knowledge",
+    "hasShell": true,
+    "dupTitles": 0,
+    "actionButtons": 0,
+    "cards": 0,
+    "overlaps": 0,
+    "hasTopbarDesc": true,
+    "overflowX": false
+  },
+  {
+    "route": "/skills",
+    "hasShell": true,
+    "dupTitles": 0,
+    "actionButtons": 0,
+    "cards": 0,
+    "overlaps": 0,
+    "hasTopbarDesc": true,
+    "overflowX": false
+  },
+  {
+    "route": "/mcp",
+    "hasShell": true,
+    "dupTitles": 0,
+    "actionButtons": 1,
+    "cards": 0,
+    "overlaps": 0,
+    "hasTopbarDesc": true,
+    "overflowX": false
+  },
+  {
+    "route": "/market",
+    "hasShell": true,
+    "dupTitles": 0,
+    "actionButtons": 0,
+    "cards": 0,
+    "overlaps": 0,
+    "hasTopbarDesc": true,
+    "overflowX": false
+  },
+  {
+    "route": "/models",
+    "hasShell": true,
+    "dupTitles": 0,
+    "actionButtons": 0,
+    "cards": 0,
+    "overlaps": 0,
+    "hasTopbarDesc": true,
+    "overflowX": false
+  },
+  {
+    "route": "/agent",
+    "hasShell": true,
+    "dupTitles": 0,
+    "actionButtons": 0,
+    "cards": 0,
+    "overlaps": 0,
+    "hasTopbarDesc": true,
+    "overflowX": false
+  },
+  {
+    "route": "/runtime",
+    "hasShell": true,
+    "dupTitles": 0,
+    "actionButtons": 0,
+    "cards": 0,
+    "overlaps": 0,
+    "hasTopbarDesc": true,
+    "overflowX": false
+  },
+  {
+    "route": "/usage",
+    "hasShell": true,
+    "dupTitles": 0,
+    "actionButtons": 0,
+    "cards": 0,
+    "overlaps": 0,
+    "hasTopbarDesc": true,
+    "overflowX": false
+  },
+  {
+    "route": "/settings",
+    "hasShell": true,
+    "dupTitles": 0,
+    "actionButtons": 0,
+    "cards": 0,
+    "overlaps": 0,
+    "hasTopbarDesc": true,
+    "overflowX": false
+  }
+]
