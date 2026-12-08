@@ -33,6 +33,12 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # `apps/web/src/client.ts` imports the static replay bundle, which is a
+      # generated artifact (gitignored). Its inputs — the recorded P0-B
+      # execution logs under `workspaces/` — are tracked, so CI rebuilds it.
+      - name: Generate static replay sample
+        run: python3 scripts/make_web_sample.py
+
       - name: TypeScript (desktop + web)
         run: pnpm typecheck
 
