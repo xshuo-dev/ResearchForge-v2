@@ -1855,7 +1855,7 @@ code,
 .tiptap-body h3 { font-size: 14px; margin: 8px 0 4px; }
 .tiptap-body p { margin: 0 0 8px; }
 .tiptap-body ul { padding-left: 20px; }
-.tiptap-body:empty::before { content: "鍦ㄦ鎾板啓姝ｆ枃鈥?; color: var(--muted); }
+.tiptap-body:empty::before { content: ""; }
 
 .thesis-works, .thesis-claims, .thesis-problems {
   display: flex;
