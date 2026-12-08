@@ -9,7 +9,7 @@ import type {
   WorkbenchClient,
 } from "../../../contracts/ts/index";
 
-export type Theme = "light" | "dark";
+export type Theme = "light" | "dark" | "system";
 
 export interface ToastInput {
   tone?: "ok" | "warn" | "bad" | "info";

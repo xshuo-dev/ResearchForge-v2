@@ -144,7 +144,7 @@ export default function Workbench({ client: api, live }: WorkbenchProps) {
   const [theme, setTheme] = useState<Theme>(() => {
     if (typeof window === "undefined") return "dark";
     const stored = window.localStorage.getItem(THEME_KEY);
-    return stored === "light" || stored === "dark" ? stored : "dark";
+    return stored === "light" || stored === "dark" || stored === "system" ? stored : "dark";
   });
 
   const toggleTheme = useCallback(() => {
@@ -153,7 +153,10 @@ export default function Workbench({ client: api, live }: WorkbenchProps) {
 
   // Apply and persist the theme on the document root so tokens.css can react.
   useEffect(() => {
-    document.documentElement.setAttribute("data-theme", theme);
+    const resolved = theme === "system"
+      ? (window.matchMedia?.("(prefers-color-scheme: light)").matches ? "light" : "dark")
+      : theme;
+    document.documentElement.setAttribute("data-theme", resolved);
     try {
       window.localStorage.setItem(THEME_KEY, theme);
     } catch {
