@@ -11,22 +11,22 @@
  * legible for colour-blind operators, prints cleanly, and matches the restrained
  * enterprise tooling this product sits next to.
  *
- * Dark (default): canvas #0A0A0A · panel #131313 · line #2A2A2A
+ * Dark (default): canvas #000000 · panel #000000 · line #222222
  *                 text #F2F2F2   · dim #A6A6A6  · mute #7D7D7D
  * Light (optional): canvas #FAFAFA · panel #FFFFFF · text #141414
  */
 
 :root {
   /* ------------------------------------------------------------- raw palette */
-  --rf-ink-900: #0a0a0a;
-  --rf-ink-850: #0e0e0e;
-  --rf-ink-800: #131313;
-  --rf-ink-750: #181818;
-  --rf-ink-700: #1f1f1f;
-  --rf-ink-650: #262626;
-  --rf-line: #2a2a2a;
-  --rf-line-strong: #3d3d3d;
-  --rf-line-faint: #1c1c1c;
+  --rf-ink-900: #000000;
+  --rf-ink-850: #000000;
+  --rf-ink-800: #000000;
+  --rf-ink-750: #000000;
+  --rf-ink-700: #000000;
+  --rf-ink-650: #000000;
+  --rf-line: #222222;
+  --rf-line-strong: #3a3a3a;
+  --rf-line-faint: #141414;
   --rf-text: #f2f2f2;
   --rf-text-dim: #a6a6a6;
   --rf-text-mute: #7d7d7d;
@@ -37,9 +37,9 @@
   --rf-info: #b3b3b3;
 
   /* ------------------------------------------------------------- brand alias */
-  --rf-navy: #0e0e0e;
+  --rf-navy: #000000;
   --rf-blue: #ededed;
-  --rf-ivory: #131313;
+  --rf-ivory: #000000;
   --rf-gold: #ededed;
   --rf-gray: #a6a6a6;
 
@@ -59,7 +59,7 @@
   --panel-2: var(--rf-ink-750);
   --panel-3: var(--rf-ink-700);
   --panel-hover: var(--rf-ink-650);
-  --inset: #0c0c0c;
+  --inset: #000000;
 
   /* ------------------------------------------------------------------- lines */
   --line: var(--rf-line);
@@ -105,19 +105,19 @@
   --info-glow: rgba(255, 255, 255, 0.42);
 
   /* Skeleton loading surfaces. */
-  --skeleton-base: #1d1d1d;
+  --skeleton-base: #000000;
   --skeleton-shine: rgba(255, 255, 255, 0.06);
 
   /* ------------------------------------------------------- harness rail (nav) */
   --rail-bg: var(--rf-ink-850);
-  --rail-bg-deep: #0b0b0b;
+  --rail-bg-deep: #000000;
   --rail-text: var(--rf-text-dim);
   --rail-text-strong: var(--rf-text);
   --rail-text-mute: #7d7d7d;
   --rail-hover: rgba(255, 255, 255, 0.05);
   --rail-active-bg: rgba(255, 255, 255, 0.1);
   --rail-active-line: var(--rf-accent);
-  --rail-line: #202020;
+  --rail-line: #222222;
 
   /* ---------------------------------------------------------------------- type */
   --sans: -apple-system, "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei",
