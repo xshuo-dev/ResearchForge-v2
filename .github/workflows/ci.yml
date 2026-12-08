@@ -18,32 +18,39 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # The repo is a pnpm workspace (pnpm-lock.yaml is the lock of record).
+      # `npm ci` was used here before and broke as soon as a dependency was
+      # added through pnpm, so CI now installs the same way the repo does.
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12
+
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
-          cache: npm
+          cache: pnpm
 
       - name: Install dependencies
-        run: npm ci
+        run: pnpm install --frozen-lockfile
 
       - name: TypeScript (desktop + web)
-        run: npm run typecheck
+        run: pnpm typecheck
 
       - name: Build web bundle
-        run: npm run build:web
+        run: pnpm build:web
 
       - name: Install Playwright Chromium
-        run: npx playwright install --with-deps chromium
+        run: pnpm exec playwright install --with-deps chromium
 
       - name: UI invariants (routes, contrast, layout)
-        run: npx playwright test --reporter=list
+        run: pnpm exec playwright test --reporter=list
         env:
           # Pixel baselines are platform-specific and opt-in; CI verifies the
           # invariants (every route renders, tokens keep contrast, no overflow).
           RF_VISUAL_SNAPSHOTS: "0"
 
       - name: Pure-logic unit tests
-        run: npm run test:unit
+        run: pnpm test:unit
 
       - name: Upload Playwright report
         if: failure()
@@ -61,6 +68,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: pnpm
+
       # Tauri v2 on Linux needs the webkit/gtk headers before the crate can
       # even be checked. Windows/macOS targets are not exercised here.
       - name: Install Tauri system libraries
@@ -76,6 +92,13 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: apps/desktop/src-tauri
+
+      # `tauri::generate_context!()` validates `frontendDist` at compile time and
+      # panics when `apps/desktop/dist` is missing, so the bundle is built first.
+      - name: Build desktop frontend bundle
+        run: |
+          pnpm install --frozen-lockfile
+          node apps/desktop/scripts/build.mjs
 
       # `--locked` is deliberately not used: the checked-in Cargo.lock predates
       # the tauri-plugin-dialog dependency, so cargo must resolve it once. Any
