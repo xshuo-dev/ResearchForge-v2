@@ -128,6 +128,27 @@ export default function ConversationWorkspace() {
   const [phaseError, setPhaseError] = useState<string | null>(null);
   const [modelChoice, setModelChoice] = useState("auto");
 
+  /**
+   * Apply a provider switch for real: POST /v1/provider through the live client.
+   * "auto" means "keep whatever the model centre has configured"; it is not a
+   * provider, so it only resets the local selection.
+   */
+  const applyModelChoice = async (value: string) => {
+    setModelChoice(value);
+    if (!live || value === "auto") return;
+    const provider = value === "custom" ? "openai-compatible" : value;
+    try {
+      await live.setProviderConfig({ provider });
+      notify({
+        tone: "ok",
+        title: t("conv.modelApplied"),
+        message: provider === "openai-compatible" ? t("conv.modelCustomHint") : provider,
+      });
+    } catch (cause) {
+      notify({ tone: "bad", title: t("conv.modelApplyFailed"), message: live.errorMessage(cause) });
+    }
+  };
+
   const [selectedAgentId, setSelectedAgentId] = useState("");
   const [agentPrompt, setAgentPrompt] = useState("");
   const [activeTaskId, setActiveTaskId] = useState<string | null>(null);
@@ -657,7 +678,7 @@ export default function ConversationWorkspace() {
               <Select
                 options={MODEL_OPTIONS}
                 value={modelChoice}
-                onChange={(event) => setModelChoice(event.target.value)}
+                onChange={(event) => void applyModelChoice(event.target.value)}
                 className="rf-conv-agent-select"
               />
               <span className="rf-conv-hint">{t("conv.enterSend")}</span>
