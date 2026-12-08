@@ -289,7 +289,7 @@ code,
   justify-content: space-between;
   padding: 0 16px;
   border-bottom: 1px solid var(--line);
-  background: rgba(13, 17, 23, 0.85);
+  background: rgba(16, 16, 16, 0.85);
   backdrop-filter: blur(6px);
 }
 
@@ -338,7 +338,7 @@ code,
 .run-header {
   padding: 16px 20px 0;
   border-bottom: 1px solid var(--line);
-  background: linear-gradient(180deg, rgba(18, 24, 34, 0.9), rgba(10, 12, 15, 0.2));
+  background: linear-gradient(180deg, rgba(22, 22, 22, 0.9), rgba(12, 12, 12, 0.2));
 }
 
 .run-title-row {
@@ -1079,7 +1079,7 @@ code,
 .overlay {
   position: fixed;
   inset: 0;
-  background: rgba(4, 6, 9, 0.72);
+  background: rgba(7, 7, 7, 0.72);
   backdrop-filter: blur(3px);
   display: grid;
   place-items: center;
@@ -1415,7 +1415,7 @@ code,
   flex-direction: column;
   gap: 12px;
   padding: 22px 26px 18px;
-  background: rgba(8, 10, 13, 0.97);
+  background: rgba(10, 10, 10, 0.97);
   border-left: 1px solid var(--line);
   overflow: hidden;
 }
@@ -1548,7 +1548,7 @@ code,
   gap: 8px;
   padding: 5px 0;
   font-size: 12px;
-  border-bottom: 1px solid rgba(45, 50, 58, 0.5);
+  border-bottom: 1px solid rgba(50, 50, 50, 0.5);
 }
 
 .live-task-title {
@@ -2749,7 +2749,7 @@ a[href]:focus-visible,
   position: fixed;
   inset: 0;
   z-index: 60;
-  background: rgba(4, 6, 9, 0.55);
+  background: rgba(7, 7, 7, 0.55);
   backdrop-filter: blur(2px);
   display: grid;
   place-items: center;
