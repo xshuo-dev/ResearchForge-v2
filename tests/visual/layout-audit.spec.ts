@@ -9,7 +9,7 @@ import { expect, test, type Page } from "@playwright/test";
  * hit target, and content is not clipped by a fixed-height shell.
  */
 
-const THEME_KEY = "rf-workbench-theme.v2";
+const THEME_KEY = "rf-workbench-theme.v3";
 
 const PAGES = ["/dashboard", "/projects", "/literature", "/evidence", "/thesis", "/writing"] as const;
 

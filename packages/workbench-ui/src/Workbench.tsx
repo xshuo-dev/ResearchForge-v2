@@ -101,7 +101,7 @@ const PAGES: Record<string, ComponentType> = {
 
 // v2: the harness ships dark-first, so a stored preference from the old
 // light-first build must not silently keep the light theme on first run.
-const THEME_KEY = "rf-workbench-theme.v2";
+const THEME_KEY = "rf-workbench-theme.v3";
 
 /** Map the host bootstrap mode onto the harness runtime indicator. */
 function runtimeMode(mode: Bootstrap["app"]["mode"] | undefined): RuntimeMode {
@@ -143,9 +143,9 @@ export default function Workbench({ client: api, live }: WorkbenchProps) {
   const activePath = path === "" ? "/" : path;
 
   const [theme, setTheme] = useState<Theme>(() => {
-    if (typeof window === "undefined") return "dark";
+    if (typeof window === "undefined") return "light";
     const stored = window.localStorage.getItem(THEME_KEY);
-    return stored === "light" || stored === "dark" || stored === "system" ? stored : "dark";
+    return stored === "light" || stored === "dark" || stored === "system" ? stored : "light";
   });
 
   const toggleTheme = useCallback(() => {

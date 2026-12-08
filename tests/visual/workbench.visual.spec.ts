@@ -14,7 +14,7 @@ import { NAV_GROUPS } from "../../packages/workbench-ui/src/lib/nav";
  * checked-in sample, so nothing here depends on a live runtime or network.
  */
 
-const THEME_KEY = "rf-workbench-theme.v2";
+const THEME_KEY = "rf-workbench-theme.v3";
 const ROUTES = NAV_GROUPS.flatMap((group) => group.items.map((item) => item.path));
 
 const SNAPSHOT_ROUTES = ROUTES;

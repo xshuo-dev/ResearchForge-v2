@@ -4988,7 +4988,7 @@ button:disabled,
 /* UI/UX 2.0 — surface lift.
    The canvas stays pure black; panels, the rail and the composer lift one
    step so the interface has hierarchy instead of one flat black field. */
-.rf-sidebar { background: var(--rf-ink-850); }
+.rf-sidebar { background: var(--rail-bg); }
 .rf-home2-composer { background: var(--panel); }
 .rf-home2-links { border-top-color: var(--line); }
 .rf-home2-links > button { border-bottom-color: var(--line-faint); }

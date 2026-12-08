@@ -9,7 +9,7 @@ import { expect, test, type Page } from "@playwright/test";
  * live page, so it exercises the real token cascade, not a copy of it.
  */
 
-const THEME_KEY = "rf-workbench-theme.v2";
+const THEME_KEY = "rf-workbench-theme.v3";
 
 const CONTRAST_TARGETS = [
   { token: "--text", min: 7, label: "正文" },
