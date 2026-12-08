@@ -113,7 +113,7 @@
   --rail-bg-deep: #000000;
   --rail-text: var(--rf-text-dim);
   --rail-text-strong: var(--rf-text);
-  --rail-text-mute: #7d7d7d;
+  --rail-text-mute: #9a9a9a;
   --rail-hover: rgba(255, 255, 255, 0.05);
   --rail-active-bg: rgba(255, 255, 255, 0.1);
   --rail-active-line: var(--rf-accent);

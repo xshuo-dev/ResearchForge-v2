@@ -91,9 +91,9 @@ export default function Sidebar({
   return (
     <aside className={["rf-sidebar", collapsed ? "is-collapsed" : ""].filter(Boolean).join(" ")}>
       <div className="rf-brand">
-        <BrandMark variant="dark" size={34} className="rf-brand-mark" />
+        <BrandMark variant="dark" size={40} className="rf-brand-mark" />
         <div className="rf-brand-text">
-          <BrandWordmark variant="dark" size={14} className="rf-brand-wordmark" />
+          <BrandWordmark variant="dark" size={16} className="rf-brand-wordmark" />
           <span>{t("side.brandTag")}</span>
         </div>
         <button

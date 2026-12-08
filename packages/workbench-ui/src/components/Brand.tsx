@@ -23,8 +23,8 @@ const PALETTE = {
   // element and the inner hex is dark, so the core reads as a distinct shape
   // instead of two mid-greys melting together.
   blue: "#0a0a0a",
-  ivory: "#f7f7f7",
-  gold: "#e8e8e8",
+  ivory: "#ffffff",
+  gold: "#ffffff",
 } as const;
 
 interface Palette {
@@ -76,7 +76,7 @@ export function BrandMark({ size = 32, variant = "dark", className }: BrandBaseP
       className={className}
       width={size}
       height={size}
-      viewBox="0 0 1024 1024"
+      viewBox="192 184 640 640"
       role="img"
       aria-label="ResearchForge"
       fill="none"

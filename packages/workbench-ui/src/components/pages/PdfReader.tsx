@@ -1,22 +1,30 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 import type { PdfPageView } from "../../../../contracts/ts/index";
 import { useWorkbench } from "../WorkbenchContext";
 import { useT } from "../../lib/i18n";
 import { useAsync } from "../../lib/useAsync";
-import { PageBody, PageHeader, LiveGuard, SectionTitle } from "./Page";
+import { PageBody } from "./Page";
 import { DataCard, EmptyState, ErrorState, LoadingState, StatusBadge } from "../ui/Data";
 import { Button } from "../ui/Button";
-import { Field, Input, Select } from "../ui/Form";
+import { Input, Select } from "../ui/Form";
+
+type Paragraph = PdfPageView["paragraphs"][number];
 
 export default function PdfReader() {
-  const { live } = useWorkbench();
+  const { live, notify } = useWorkbench();
   const t = useT();
+
   const [projectId, setProjectId] = useState("");
   const [rel, setRel] = useState("");
   const [view, setView] = useState<PdfPageView | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [activePage, setActivePage] = useState<number | null>(null);
+  const [selected, setSelected] = useState<{ index: number; paragraph: Paragraph } | null>(null);
+  const [summary, setSummary] = useState<Record<string, unknown> | null>(null);
+  const [summaryState, setSummaryState] = useState<"idle" | "loading" | "error">("idle");
+  const [summaryError, setSummaryError] = useState("");
 
   const projects = useAsync(() => (live ? live.listProjects() : Promise.resolve([])), [Boolean(live)]);
 
@@ -24,9 +32,12 @@ export default function PdfReader() {
     if (!live || !projectId || !rel.trim()) return;
     setLoading(true);
     setError(null);
+    setSummary(null);
+    setSelected(null);
     try {
       const result = await live.projectPdf(projectId, rel.trim());
       setView(result);
+      setActivePage(result.paragraphs[0]?.page ?? null);
     } catch (cause) {
       setError(live.errorMessage(cause));
       setView(null);
@@ -35,81 +46,194 @@ export default function PdfReader() {
     }
   };
 
-  return (
-    <>
-      <PageHeader icon="pdf" title={t("pdf.title")} subtitle={t("pdf.subtitle")} />
-      <PageBody>
-        <LiveGuard live={Boolean(live)} title={t("pdf.needRuntime")} message={t("pdf.needRuntimeMsg")} />
-        {live ? (
-          <div className="rf-writing">
-            <DataCard title={t("pdf.open")} icon="pdf" subtitle={t("pdf.openSub")}>
-              <div className="rf-field-row">
-                <Field label={t("pdf.project")} required>
-                  <Select
-                    value={projectId}
-                    onChange={(event) => setProjectId(event.target.value)}
-                    options={(projects.data ?? []).map((project) => ({ value: project.id, label: project.name }))}
-                  />
-                </Field>
-                <Field label={t("pdf.path")} required hint={t("pdf.pathHint")}>
-                  <Input icon="file" value={rel} onChange={(event) => setRel(event.target.value)} placeholder="papers/intro.pdf" />
-                </Field>
-              </div>
-              <div className="rf-form-actions">
-                <Button icon="pdf" variant="primary" onClick={() => void load()} loading={loading} disabled={!projectId || !rel.trim()}>{t("pdf.parse")}</Button>
-              </div>
-            </DataCard>
+  const summarize = async () => {
+    if (!live || !projectId || !rel.trim()) return;
+    setSummaryState("loading");
+    setSummaryError("");
+    try {
+      const result = await live.executeCapability("literature_summarize", {
+        projectId,
+        filePath: rel.trim(),
+      });
+      setSummary((result.result ?? result) as Record<string, unknown>);
+      setSummaryState("idle");
+    } catch (cause) {
+      setSummaryError(live.errorMessage(cause));
+      setSummaryState("error");
+    }
+  };
 
-            <DataCard title={t("pdf.results")} icon="eye" subtitle={t("pdf.resultsSub")}>
-              {loading ? (
-                <LoadingState label={t("pdf.parsing")} />
-              ) : error ? (
-                <ErrorState message={error} onRetry={() => void load()} />
-              ) : !view ? (
-                <EmptyState icon="pdf" title={t("pdf.notParsed")} message={t("pdf.notParsedMsg")} />
-              ) : (
-                <>
-                  <div className="rf-result-meta">
-                    <StatusBadge tone="accent" label={t("pdf.pages", { n: view.pages })} dot />
-                    <span>{t("pdf.anchors", { n: view.anchors.length })}</span>
-                    <span>{t("pdf.paragraphs", { n: view.paragraphs.length })}</span>
+  const copySelected = async () => {
+    if (!selected) return;
+    try {
+      await navigator.clipboard.writeText(selected.paragraph.text);
+      notify({ tone: "ok", title: t("pdf.copied") });
+    } catch {
+      notify({ tone: "warn", title: t("pdf.copyFailed") });
+    }
+  };
+
+  const pages = useMemo(() => {
+    if (!view) return [] as number[];
+    const set = new Set<number>();
+    view.paragraphs.forEach((p) => set.add(p.page));
+    view.anchors.forEach((a) => set.add(a.page));
+    return [...set].sort((a, b) => a - b);
+  }, [view]);
+
+  const visibleParagraphs = useMemo(() => {
+    if (!view) return [] as { index: number; paragraph: Paragraph }[];
+    return view.paragraphs
+      .map((paragraph, index) => ({ index, paragraph }))
+      .filter((item) => (activePage == null ? true : item.paragraph.page === activePage));
+  }, [view, activePage]);
+
+  const summaryRows = useMemo(() => {
+    if (!summary) return [] as { key: string; value: string }[];
+    return Object.entries(summary)
+      .filter(([, value]) => typeof value === "string" || typeof value === "number")
+      .map(([key, value]) => ({ key, value: String(value).trim() }))
+      .filter((row) => row.value.length > 0);
+  }, [summary]);
+
+  const docPane = () => {
+    if (!live) return <p className="rf-read-note">{t("pdf.needRuntimeMsg")}</p>;
+    if (loading) return <LoadingState label={t("pdf.parsing")} />;
+    if (error) return <ErrorState message={error} onRetry={() => void load()} />;
+    if (!view) {
+      return (
+        <div className="rf-read-empty">
+          <EmptyState icon="pdf" title={t("pdf.notParsed")} message={t("pdf.notParsedMsg")} />
+        </div>
+      );
+    }
+    if (visibleParagraphs.length === 0) return <p className="rf-read-note">{t("pdf.noParagraphs")}</p>;
+    return visibleParagraphs.map(({ index, paragraph }) => (
+      <button
+        key={index}
+        type="button"
+        className={`rf-read-para ${selected?.index === index ? "is-selected" : ""}`}
+        onClick={() => setSelected({ index, paragraph })}
+      >
+        <span className="rf-read-para-page">P{paragraph.page}</span>
+        <span className="rf-read-para-text">{paragraph.text}</span>
+      </button>
+    ));
+  };
+
+  return (
+    <PageBody padded={false}>
+      <div className="rf-read">
+        <div className="rf-read-bar">
+          <Select
+            value={projectId}
+            onChange={(event) => setProjectId(event.target.value)}
+            options={[
+              { value: "", label: t("pdf.project") },
+              ...(projects.data ?? []).map((p) => ({ value: p.id, label: p.name })),
+            ]}
+          />
+          <Input icon="file" value={rel} onChange={(event) => setRel(event.target.value)} placeholder="papers/intro.pdf" />
+          <Button icon="pdf" variant="primary" onClick={() => void load()} loading={loading} disabled={!live || !projectId || !rel.trim()}>
+            {t("pdf.parse")}
+          </Button>
+          <Button icon="list" onClick={() => void summarize()} loading={summaryState === "loading"} disabled={!live || !projectId || !rel.trim()}>
+            {t("pdf.summary")}
+          </Button>
+        </div>
+
+        <div className="rf-read-body">
+          <nav className="rf-read-pages">
+            {view ? (
+              <>
+                <div className="rf-read-meta">
+                  <StatusBadge tone="accent" label={t("pdf.pages", { n: view.pages })} dot />
+                  <span>{t("pdf.anchors", { n: view.anchors.length })}</span>
+                  <span>{t("pdf.paragraphs", { n: view.paragraphs.length })}</span>
+                </div>
+                <div className="rf-read-page-list">
+                  {pages.map((page) => (
+                    <button
+                      key={page}
+                      type="button"
+                      className={`rf-read-page ${activePage === page ? "is-active" : ""}`}
+                      onClick={() => setActivePage(page)}
+                    >
+                      P{page}
+                    </button>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <p className="rf-read-note">—</p>
+            )}
+          </nav>
+
+          <main className="rf-read-doc">{docPane()}</main>
+
+          <aside className="rf-read-side">
+            <DataCard title={t("pdf.selected")} icon="eye" padded={false}>
+              {selected ? (
+                <div className="rf-read-selection">
+                  <p>{selected.paragraph.text}</p>
+                  <div className="rf-read-side-actions">
+                    <Button size="sm" icon="copy" onClick={() => void copySelected()}>
+                      {t("pdf.copy")}
+                    </Button>
+                    <span className="rf-read-cite">P{selected.paragraph.page}</span>
                   </div>
-                  {view.notes.length ? (
-                    <ul className="rf-note-list">
-                      {view.notes.map((note, index) => (
-                        <li key={index}>{note}</li>
-                      ))}
-                    </ul>
-                  ) : null}
-                  <SectionTitle title={t("pdf.anchorTitle")} />
-                  {view.anchors.length === 0 ? (
-                    <p className="rf-hint">{t("pdf.noAnchors")}</p>
-                  ) : (
-                    <ul className="rf-anchor-list">
-                      {view.anchors.map((anchor, index) => (
-                        <li key={index} className="rf-anchor-item">
-                          <span className="rf-anchor-page">P{anchor.page}</span>
-                          <span className="rf-anchor-text">{anchor.text}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                  <div className="rf-spacer-sm" />
-                  <SectionTitle title={t("pdf.paragraphTitle")} />
-                  <ul className="rf-para-list">
-                    {view.paragraphs.map((paragraph, index) => (
-                      <li key={index}>
-                        <span className="rf-para-page">P{paragraph.page}</span>
-                        <span>{paragraph.text}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </>
+                </div>
+              ) : (
+                <p className="rf-read-note">{t("pdf.noSelection")}</p>
               )}
             </DataCard>
-          </div>
-        ) : null}
-      </PageBody>
-    </>
+
+            <DataCard title={t("pdf.anchorTitle")} icon="branch" padded={false}>
+              {!view || view.anchors.length === 0 ? (
+                <p className="rf-read-note">{t("pdf.noAnchors")}</p>
+              ) : (
+                <ul className="rf-read-anchors">
+                  {view.anchors.map((anchor, index) => (
+                    <li key={index}>
+                      <button type="button" onClick={() => setActivePage(anchor.page)}>
+                        <span className="rf-read-para-page">P{anchor.page}</span>
+                        <span>{anchor.text}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </DataCard>
+
+            <DataCard title={t("pdf.summary")} icon="list" padded={false}>
+              {summaryState === "error" ? (
+                <p className="rf-read-note rf-read-error">{summaryError}</p>
+              ) : summaryRows.length === 0 ? (
+                <p className="rf-read-note">{t("pdf.summaryEmpty")}</p>
+              ) : (
+                <dl className="rf-read-summary">
+                  {summaryRows.map((row) => (
+                    <div key={row.key}>
+                      <dt>{row.key}</dt>
+                      <dd>{row.value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
+            </DataCard>
+
+            {view && view.notes.length ? (
+              <DataCard title={t("pdf.notes")} icon="info" padded={false}>
+                <ul className="rf-read-notes">
+                  {view.notes.map((note, index) => (
+                    <li key={index}>{note}</li>
+                  ))}
+                </ul>
+              </DataCard>
+            ) : null}
+          </aside>
+        </div>
+      </div>
+    </PageBody>
   );
 }
