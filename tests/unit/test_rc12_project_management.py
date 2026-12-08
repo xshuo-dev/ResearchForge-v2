@@ -258,12 +258,17 @@ def test_dag_pause_and_resume(store, scratch):
     nodes = [DagNode(node_id="n1", title="T1", agent="research-planner")]
     result = scheduler.start_run(project["project_id"], "goal", nodes)
     dag_id = result["dagId"]
-    paused = scheduler.pause(dag_id)
-    assert paused["paused"] is True
-    assert store.get_dag_run(dag_id)["paused"] == 1
-    resumed = scheduler.resume(dag_id)
-    assert resumed["resumed"] is True
-    assert store.get_dag_run(dag_id)["paused"] == 0
+    try:
+        paused = scheduler.pause(dag_id)
+        assert paused["paused"] is True
+        assert store.get_dag_run(dag_id)["paused"] == 1
+        resumed = scheduler.resume(dag_id)
+        assert resumed["resumed"] is True
+        assert store.get_dag_run(dag_id)["paused"] == 0
+    finally:
+        # Join the scheduler thread before the fixture closes the store: a live
+        # writer on a closed SQLite connection crashes the interpreter.
+        scheduler.shutdown()
 
 
 def test_dag_pause_refuses_terminal_run(store, scratch):

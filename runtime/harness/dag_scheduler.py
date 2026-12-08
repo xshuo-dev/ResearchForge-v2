@@ -230,6 +230,24 @@ class DagScheduler:
         rt["paused"] = False
         return {"dagId": dag_id, "resumed": True, "state": run["state"]}
 
+    def shutdown(self, timeout: float = 10.0) -> None:
+        """Stop every live DAG and join its thread.
+
+        The scheduler owns daemon threads that write to the store. Closing the
+        store while one is mid-statement tears a live SQLite connection out from
+        under that thread, which crashes the interpreter rather than raising. A
+        caller that is done with the scheduler (a test teardown, a sidecar
+        shutdown) must join the threads first.
+        """
+        with self._lock:
+            runs = list(self._runs.values())
+        for rt in runs:
+            rt["cancel"] = True
+        for rt in runs:
+            thread = rt.get("thread")
+            if thread is not None and thread.is_alive():
+                thread.join(timeout=timeout)
+
     def approve_node(self, dag_id: str, node_id: str, decision: str, *, decided_by: str = "user") -> dict[str, Any]:
         """RC12.4: record a real approval decision on a gated node.
 

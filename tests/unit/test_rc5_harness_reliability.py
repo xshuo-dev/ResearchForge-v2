@@ -221,6 +221,7 @@ def test_max_iterations_failure_propagates_to_dag_node_failed(scratch: Path) -> 
     assert "agent.failed" in types
     assert "dag.failed" in types
     assert "agent.completed" not in types
+    scheduler.shutdown()
     store.close()
 
 
@@ -258,6 +259,7 @@ def test_tool_call_failure_is_recorded_and_propagates(scratch: Path) -> None:
     assert node["error_type"] == "ToolError"
     assert "code 2" in (node["error"] or "")
     assert node["error_traceback"] == "Traceback: command failed"
+    scheduler.shutdown()
     store.close()
 
 
@@ -289,6 +291,7 @@ def test_retry_succeeds_after_first_failure(scratch: Path) -> None:
     types = _event_types(store, run["dag"]["coord_task_id"])
     assert "task.retrying" in types
     assert "dag.completed" in types
+    scheduler.shutdown()
     store.close()
 
 
@@ -314,6 +317,7 @@ def test_retry_exhausted_marks_node_failed(scratch: Path) -> None:
     assert node["attempts"] == 2
     assert run["dag"]["state"] == "failed"
     assert len(runner.calls) == 2
+    scheduler.shutdown()
     store.close()
 
 
@@ -356,6 +360,7 @@ def test_dependency_failure_blocks_and_fails_downstream(scratch: Path) -> None:
     assert out["task_id"] is None
     assert len(runner.calls) == 1
     assert run["dag"]["state"] == "failed"
+    scheduler.shutdown()
     store.close()
 
 
@@ -384,6 +389,7 @@ def test_missing_output_file_fails_the_node(scratch: Path) -> None:
     types = _event_types(store, run["dag"]["coord_task_id"])
     assert "artifact.missing" in types
     assert "agent.completed" not in types
+    scheduler.shutdown()
     store.close()
 
 
@@ -410,6 +416,7 @@ def test_empty_output_file_fails_the_node(scratch: Path) -> None:
     assert node["error_type"] == "OutputInvalid"
     types = _event_types(store, run["dag"]["coord_task_id"])
     assert "artifact.rejected" in types
+    scheduler.shutdown()
     store.close()
 
 
@@ -433,6 +440,7 @@ def test_placeholder_output_file_fails_the_node(scratch: Path) -> None:
     node = _node(run, "m")
     assert node["state"] == FAILED
     assert node["error_type"] == "OutputInvalid"
+    scheduler.shutdown()
     store.close()
 
 
@@ -456,6 +464,7 @@ def test_wrong_output_path_is_not_accepted(scratch: Path) -> None:
     node = _node(run, "m")
     assert node["state"] == FAILED
     assert node["error_type"] == "OutputMissing"
+    scheduler.shutdown()
     store.close()
 
 
@@ -481,6 +490,7 @@ def test_another_agents_file_cannot_be_claimed(scratch: Path) -> None:
     node = _node(run, "m")
     assert node["state"] == FAILED
     assert node["error_type"] == "OutputMissing"
+    scheduler.shutdown()
     store.close()
 
 
@@ -509,6 +519,7 @@ def test_successful_node_records_real_output_file_and_hash(scratch: Path) -> Non
     assert node["output_sha256"]
     assert node["output_bytes"] > 0
     assert run["dag"]["state"] == "completed"
+    scheduler.shutdown()
     store.close()
 
 
@@ -555,6 +566,7 @@ def test_two_agents_write_isolated_outputs_without_clobbering(scratch: Path) -> 
     assert (Path(n1["work_dir"]) / "methodology.md").exists()
     assert (Path(n2["work_dir"]) / "methodology.md").exists()
     assert run["dag"]["state"] == "completed"
+    scheduler.shutdown()
     store.close()
 
 
@@ -584,6 +596,7 @@ def test_scheduler_passes_expected_outputs_and_private_workspace(scratch: Path) 
     normalized = str(call["workspace_dir"]).replace("\\", "/")
     assert normalized.endswith("workspace/agents/data-agent/d")
     assert call["enforce_write_scope"] is True
+    scheduler.shutdown()
     store.close()
 
 
@@ -656,4 +669,5 @@ def test_reconcile_orphaned_runs_emits_dag_interrupted(scratch: Path) -> None:
     types = _event_types(store, coord["task_id"])
     assert "dag.interrupted" in types
     assert store.get_task(coord["task_id"])["state"] == "interrupted"
+    scheduler.shutdown()
     store.close()
