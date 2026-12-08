@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 
 import { Icon, type IconName } from "../../lib/icons";
+import { Button } from "../ui/Button";
+import { useWorkbench } from "../WorkbenchContext";
 import type { BadgeTone } from "../ui/Data";
 
 export interface PageHeaderProps {
@@ -119,13 +121,21 @@ export function DevStatus({ title, message, hint, icon = "chip" }: DevStatusProp
 
 /** Guard wrapper: shows a clear "no live runtime" state when a page needs one. */
 export function LiveGuard({ children, live, title, message }: { children?: ReactNode; live: boolean; title: string; message: string }) {
+  const { navigate } = useWorkbench();
   if (live) return <>{children}</>;
   return (
     <div className="rf-live-guard">
       <span className="rf-dev-status-icon"><Icon name="alert" size={20} /></span>
-      <div>
+      <div className="rf-live-guard-body">
         <strong>{title}</strong>
         <p>{message}</p>
+        <p className="rf-live-guard-hint">
+          此页需要本地运行时（sidecar）。启动桌面版或检查运行时诊断后，本页会显示真实数据。
+        </p>
+        <div className="rf-live-guard-actions">
+          <Button size="sm" icon="activity" onClick={() => navigate("/runtime")}>打开运行时诊断</Button>
+          <Button size="sm" variant="ghost" icon="settings" onClick={() => navigate("/settings")}>检查设置</Button>
+        </div>
       </div>
     </div>
   );

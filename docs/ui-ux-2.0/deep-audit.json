@@ -1,0 +1,475 @@
+[
+  {
+    "route": "/",
+    "chars": 784,
+    "fontSizes": [
+      11,
+      11.5,
+      12.5,
+      13,
+      30
+    ],
+    "distinctFontSizes": 5,
+    "tinyText": 0,
+    "borderedBlocks": 7,
+    "controls": 13,
+    "smallTargets": 0,
+    "empties": 0,
+    "contentWidth": 1220,
+    "scrollY": 904,
+    "viewport": 900
+  },
+  {
+    "route": "/conversation",
+    "chars": 1165,
+    "fontSizes": [
+      11.5,
+      12.5,
+      13.5
+    ],
+    "distinctFontSizes": 3,
+    "tinyText": 0,
+    "borderedBlocks": 28,
+    "controls": 18,
+    "smallTargets": 0,
+    "empties": 8,
+    "contentWidth": 1220,
+    "scrollY": 920,
+    "viewport": 900
+  },
+  {
+    "route": "/dashboard",
+    "chars": 943,
+    "fontSizes": [
+      11.5,
+      12.5,
+      13,
+      13.5,
+      22
+    ],
+    "distinctFontSizes": 5,
+    "tinyText": 0,
+    "borderedBlocks": 17,
+    "controls": 14,
+    "smallTargets": 0,
+    "empties": 0,
+    "contentWidth": 1220,
+    "scrollY": 848,
+    "viewport": 900
+  },
+  {
+    "route": "/projects",
+    "chars": 612,
+    "fontSizes": [
+      11.5,
+      12.5,
+      13.5
+    ],
+    "distinctFontSizes": 3,
+    "tinyText": 0,
+    "borderedBlocks": 3,
+    "controls": 3,
+    "smallTargets": 0,
+    "empties": 1,
+    "contentWidth": 1220,
+    "scrollY": 848,
+    "viewport": 900
+  },
+  {
+    "route": "/thesis",
+    "chars": 608,
+    "fontSizes": [
+      11.5,
+      12.5,
+      13.5
+    ],
+    "distinctFontSizes": 3,
+    "tinyText": 0,
+    "borderedBlocks": 2,
+    "controls": 2,
+    "smallTargets": 0,
+    "empties": 1,
+    "contentWidth": 1220,
+    "scrollY": 940,
+    "viewport": 900
+  },
+  {
+    "route": "/writing",
+    "chars": 608,
+    "fontSizes": [
+      11.5,
+      12.5,
+      13.5
+    ],
+    "distinctFontSizes": 3,
+    "tinyText": 0,
+    "borderedBlocks": 2,
+    "controls": 2,
+    "smallTargets": 0,
+    "empties": 1,
+    "contentWidth": 1220,
+    "scrollY": 848,
+    "viewport": 900
+  },
+  {
+    "route": "/literature",
+    "chars": 605,
+    "fontSizes": [
+      11.5,
+      12.5,
+      13.5
+    ],
+    "distinctFontSizes": 3,
+    "tinyText": 0,
+    "borderedBlocks": 2,
+    "controls": 2,
+    "smallTargets": 0,
+    "empties": 1,
+    "contentWidth": 1220,
+    "scrollY": 848,
+    "viewport": 900
+  },
+  {
+    "route": "/capabilities",
+    "chars": 640,
+    "fontSizes": [
+      11.5,
+      12.5,
+      13.5
+    ],
+    "distinctFontSizes": 3,
+    "tinyText": 0,
+    "borderedBlocks": 2,
+    "controls": 2,
+    "smallTargets": 0,
+    "empties": 2,
+    "contentWidth": 1220,
+    "scrollY": 848,
+    "viewport": 900
+  },
+  {
+    "route": "/pdf",
+    "chars": 610,
+    "fontSizes": [
+      11.5,
+      12.5,
+      13.5
+    ],
+    "distinctFontSizes": 3,
+    "tinyText": 0,
+    "borderedBlocks": 2,
+    "controls": 2,
+    "smallTargets": 0,
+    "empties": 1,
+    "contentWidth": 1220,
+    "scrollY": 848,
+    "viewport": 900
+  },
+  {
+    "route": "/evidence",
+    "chars": 601,
+    "fontSizes": [
+      11.5,
+      12.5,
+      13.5
+    ],
+    "distinctFontSizes": 3,
+    "tinyText": 0,
+    "borderedBlocks": 2,
+    "controls": 2,
+    "smallTargets": 0,
+    "empties": 1,
+    "contentWidth": 1220,
+    "scrollY": 848,
+    "viewport": 900
+  },
+  {
+    "route": "/evidence-graph",
+    "chars": 756,
+    "fontSizes": [
+      11.5,
+      12.5,
+      13.5
+    ],
+    "distinctFontSizes": 3,
+    "tinyText": 0,
+    "borderedBlocks": 7,
+    "controls": 5,
+    "smallTargets": 0,
+    "empties": 3,
+    "contentWidth": 1220,
+    "scrollY": 1024,
+    "viewport": 900
+  },
+  {
+    "route": "/quality-gate",
+    "chars": 760,
+    "fontSizes": [
+      11.5,
+      12.5,
+      13.5
+    ],
+    "distinctFontSizes": 3,
+    "tinyText": 0,
+    "borderedBlocks": 9,
+    "controls": 7,
+    "smallTargets": 0,
+    "empties": 3,
+    "contentWidth": 1220,
+    "scrollY": 1096,
+    "viewport": 900
+  },
+  {
+    "route": "/collaboration",
+    "chars": 765,
+    "fontSizes": [
+      11.5,
+      12.5,
+      13.5
+    ],
+    "distinctFontSizes": 3,
+    "tinyText": 0,
+    "borderedBlocks": 9,
+    "controls": 7,
+    "smallTargets": 0,
+    "empties": 3,
+    "contentWidth": 1220,
+    "scrollY": 1072,
+    "viewport": 900
+  },
+  {
+    "route": "/research-loop",
+    "chars": 715,
+    "fontSizes": [
+      11.5,
+      12.5,
+      13.5
+    ],
+    "distinctFontSizes": 3,
+    "tinyText": 0,
+    "borderedBlocks": 9,
+    "controls": 7,
+    "smallTargets": 0,
+    "empties": 3,
+    "contentWidth": 1220,
+    "scrollY": 1048,
+    "viewport": 900
+  },
+  {
+    "route": "/research",
+    "chars": 616,
+    "fontSizes": [
+      11.5,
+      12.5,
+      13.5
+    ],
+    "distinctFontSizes": 3,
+    "tinyText": 0,
+    "borderedBlocks": 2,
+    "controls": 2,
+    "smallTargets": 0,
+    "empties": 1,
+    "contentWidth": 1220,
+    "scrollY": 940,
+    "viewport": 900
+  },
+  {
+    "route": "/workflows",
+    "chars": 606,
+    "fontSizes": [
+      11.5,
+      12.5,
+      13.5
+    ],
+    "distinctFontSizes": 3,
+    "tinyText": 0,
+    "borderedBlocks": 2,
+    "controls": 2,
+    "smallTargets": 0,
+    "empties": 1,
+    "contentWidth": 1220,
+    "scrollY": 940,
+    "viewport": 900
+  },
+  {
+    "route": "/review",
+    "chars": 605,
+    "fontSizes": [
+      11.5,
+      12.5,
+      13.5
+    ],
+    "distinctFontSizes": 3,
+    "tinyText": 0,
+    "borderedBlocks": 2,
+    "controls": 2,
+    "smallTargets": 0,
+    "empties": 1,
+    "contentWidth": 1220,
+    "scrollY": 848,
+    "viewport": 900
+  },
+  {
+    "route": "/knowledge",
+    "chars": 603,
+    "fontSizes": [
+      11.5,
+      12.5,
+      13.5
+    ],
+    "distinctFontSizes": 3,
+    "tinyText": 0,
+    "borderedBlocks": 2,
+    "controls": 2,
+    "smallTargets": 0,
+    "empties": 1,
+    "contentWidth": 1220,
+    "scrollY": 848,
+    "viewport": 900
+  },
+  {
+    "route": "/skills",
+    "chars": 600,
+    "fontSizes": [
+      11.5,
+      12.5,
+      13.5
+    ],
+    "distinctFontSizes": 3,
+    "tinyText": 0,
+    "borderedBlocks": 2,
+    "controls": 2,
+    "smallTargets": 0,
+    "empties": 1,
+    "contentWidth": 1220,
+    "scrollY": 848,
+    "viewport": 900
+  },
+  {
+    "route": "/mcp",
+    "chars": 596,
+    "fontSizes": [
+      12.5,
+      13.5
+    ],
+    "distinctFontSizes": 2,
+    "tinyText": 0,
+    "borderedBlocks": 2,
+    "controls": 1,
+    "smallTargets": 0,
+    "empties": 1,
+    "contentWidth": 1220,
+    "scrollY": 848,
+    "viewport": 900
+  },
+  {
+    "route": "/market",
+    "chars": 609,
+    "fontSizes": [
+      11.5,
+      12.5,
+      13.5
+    ],
+    "distinctFontSizes": 3,
+    "tinyText": 0,
+    "borderedBlocks": 2,
+    "controls": 2,
+    "smallTargets": 0,
+    "empties": 1,
+    "contentWidth": 1220,
+    "scrollY": 940,
+    "viewport": 900
+  },
+  {
+    "route": "/models",
+    "chars": 921,
+    "fontSizes": [
+      11.5,
+      12.5,
+      13.5,
+      22
+    ],
+    "distinctFontSizes": 4,
+    "tinyText": 0,
+    "borderedBlocks": 14,
+    "controls": 7,
+    "smallTargets": 0,
+    "empties": 2,
+    "contentWidth": 1220,
+    "scrollY": 1170,
+    "viewport": 900
+  },
+  {
+    "route": "/agent",
+    "chars": 601,
+    "fontSizes": [
+      11.5,
+      12.5,
+      13.5
+    ],
+    "distinctFontSizes": 3,
+    "tinyText": 0,
+    "borderedBlocks": 2,
+    "controls": 2,
+    "smallTargets": 0,
+    "empties": 1,
+    "contentWidth": 1220,
+    "scrollY": 848,
+    "viewport": 900
+  },
+  {
+    "route": "/runtime",
+    "chars": 804,
+    "fontSizes": [
+      11.5,
+      12,
+      13,
+      22
+    ],
+    "distinctFontSizes": 4,
+    "tinyText": 0,
+    "borderedBlocks": 4,
+    "controls": 3,
+    "smallTargets": 0,
+    "empties": 0,
+    "contentWidth": 1220,
+    "scrollY": 940,
+    "viewport": 900
+  },
+  {
+    "route": "/usage",
+    "chars": 820,
+    "fontSizes": [
+      11.5,
+      12.5,
+      13.5
+    ],
+    "distinctFontSizes": 3,
+    "tinyText": 0,
+    "borderedBlocks": 8,
+    "controls": 0,
+    "smallTargets": 0,
+    "empties": 4,
+    "contentWidth": 1220,
+    "scrollY": 990,
+    "viewport": 900
+  },
+  {
+    "route": "/settings",
+    "chars": 659,
+    "fontSizes": [
+      11.5,
+      12.5,
+      13.5
+    ],
+    "distinctFontSizes": 3,
+    "tinyText": 0,
+    "borderedBlocks": 10,
+    "controls": 10,
+    "smallTargets": 0,
+    "empties": 0,
+    "contentWidth": 1220,
+    "scrollY": 940,
+    "viewport": 900
+  }
+]
