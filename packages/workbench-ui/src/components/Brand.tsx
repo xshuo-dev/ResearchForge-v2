@@ -16,15 +16,14 @@ import { useEffect, useState } from "react";
 export type BrandVariant = "light" | "dark" | "auto";
 
 const PALETTE = {
-  // Monochrome brand: the mark is drawn in white/black only, so it stays legible
-  // on any surface and never introduces a hue into the product palette.
-  navy: "#0a0a0a",
-  // The mark must stay legible on a near-black shell: the ring is the brightest
-  // element and the inner hex is dark, so the core reads as a distinct shape
-  // instead of two mid-greys melting together.
-  blue: "#0a0a0a",
-  ivory: "#ffffff",
-  gold: "#ffffff",
+  // Brand colour. The product chrome stays black-and-white; the mark and the
+  // "Forge" half of the wordmark are the only coloured elements, which is what
+  // makes them stand out at a glance.
+  navy: "#0B1F3A",
+  blue: "#2F6FED",
+  ivory: "#FFFFFF",
+  gold: "#3B82F6",
+  teal: "#14B8A6",
 } as const;
 
 interface Palette {
@@ -34,12 +33,18 @@ interface Palette {
 }
 
 function resolvePalette(variant: Exclude<BrandVariant, "auto">): Palette {
-  // `dark` variant is designed for the app's dark shell (ivory pages read well
-  // on near-black). `light` variant is the navy-on-ivory inverse for light UIs.
+  // `dark` renders for dark rails, `light` for light rails. The book pages use
+  // the surface-contrast colour; the hexagon ring and the wordmark accent keep
+  // brand blue in both, so the mark reads as one identity everywhere.
   return variant === "dark"
     ? { book: PALETTE.ivory, spine: PALETTE.navy, text: PALETTE.ivory }
     : { book: PALETTE.navy, spine: PALETTE.ivory, text: PALETTE.navy };
 }
+
+/** Brand blue works on both rails; the mark never follows the grey ramp. */
+const RING = PALETTE.gold;
+const CORE = PALETTE.blue;
+const ACCENT_TEXT = PALETTE.gold;
 
 function usePrefersDark(): boolean {
   const [dark, setDark] = useState<boolean>(() => {
@@ -82,9 +87,9 @@ export function BrandMark({ size = 32, variant = "dark", className }: BrandBaseP
       fill="none"
     >
       <defs>
-        <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor={PALETTE.gold} />
-          <stop offset="100%" stopColor="#c4c4c4" stopOpacity="0.9" />
+        <linearGradient id={id} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor={RING} />
+          <stop offset="100%" stopColor={PALETTE.teal} />
         </linearGradient>
       </defs>
       {/* open book: two page leaves + spine */}
@@ -108,7 +113,7 @@ export function BrandMark({ size = 32, variant = "dark", className }: BrandBaseP
         points="512,196 642,266 642,438 512,510 382,438 382,266"
         fill={`url(#${id})`}
       />
-      <polygon points="512,270 579,304 579,376 512,410 445,376 445,304" fill={PALETTE.blue} />
+      <polygon points="512,270 579,304 579,376 512,410 445,376 445,304" fill={CORE} />
     </svg>
   );
 }
@@ -140,7 +145,7 @@ export function BrandWordmark({
       }}
     >
       <span style={{ color: palette.text }}>Research</span>
-      <span style={{ color: PALETTE.gold }}>Forge</span>
+      <span style={{ color: ACCENT_TEXT }}>Forge</span>
     </span>
   );
 }
