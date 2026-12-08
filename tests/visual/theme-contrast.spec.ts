@@ -33,6 +33,12 @@ async function open(page: Page, theme: "dark" | "light") {
   );
   await page.goto("/#/dashboard");
   await expect(page.locator(".rf-app-shell")).toBeVisible();
+  // The contrast sampler reads live controls; wait for the dashboard's data cards
+  // to actually paint. CI's cold cache can render the shell a beat before them.
+  await page
+    .locator(".rf-btn--primary, .rf-badge, .rf-table th")
+    .first()
+    .waitFor({ state: "visible", timeout: 15_000 });
 }
 
 async function readMetrics(page: Page) {

@@ -147,9 +147,6 @@ def test_an_mcp_server_cannot_push_an_oversized_frame(scratch):
 
     from runtime.mcp.protocol import MAX_MESSAGE_BYTES, McpError, StdioSession
 
-    if sys.platform != "win32":
-        pytest.skip("StdioSession uses Windows process creation flags")
-
     root = pathlib.Path(scratch) / "oversize"
     root.mkdir(parents=True, exist_ok=True)
     server = root / "server.py"

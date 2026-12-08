@@ -77,6 +77,11 @@ class StdioSession:
             raise McpError("an MCP server needs a command")
         env = {"PATH": os.environ.get("PATH", ""), "PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8"}
         env.update(self.env)
+        # CREATE_NO_WINDOW is a Windows-only Popen flag; passing it on POSIX raises
+        # ValueError, which used to make every MCP server fail to start off Windows.
+        spawn: dict[str, object] = {}
+        if os.name == "nt":
+            spawn["creationflags"] = 0x08000000  # CREATE_NO_WINDOW
         try:
             self._proc = subprocess.Popen(
                 self.command,
@@ -89,7 +94,7 @@ class StdioSession:
                 encoding="utf-8",
                 errors="replace",
                 bufsize=1,
-                creationflags=0x08000000,  # CREATE_NO_WINDOW
+                **spawn,
             )
         except OSError as error:
             raise McpError(f"could not start the MCP server: {type(error).__name__}: {error}") from error
