@@ -18,10 +18,13 @@ export type BrandVariant = "light" | "dark" | "auto";
 const PALETTE = {
   // Monochrome brand: the mark is drawn in white/black only, so it stays legible
   // on any surface and never introduces a hue into the product palette.
-  navy: "#131313",
-  blue: "#3d3d3d",
-  ivory: "#f2f2f2",
-  gold: "#a6a6a6",
+  navy: "#0a0a0a",
+  // The mark must stay legible on a near-black shell: the ring is the brightest
+  // element and the inner hex is dark, so the core reads as a distinct shape
+  // instead of two mid-greys melting together.
+  blue: "#0a0a0a",
+  ivory: "#f7f7f7",
+  gold: "#e8e8e8",
 } as const;
 
 interface Palette {
@@ -81,7 +84,7 @@ export function BrandMark({ size = 32, variant = "dark", className }: BrandBaseP
       <defs>
         <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor={PALETTE.gold} />
-          <stop offset="100%" stopColor={PALETTE.gold} stopOpacity="0.78" />
+          <stop offset="100%" stopColor="#c4c4c4" stopOpacity="0.9" />
         </linearGradient>
       </defs>
       {/* open book: two page leaves + spine */}
