@@ -1451,6 +1451,46 @@ export const liveLiveClient: LiveClient = {
     };
   },
 
+  async listDagRuns(projectId?: string) {
+    return call<{ runs: Record<string, unknown>[] }>("GET", "/v1/dag/runs" + (projectId ? "?project=" + encodeURIComponent(projectId) : ""));
+  },
+
+  async getDagRun(runId: string) {
+    const raw = await call<Record<string, unknown>>("GET", "/v1/dag/runs/" + encodeURIComponent(runId));
+    return { dag: (raw.dag as Record<string, unknown>) ?? raw, nodes: asArray<Record<string, unknown>>(raw.nodes, "nodes") };
+  },
+
+  async importZotero(projectId: string, request: { cslJson?: string; userId?: string; apiKey?: string; tag?: string; limit?: number }) {
+    const raw = await call<Raw>("POST", "/v1/projects/" + encodeURIComponent(projectId) + "/zotero/import", request);
+    return {
+      imported: num(raw.imported),
+      skipped: (raw.skipped ?? []) as string[],
+      items: (raw.items ?? []) as Record<string, unknown>[],
+    };
+  },
+
+  async exportZotero(projectId: string) {
+    const raw = await call<Raw>("GET", "/v1/projects/" + encodeURIComponent(projectId) + "/zotero/export");
+    return { format: str(raw.format, "csl-json"), text: str(raw.text), records: num(raw.records) };
+  },
+
+  async grobidStatus(projectId: string) {
+    const raw = await call<Raw>("GET", "/v1/projects/" + encodeURIComponent(projectId) + "/grobid/status");
+    return { available: bool(raw.available), configured: bool(raw.configured) };
+  },
+
+  async indexRetrieval(projectId: string, request: { kind?: string; chunks: { chunkKey: string; text: string }[] }) {
+    return call<{ indexed: number; model: string }>(
+      "POST", "/v1/projects/" + encodeURIComponent(projectId) + "/retrieval/index", request,
+    );
+  },
+
+  async searchRetrieval(projectId: string, request: { kind?: string; query: string; texts?: Record<string, string>; limit?: number }) {
+    return call<{ backend: string; query: string; results: { chunkKey: string; score: number; text: string }[]; indexedChunks: number }>(
+      "POST", "/v1/projects/" + encodeURIComponent(projectId) + "/retrieval/search", request,
+    );
+  },
+
   async thesisSearch(projectId: string, query: string, provider: string) {
     const raw = await call<Raw>("POST", "/v1/thesis/" + encodeURIComponent(projectId) + "/search", { query, provider });
     return {

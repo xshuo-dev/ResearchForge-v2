@@ -1412,6 +1412,49 @@ export async function researchLoopRun(
   return raw as unknown as ResearchLoopResult;
 }
 
+export async function listDagRuns(projectId?: string): Promise<{ runs: Record<string, unknown>[] }> {
+  const path = "/v1/dag/runs" + (projectId ? "?project=" + encodeURIComponent(projectId) : "");
+  return (await invoke<Raw>("sidecar_request", { method: "GET", path, body: null })) as { runs: Record<string, unknown>[] };
+}
+
+export async function getDagRun(runId: string): Promise<{ dag: Record<string, unknown>; nodes: Record<string, unknown>[] }> {
+  const raw = (await invoke<Raw>("sidecar_request", {
+    method: "GET", path: "/v1/dag/runs/" + encodeURIComponent(runId), body: null,
+  })) as Raw;
+  return { dag: (raw.dag ?? raw) as Record<string, unknown>, nodes: asArray<Record<string, unknown>>(raw.nodes, "nodes") };
+}
+
+export async function importZotero(projectId: string, request: { cslJson?: string; userId?: string; apiKey?: string; tag?: string; limit?: number }) {
+  const raw = (await invoke<Raw>("rc22_call", { operation: "zotero", projectId, action: "import", payload: request })) as Raw;
+  return {
+    imported: num(raw.imported),
+    skipped: (raw.skipped ?? []) as string[],
+    items: (raw.items ?? []) as Record<string, unknown>[],
+  };
+}
+
+export async function exportZotero(projectId: string) {
+  const raw = (await invoke<Raw>("rc22_call", { operation: "zotero", projectId, action: "export", payload: null })) as Raw;
+  return { format: str(raw.format, "csl-json"), text: str(raw.text), records: num(raw.records) };
+}
+
+export async function grobidStatus(projectId: string) {
+  const raw = (await invoke<Raw>("rc22_call", { operation: "grobid", projectId, action: "status", payload: null })) as Raw;
+  return { available: bool(raw.available), configured: bool(raw.configured) };
+}
+
+export async function indexRetrieval(projectId: string, request: { kind?: string; chunks: { chunkKey: string; text: string }[] }) {
+  return (await invoke<{ indexed: number; model: string }>("rc22_call", {
+    operation: "retrieval", projectId, action: "index", payload: request,
+  }));
+}
+
+export async function searchRetrieval(projectId: string, request: { kind?: string; query: string; texts?: Record<string, string>; limit?: number }) {
+  return (await invoke<{ backend: string; query: string; results: { chunkKey: string; score: number; text: string }[]; indexedChunks: number }>("rc22_call", {
+    operation: "retrieval", projectId, action: "search", payload: request,
+  }));
+}
+
 export async function thesisSearch(projectId: string, query: string, provider: string) {
   const raw = (await invoke<Raw>("thesis_search", { projectId, query, provider })) as Raw;
   return {
@@ -1669,6 +1712,11 @@ export const liveClient: LiveClient = {
     const raw = await invoke<unknown>("list_research_runs");
     return asArray<unknown>(raw, "runs").map(normalizeResearchRun);
   },
+  listDagRuns,
+  getDagRun: async (runId: string) => {
+    const raw = await getDagRun(runId);
+    return { dag: (raw.dag ?? raw) as Record<string, unknown>, nodes: asArray<Record<string, unknown>>(raw.nodes, "nodes") };
+  },
   startResearchRun: async (request) => normalizeResearchRun(await invoke<unknown>("start_research_run", { request })),
   loadResearchRun: async (runId) => normalizeResearchRun(await invoke<unknown>("load_research_run", { runId })),
   resumeResearchRun: async (runId, decision) => normalizeResearchRun(await invoke<unknown>("resume_research_run", { runId, decision })),
@@ -1715,6 +1763,11 @@ export const liveClient: LiveClient = {
   removeLiteratureNote,
   readLiterature,
   uploadLiteratureDocument,
+  importZotero,
+  exportZotero,
+  grobidStatus,
+  indexRetrieval,
+  searchRetrieval,
   listTasks: listLiveTasks,
   getTask: getLiveTask,
   startRun,

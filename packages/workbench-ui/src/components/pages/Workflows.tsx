@@ -4,6 +4,7 @@ import type { Preview } from "../../../../contracts/ts/index";
 import { useWorkbench } from "../WorkbenchContext";
 import { useT } from "../../lib/i18n";
 import LivePanel from "../LivePanel";
+import DagGraph from "../DagGraph";
 import PreviewOverlay from "../PreviewOverlay";
 import { LiveGuard, PageBody, PageHeader } from "./Page";
 
@@ -12,7 +13,7 @@ export default function Workflows() {
   const t = useT();
 
   // Opening a file from the run panel shows the same preview the projects page
-  // uses, read through the real client — no placeholder callback.
+  // uses, read through the real client 闁?no placeholder callback.
   const [preview, setPreview] = useState<Preview | null>(null);
   const [previewPath, setPreviewPath] = useState("");
   const [previewLoading, setPreviewLoading] = useState(false);
@@ -37,6 +38,9 @@ export default function Workflows() {
       <PageHeader icon="workflow" title={t("wf.title")} subtitle={t("wf.subtitle")} />
       <PageBody padded={false}>
         <LiveGuard live={Boolean(live)} title={t("wf.needRuntime")} message={t("wf.needRuntimeMsg")} />
+        {live ? (
+          <DagGraph live={live} />
+        ) : null}
         {live ? (
           <LivePanel
             live={live}

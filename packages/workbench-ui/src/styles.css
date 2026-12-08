@@ -3066,6 +3066,21 @@ a[href]:focus-visible,
 .rf-timeline-head { display: flex; align-items: center; gap: 8px; }
 .rf-timeline-head strong { font-size: var(--fs-sm); }
 .rf-timeline-note { margin: 4px 0 0; font-size: var(--fs-xs); color: var(--text-dim); }
+
+/* RC22: DAG dependency graph - monochrome, real data only. */
+.rf-dag-graph { position: relative; margin-top: 14px; overflow: auto; border: 1px solid var(--line); background: var(--panel-2); }
+.rf-dag-edges { position: absolute; inset: 0; pointer-events: none; }
+.rf-dag-edge { stroke: var(--line-strong); stroke-width: 1.5; }
+.rf-dag-node {
+  position: absolute; box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--line-strong);
+  background: var(--panel-3); display: flex; flex-direction: column; justify-content: center; gap: 6px;
+}
+.rf-dag-node-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.rf-dag-node > span { font-size: var(--fs-xs); color: var(--text-dim); }
+.rf-dag-node-completed { border-color: var(--ok); }
+.rf-dag-node-failed { border-color: var(--bad); }
+.rf-dag-node-running { border-color: var(--brand); }
+.rf-code-block { margin: 10px 0 0; padding: 10px 12px; border: 1px solid var(--line); background: var(--panel-2); color: var(--text); font: 11px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre-wrap; max-height: 220px; overflow: auto; }
 .rf-agent-status { display: inline-flex; align-items: center; gap: 8px; }
 .rf-agent-status-sub { font-size: var(--fs-xs); color: var(--text-mute); }
 

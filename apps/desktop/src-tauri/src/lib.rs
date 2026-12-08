@@ -785,6 +785,20 @@ fn thesis_export(state: tauri::State<'_, AppState>, project_id: String, stem: St
 }
 
 #[tauri::command]
+fn rc22_call(
+    state: tauri::State<'_, AppState>,
+    operation: String,
+    project_id: String,
+    action: String,
+    payload: Option<Value>,
+) -> R<Value> {
+    let method = if action == "export" || action == "status" { "GET" } else { "POST" };
+    let path = format!("/v1/projects/{}/{}/{}", urlencode(&project_id), operation, action);
+    let detail = json!({ "projectId": project_id, "operation": operation, "action": action });
+    thesis_call(&state, method, &path, payload, "rc22_call", detail)
+}
+
+#[tauri::command]
 fn thesis_search(
     state: tauri::State<'_, AppState>,
     project_id: String,
@@ -1829,6 +1843,7 @@ pub fn run() {
             thesis_set_template,
             thesis_export,
             thesis_search,
+            rc22_call,
             thesis_verify,
             thesis_import_records,
             thesis_export_records,

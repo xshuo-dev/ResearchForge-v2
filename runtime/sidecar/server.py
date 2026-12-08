@@ -175,6 +175,13 @@ class Sidecar:
 
         self.graph = EvidenceGraphService(store)
         self.projects_service = ResearchProjectService(store, graph=self.graph)
+        # RC22: wire real semantic/hybrid retrieval over the sidecar's own SQLite
+        # connection factory; media-specific clients below stay opt-in.
+        try:
+            from runtime.thesis.semantic_retrieval import EmbeddingStore, HybridRetriever  # type: ignore
+        except ImportError:
+            from ..thesis.semantic_retrieval import EmbeddingStore, HybridRetriever  # type: ignore
+        self.retrieval = HybridRetriever(EmbeddingStore(lambda: store.conn))
         # RC13: attach the real literature search engine (OpenAlex / Crossref /
         # Semantic Scholar / arXiv) so the project service can run live retrieval.
         self.projects_service.search = _rc13_search_engine(store)
@@ -1702,6 +1709,78 @@ class Sidecar:
             except Exception:
                 return HTTPStatus.NOT_FOUND, {"error": f"unknown collection item {parts[4]}"}
             return HTTPStatus.OK, {"item": item}
+
+        # RC22 literature interchange / semantic retrieval routes.
+        if len(parts) == 5 and parts[1] == "projects" and parts[3] == "zotero" and parts[4] == "import" and method == "POST":
+            payload = self._json(body)
+            try:
+                raw = str(payload.get("cslJson", ""))
+                if not raw:
+                    user_id = str(payload.get("userId", ""))
+                    api_key = str(payload.get("apiKey", ""))
+                    if not user_id or not api_key:
+                        return HTTPStatus.BAD_REQUEST, {"error": "cslJson or both userId/apiKey are required"}
+                    from runtime.thesis.zotero import fetch_library_items  # type: ignore
+                    items, skipped = fetch_library_items(
+                        user_id, api_key, limit=int(payload.get("limit", 100) or 100),
+                        tag=(str(payload.get("tag")) or None),
+                    )
+                else:
+                    from runtime.thesis.zotero import parse_csl_json  # type: ignore
+                    items, skipped = parse_csl_json(raw)
+                added = []
+                for item in items:
+                    added.append(self.projects_service.add_to_collection(
+                        parts[2],
+                        title=item.title, authors=item.creators, doi=item.doi, year=item.year,
+                        url=item.url, source_id="zotero", tags=["zotero"],
+                        verification_state="unverified",
+                    ))
+                self.store.audit("zotero_import", {"projectId": parts[2], "imported": len(added), "skipped": len(skipped)})
+                return HTTPStatus.OK, {"imported": len(added), "skipped": skipped, "items": added}
+            except Exception as error:  # noqa: BLE001 - ZoteroError/ProjectError carry real reasons
+                return HTTPStatus.BAD_REQUEST, {"error": str(error)}
+
+        if len(parts) == 5 and parts[1] == "projects" and parts[3] == "zotero" and parts[4] == "export" and method == "GET":
+            try:
+                from runtime.thesis.zotero import to_csl_json  # type: ignore
+                rows = self.projects_service.list_collection(parts[2])
+                return HTTPStatus.OK, {"format": "csl-json", "text": to_csl_json(rows), "records": len(rows)}
+            except Exception as error:  # noqa: BLE001
+                return HTTPStatus.BAD_REQUEST, {"error": str(error)}
+
+        if len(parts) == 5 and parts[1] == "projects" and parts[3] == "grobid" and parts[4] == "status" and method == "GET":
+            try:
+                from runtime.thesis.grobid import available  # type: ignore
+                return HTTPStatus.OK, {"available": available(), "configured": bool(os.environ.get("RF_GROBID_URL", "").strip())}
+            except Exception as error:  # noqa: BLE001
+                return HTTPStatus.BAD_REQUEST, {"error": str(error)}
+
+        if len(parts) == 5 and parts[1] == "projects" and parts[3] == "retrieval" and parts[4] == "index" and method == "POST":
+            payload = self._json(body)
+            kind = str(payload.get("kind") or "evidence")
+            chunks = [(str(pair.get("chunkKey", "")), str(pair.get("text", ""))) for pair in payload.get("chunks") or [] if isinstance(pair, dict)]
+            if not chunks:
+                return HTTPStatus.BAD_REQUEST, {"error": "chunks must be a non-empty array of {chunkKey,text}"}
+            try:
+                result = self.retrieval.index_many(parts[2], kind, chunks)
+                self.store.audit("semantic_index", {"projectId": parts[2], "kind": kind, "count": len(chunks)})
+                return HTTPStatus.OK, result
+            except Exception as error:  # noqa: BLE001
+                return HTTPStatus.BAD_REQUEST, {"error": str(error)}
+
+        if len(parts) == 5 and parts[1] == "projects" and parts[3] == "retrieval" and parts[4] == "search" and method == "POST":
+            payload = self._json(body)
+            kind = str(payload.get("kind") or "evidence")
+            query = str(payload.get("query", ""))
+            if not query.strip():
+                return HTTPStatus.BAD_REQUEST, {"error": "query is required"}
+            texts = {str(key): str(value) for key, value in (payload.get("texts") or {}).items()}
+            try:
+                result = self.retrieval.search(parts[2], kind, query, limit=int(payload.get("limit", 8) or 8), texts=texts)
+                return HTTPStatus.OK, result
+            except Exception as error:  # noqa: BLE001
+                return HTTPStatus.BAD_REQUEST, {"error": str(error)}
 
         # RC13 literature search / DOI / search-history routes.
         if len(parts) == 5 and parts[1] == "projects" and parts[3] == "literature" and parts[4] == "search" and method == "POST":

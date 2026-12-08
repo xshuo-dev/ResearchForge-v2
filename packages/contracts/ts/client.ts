@@ -179,6 +179,12 @@ export interface LiveClient {
   removeLiteratureNote(projectId: string, itemId: string, noteId: string): Promise<{ removed: string }>;
   readLiterature(projectId: string, itemId: string, request: { text?: string }): Promise<LiteratureReading>;
   uploadLiteratureDocument(projectId: string, request: { kind: string; filename: string; data: string; doi?: string; url?: string }): Promise<LiteratureDocument>;
+  /* --- RC22 real interchange / hybrid retrieval -------------------------------------- */
+  importZotero(projectId: string, request: { cslJson?: string; userId?: string; apiKey?: string; tag?: string; limit?: number }): Promise<{ imported: number; skipped: string[]; items: Record<string, unknown>[] }>;
+  exportZotero(projectId: string): Promise<{ format: string; text: string; records: number }>;
+  grobidStatus(projectId: string): Promise<{ available: boolean; configured: boolean }>;
+  indexRetrieval(projectId: string, request: { kind?: string; chunks: { chunkKey: string; text: string }[] }): Promise<{ indexed: number; model: string }>;
+  searchRetrieval(projectId: string, request: { kind?: string; query: string; texts?: Record<string, string>; limit?: number }): Promise<{ backend: string; query: string; results: { chunkKey: string; score: number; text: string }[]; indexedChunks: number }>;
   /* --- Thesis studio (P3) ------------------------------------------------------------- */
   createThesis(request: { projectId: string; title: string; degree: string; discipline?: string }): Promise<ThesisWorkspace>;
   loadThesis(projectId: string): Promise<ThesisWorkspace>;
@@ -245,6 +251,8 @@ export interface LiveClient {
   researchLoopRun(projectId: string, runId: string): Promise<ResearchLoopResult>;
   projectPdf(projectId: string, rel: string): Promise<PdfPageView>;
   listResearchRuns(): Promise<ResearchRun[]>;
+  listDagRuns(projectId?: string): Promise<{ runs: Record<string, unknown>[] }>;
+  getDagRun(runId: string): Promise<{ dag: Record<string, unknown>; nodes: Record<string, unknown>[] }>;
   startResearchRun(request: { projectId: string; title: string; degree: string; dataset: string }): Promise<ResearchRun>;
   loadResearchRun(runId: string): Promise<ResearchRun>;
   resumeResearchRun(runId: string, decision: "approve" | "reject"): Promise<ResearchRun>;
