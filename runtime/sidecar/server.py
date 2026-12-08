@@ -383,6 +383,62 @@ class Sidecar:
             )
             return HTTPStatus.OK, {"provider": self._provider_factory().describe()}
 
+        if parts[1:] == ["provider", "import-env"] and method == "POST":
+            """Copy an operator's RF_LLM_* environment block into the stored config.
+
+            The key is moved into the DPAPI-protected store and is never echoed
+            back; the response only carries the masked describe() payload plus
+            which fields were imported. Nothing is invented: if the environment
+            carries neither RF_LLM_* nor a key, the route refuses.
+            """
+            import os as _os
+
+            from runtime.llm_provider import DEEPSEEK_KEY_ENV
+
+            env_provider = _os.environ.get("RF_LLM_PROVIDER", "").strip()
+            env_base = _os.environ.get("RF_LLM_BASE_URL", "").strip()
+            env_model = _os.environ.get("RF_LLM_MODEL", "").strip()
+            env_key_env = _os.environ.get("RF_LLM_KEY_ENV", "").strip()
+            key_env = env_key_env or DEEPSEEK_KEY_ENV
+            env_key = _os.environ.get(key_env, "").strip()
+
+            if not any((env_provider, env_base, env_model, env_key_env, env_key)):
+                return HTTPStatus.BAD_REQUEST, {
+                    "error": (
+                        "no RF_LLM_PROVIDER / RF_LLM_BASE_URL / RF_LLM_MODEL / RF_LLM_KEY_ENV "
+                        f"or {DEEPSEEK_KEY_ENV} found in the sidecar environment"
+                    )
+                }
+
+            imported: dict[str, Any] = {}
+            if env_provider:
+                self.store.set_setting("llm.provider", env_provider.lower())
+                imported["provider"] = env_provider.lower()
+            if env_base:
+                self.store.set_setting("llm.base_url", env_base.rstrip("/"))
+                imported["baseUrl"] = env_base.rstrip("/")
+            if env_model:
+                self.store.set_setting("llm.model", env_model)
+                imported["model"] = env_model
+            if env_key_env:
+                self.store.set_setting("llm.key_env", env_key_env)
+                imported["keyEnv"] = env_key_env
+            if env_key:
+                try:
+                    self.secrets.put("llm", "api_key", env_key)
+                except Exception as error:  # noqa: BLE001
+                    return HTTPStatus.BAD_REQUEST, {"error": f"could not store key: {error}"}
+                imported["keyStored"] = True
+
+            self.store.audit(
+                "provider_imported_from_env",
+                {"fields": sorted(imported.keys()), "keyEnv": key_env},
+            )
+            return HTTPStatus.OK, {
+                "provider": self._provider_factory().describe(),
+                "imported": imported,
+            }
+
         if parts[1:] == ["provider", "test"] and method == "POST":
             import time
 

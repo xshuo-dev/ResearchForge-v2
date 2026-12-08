@@ -462,6 +462,18 @@ export async function getProviderStatus(): Promise<ProviderStatus> {
   return normalizeProviderStatus((raw.provider ?? raw) as Raw);
 }
 
+export async function importProviderEnv(): Promise<{ provider: ProviderStatus; imported: Record<string, unknown> }> {
+  const raw = (await invoke<Raw>("sidecar_request", {
+    method: "POST",
+    path: "/v1/provider/import-env",
+    body: {},
+  })) as Raw;
+  return {
+    provider: normalizeProviderStatus((raw.provider ?? raw) as Raw),
+    imported: (raw.imported as Record<string, unknown>) ?? {},
+  };
+}
+
 export async function setProviderConfig(request: ProviderConfigRequest): Promise<ProviderStatus> {
   const raw = (await invoke<Raw>("set_provider_config", {
     provider: request.provider,
@@ -1770,6 +1782,7 @@ export const liveClient: LiveClient = {
   searchRetrieval,
   listTasks: listLiveTasks,
   getTask: getLiveTask,
+  importProviderEnv,
   startRun,
   startAgentRun,
   agentRunAction,

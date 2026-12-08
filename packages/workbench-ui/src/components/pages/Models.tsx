@@ -43,6 +43,7 @@ type ProviderApi = {
   getProviderStatus: () => Promise<ProviderStatus>;
   setProviderConfig: (request: { provider: string; baseUrl: string; model: string; apiKey: string }) => Promise<ProviderStatus>;
   testProviderConnection: () => Promise<ProviderTestResult>;
+  importProviderEnv: () => Promise<{ provider: ProviderStatus; imported: Record<string, unknown> }>;
 };
 
 export default function Models() {
@@ -77,6 +78,7 @@ export default function Models() {
   const [apiKey, setApiKey] = useState("");
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
+  const [importingEnv, setImportingEnv] = useState(false);
   const [testResult, setTestResult] = useState<ProviderTestResult | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -112,6 +114,38 @@ export default function Models() {
       setFormError(client.errorMessage(cause));
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleImportEnv = async () => {
+    const fn = providerFn("importProviderEnv");
+    if (!fn) {
+      setFormError(t("models.importEnvMissing"));
+      return;
+    }
+    setImportingEnv(true);
+    setFormError(null);
+    try {
+      const result = (await fn()) ?? {
+        provider: null,
+        imported: {},
+      };
+      const fields = Object.keys(result.imported ?? {});
+      await providerStatus.reload();
+      if (fields.length === 0) {
+        notify({ tone: "warn", title: t("models.importEnvNothing"), message: t("models.importEnvNothingHint") });
+      } else {
+        notify({
+          tone: "ok",
+          title: t("models.importEnvDone"),
+          message: fields.join(", "),
+        });
+      }
+    } catch (cause) {
+      setFormError(client.errorMessage(cause));
+      notify({ tone: "bad", title: t("models.importEnvFailed"), message: client.errorMessage(cause) });
+    } finally {
+      setImportingEnv(false);
     }
   };
 
@@ -218,7 +252,11 @@ export default function Models() {
             <Button size="sm" icon="check" disabled={testing} onClick={() => void handleTest()}>
               {testing ? t("models.testConnectionTesting") : t("models.testConnection")}
             </Button>
+            <Button size="sm" icon="download" disabled={importingEnv} onClick={() => void handleImportEnv()}>
+              {importingEnv ? t("models.importEnvRunning") : t("models.importEnv")}
+            </Button>
           </div>
+          <p className="rf-hint">{t("models.importEnvHint")}</p>
         </DataCard>
 
         <div className="rf-spacer-md" />

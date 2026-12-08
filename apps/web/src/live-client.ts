@@ -2026,6 +2026,14 @@ export const liveLiveClient: LiveClient = {
     return normalizeProviderStatus((raw.provider ?? raw) as Raw);
   },
 
+  async importProviderEnv(): Promise<{ provider: ProviderStatus; imported: Record<string, unknown> }> {
+    const raw = await call<Raw>("POST", "/v1/provider/import-env", {});
+    return {
+      provider: normalizeProviderStatus((raw.provider ?? raw) as Raw),
+      imported: (raw.imported as Record<string, unknown>) ?? {},
+    };
+  },
+
   async testProviderConnection(): Promise<ProviderTestResult> {
     const raw = await call<Raw>("POST", "/v1/provider/test", {});
     return {

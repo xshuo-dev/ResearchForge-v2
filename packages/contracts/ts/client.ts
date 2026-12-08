@@ -276,6 +276,8 @@ export interface LiveClient {
   /* --- Multi-model Provider Gateway (P1) -------------------------------------------- */
   getProviderStatus(): Promise<ProviderStatus>;
   setProviderConfig(request: ProviderConfigRequest): Promise<ProviderStatus>;
+  /** Copy RF_LLM_* environment variables into the stored provider config. */
+  importProviderEnv(): Promise<{ provider: ProviderStatus; imported: Record<string, unknown> }>;
   testProviderConnection(): Promise<ProviderTestResult>;
   errorMessage(error: unknown): string;
 }
