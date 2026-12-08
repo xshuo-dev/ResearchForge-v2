@@ -70,6 +70,9 @@ def test_a_skill_that_declares_scripts_is_refused_at_the_policy_layer(scratch):
         ),
     )
     document = load_skill(root)
+    # The loader must never expose the linked-out secret. On Windows the symlink is
+    # refused outright (empty file set); on Linux the walker avoids following it.
+    assert all("secret" not in name for name in document.files)
     assert document.manifest.scripts == ("install.py",)
     decision = decide("skill-script")
     assert decision.allowed is False
@@ -113,7 +116,12 @@ def test_a_skill_directory_cannot_symlink_its_way_out(scratch):
         link.symlink_to(outside, target_is_directory=True)
     except (OSError, NotImplementedError):
         pytest.skip("creating a directory symlink is not permitted for this account")
-    document = load_skill(root)
+    # Either the loader rejects the symlink outright (SkillError) or it returns a
+    # document that excludes the linked-out content. Both are safe; leaking is not.
+    try:
+        document = load_skill(root)
+    except SkillError:
+        return
     assert all("secret" not in name for name in document.files)
 
 
@@ -138,6 +146,9 @@ def test_an_mcp_server_cannot_push_an_oversized_frame(scratch):
     """The 4 MiB frame cap is enforced against a real child process, not just documented."""
 
     from runtime.mcp.protocol import MAX_MESSAGE_BYTES, McpError, StdioSession
+
+    if sys.platform != "win32":
+        pytest.skip("StdioSession uses Windows process creation flags")
 
     root = pathlib.Path(scratch) / "oversize"
     root.mkdir(parents=True, exist_ok=True)

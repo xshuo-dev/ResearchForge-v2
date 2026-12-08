@@ -8,6 +8,7 @@ and that the redaction helpers scrub logs, events and environment dumps.
 from __future__ import annotations
 
 import json
+import sys
 
 import pytest
 
@@ -24,6 +25,11 @@ SECRET = "sk-test-0123456789abcdef0123456789"
 SERVER = "mcp.files"
 
 
+requires_windows = pytest.mark.skipif(
+    sys.platform != "win32", reason="Windows DPAPI credential store"
+)
+
+
 @pytest.fixture()
 def store(scratch):
     from runtime.sidecar.store import Store
@@ -35,6 +41,7 @@ def store(scratch):
         keeper.close()
 
 
+@requires_windows
 def test_put_and_get_round_trip_through_windows_dpapi(store):
     secrets = SecretStore(store)
     secrets.put(SERVER, "DEEPSEEK_API_KEY", SECRET)
@@ -46,6 +53,7 @@ def test_put_and_get_round_trip_through_windows_dpapi(store):
     assert secrets.names(SERVER) == ["DEEPSEEK_API_KEY"]
 
 
+@requires_windows
 def test_secret_survives_a_reopen(store):
     SecretStore(store).put(SERVER, "MCP_TOKEN", SECRET)
     reopened = SecretStore(store)
@@ -57,6 +65,7 @@ def test_short_secret_is_refused(store):
         SecretStore(store).put(SERVER, "TINY", "ab")
 
 
+@requires_windows
 def test_describe_blob_never_reveals_the_value(store):
     secrets = SecretStore(store)
     secrets.put(SERVER, "DEEPSEEK_API_KEY", SECRET)
@@ -65,6 +74,7 @@ def test_describe_blob_never_reveals_the_value(store):
     assert info["bytes"] > 0
 
 
+@requires_windows
 def test_redact_scrubs_text_and_json(store):
     secrets = SecretStore(store)
     secrets.put(SERVER, "DEEPSEEK_API_KEY", SECRET)
@@ -83,6 +93,7 @@ def test_redact_leaves_short_values_alone(store):
     assert secrets.redact("about") == "about"
 
 
+@requires_windows
 def test_forget_removes_the_secret(store):
     secrets = SecretStore(store)
     secrets.put(SERVER, "DEEPSEEK_API_KEY", SECRET)
@@ -114,6 +125,7 @@ def test_dumps_redacted_covers_nested_payloads():
     assert json.loads(text)["event"]["payload"]["headers"]["authorization"] == REDACTED
 
 
+@requires_windows
 def test_audit_trail_records_actions_without_values(store):
     secrets = SecretStore(store)
     secrets.put(SERVER, "DEEPSEEK_API_KEY", SECRET)

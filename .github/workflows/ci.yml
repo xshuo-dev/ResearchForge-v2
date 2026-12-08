@@ -130,6 +130,12 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.lock.txt
 
+      # The extension/skill tests install the built-in `literature-review` package,
+      # which is a generated archive (runtime/skills/dist/*.zip) rather than a
+      # checked-in binary. Its inputs are tracked, so CI freezes it here.
+      - name: Build built-in skill archives
+        run: python scripts/build_builtin_skills.py
+
       - name: Unit, security and contract tests
         run: |
           python -m pytest tests/unit tests/security tests/contracts -q

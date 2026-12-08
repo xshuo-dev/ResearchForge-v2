@@ -142,7 +142,12 @@ def test_object_storage_keys_cannot_climb_out(scratch):
     root.mkdir()
     key = object_path(root, "ws-1", "file-1")
     assert str(key).startswith(str(root.resolve()))
-    for attack in ("../../etc/passwd", "..\\..\\windows", "/abs/key"):
+    # A backslash is only a separator on Windows; on POSIX `..\..\windows` is a
+    # legal single filename, so that probe is asserted only where it means an escape.
+    attacks = ["../../etc/passwd", "/abs/key"]
+    if os.name == "nt":
+        attacks.append("..\\..\\windows")
+    for attack in attacks:
         with pytest.raises(Exception):
             object_path(root, "ws-1", attack)
 

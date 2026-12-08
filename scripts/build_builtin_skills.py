@@ -28,7 +28,13 @@ def package_files(root: Path) -> list[Path]:
     files = [
         path
         for path in sorted(root.rglob("*"))
-        if path.is_file() and path.name not in SKIP and not path.name.startswith(".")
+        if path.is_file()
+        and path.name not in SKIP
+        and not path.name.startswith(".")
+        # Never package interpreter byproducts: they are machine-specific and would
+        # change the archive hash depending on whether the source was ever imported.
+        and "__pycache__" not in path.parts
+        and path.suffix != ".pyc"
     ]
     return files
 
