@@ -1,0 +1,548 @@
+[
+  {
+    "size": "1366x768",
+    "route": "/",
+    "shellCount": 1,
+    "overflow": false,
+    "errors": 0
+  },
+  {
+    "size": "1366x768",
+    "route": "/conversation",
+    "shellCount": 1,
+    "overflow": false,
+    "errors": 0
+  },
+  {
+    "size": "1366x768",
+    "route": "/dashboard",
+    "shellCount": 1,
+    "overflow": false,
+    "errors": 0
+  },
+  {
+    "size": "1366x768",
+    "route": "/projects",
+    "shellCount": 1,
+    "overflow": false,
+    "errors": 0
+  },
+  {
+    "size": "1366x768",
+    "route": "/thesis",
+    "shellCount": 1,
+    "overflow": false,
+    "errors": 0
+  },
+  {
+    "size": "1366x768",
+    "route": "/writing",
+    "shellCount": 1,
+    "overflow": false,
+    "errors": 0
+  },
+  {
+    "size": "1366x768",
+    "route": "/literature",
+    "shellCount": 1,
+    "overflow": false,
+    "errors": 0
+  },
+  {
+    "size": "1366x768",
+    "route": "/capabilities",
+    "shellCount": 1,
+    "overflow": false,
+    "errors": 0
+  },
+  {
+    "size": "1366x768",
+    "route": "/pdf",
+    "shellCount": 1,
+    "overflow": false,
+    "errors": 0
+  },
+  {
+    "size": "1366x768",
+    "route": "/evidence",
+    "shellCount": 1,
+    "overflow": false,
+    "errors": 0
+  },
+  {
+    "size": "1366x768",
+    "route": "/evidence-graph",
+    "shellCount": 1,
+    "overflow": false,
+    "errors": 0
+  },
+  {
+    "size": "1366x768",
+    "route": "/quality-gate",
+    "shellCount": 1,
+    "overflow": false,
+    "errors": 0
+  },
+  {
+    "size": "1366x768",
+    "route": "/collaboration",
+    "shellCount": 1,
+    "overflow": false,
+    "errors": 0
+  },
+  {
+    "size": "1366x768",
+    "route": "/research-loop",
+    "shellCount": 1,
+    "overflow": false,
+    "errors": 0
+  },
+  {
+    "size": "1366x768",
+    "route": "/research",
+    "shellCount": 1,
+    "overflow": false,
+    "errors": 0
+  },
+  {
+    "size": "1366x768",
+    "route": "/workflows",
+    "shellCount": 1,
+    "overflow": false,
+    "errors": 0
+  },
+  {
+    "size": "1366x768",
+    "route": "/review",
+    "shellCount": 1,
+    "overflow": false,
+    "errors": 0
+  },
+  {
+    "size": "1366x768",
+    "route": "/knowledge",
+    "shellCount": 1,
+    "overflow": false,
+    "errors": 0
+  },
+  {
+    "size": "1366x768",
+    "route": "/skills",
+    "shellCount": 1,
+    "overflow": false,
+    "errors": 0
+  },
+  {
+    "size": "1366x768",
+    "route": "/mcp",
+    "shellCount": 1,
+    "overflow": false,
+    "errors": 0
+  },
+  {
+    "size": "1366x768",
+    "route": "/market",
+    "shellCount": 1,
+    "overflow": false,
+    "errors": 0
+  },
+  {
+    "size": "1366x768",
+    "route": "/models",
+    "shellCount": 1,
+    "overflow": false,
+    "errors": 0
+  },
+  {
+    "size": "1366x768",
+    "route": "/agent",
+    "shellCount": 1,
+    "overflow": false,
+    "errors": 0
+  },
+  {
+    "size": "1366x768",
+    "route": "/runtime",
+    "shellCount": 1,
+    "overflow": false,
+    "errors": 0
+  },
+  {
+    "size": "1366x768",
+    "route": "/usage",
+    "shellCount": 1,
+    "overflow": false,
+    "errors": 0
+  },
+  {
+    "size": "1366x768",
+    "route": "/settings",
+    "shellCount": 1,
+    "overflow": false,
+    "errors": 0
+  },
+  {
+    "size": "1440x900",
+    "route": "/",
+    "shellCount": 1,
+    "overflow": false,
+    "errors": 0
+  },
+  {
+    "size": "1440x900",
+    "route": "/conversation",
+    "shellCount": 1,
+    "overflow": false,
+    "errors": 0
+  },
+  {
+    "size": "1440x900",
+    "route": "/dashboard",
+    "shellCount": 1,
+    "overflow": false,
+    "errors": 0
+  },
+  {
+    "size": "1440x900",
+    "route": "/projects",
+    "shellCount": 1,
+    "overflow": false,
+    "errors": 0
+  },
+  {
+    "size": "1440x900",
+    "route": "/thesis",
+    "shellCount": 1,
+    "overflow": false,
+    "errors": 0
+  },
+  {
+    "size": "1440x900",
+    "route": "/writing",
+    "shellCount": 1,
+    "overflow": false,
+    "errors": 0
+  },
+  {
+    "size": "1440x900",
+    "route": "/literature",
+    "shellCount": 1,
+    "overflow": false,
+    "errors": 0
+  },
+  {
+    "size": "1440x900",
+    "route": "/capabilities",
+    "shellCount": 1,
+    "overflow": false,
+    "errors": 0
+  },
+  {
+    "size": "1440x900",
+    "route": "/pdf",
+    "shellCount": 1,
+    "overflow": false,
+    "errors": 0
+  },
+  {
+    "size": "1440x900",
+    "route": "/evidence",
+    "shellCount": 1,
+    "overflow": false,
+    "errors": 0
+  },
+  {
+    "size": "1440x900",
+    "route": "/evidence-graph",
+    "shellCount": 1,
+    "overflow": false,
+    "errors": 0
+  },
+  {
+    "size": "1440x900",
+    "route": "/quality-gate",
+    "shellCount": 1,
+    "overflow": false,
+    "errors": 0
+  },
+  {
+    "size": "1440x900",
+    "route": "/collaboration",
+    "shellCount": 1,
+    "overflow": false,
+    "errors": 0
+  },
+  {
+    "size": "1440x900",
+    "route": "/research-loop",
+    "shellCount": 1,
+    "overflow": false,
+    "errors": 0
+  },
+  {
+    "size": "1440x900",
+    "route": "/research",
+    "shellCount": 1,
+    "overflow": false,
+    "errors": 0
+  },
+  {
+    "size": "1440x900",
+    "route": "/workflows",
+    "shellCount": 1,
+    "overflow": false,
+    "errors": 0
+  },
+  {
+    "size": "1440x900",
+    "route": "/review",
+    "shellCount": 1,
+    "overflow": false,
+    "errors": 0
+  },
+  {
+    "size": "1440x900",
+    "route": "/knowledge",
+    "shellCount": 1,
+    "overflow": false,
+    "errors": 0
+  },
+  {
+    "size": "1440x900",
+    "route": "/skills",
+    "shellCount": 1,
+    "overflow": false,
+    "errors": 0
+  },
+  {
+    "size": "1440x900",
+    "route": "/mcp",
+    "shellCount": 1,
+    "overflow": false,
+    "errors": 0
+  },
+  {
+    "size": "1440x900",
+    "route": "/market",
+    "shellCount": 1,
+    "overflow": false,
+    "errors": 0
+  },
+  {
+    "size": "1440x900",
+    "route": "/models",
+    "shellCount": 1,
+    "overflow": false,
+    "errors": 0
+  },
+  {
+    "size": "1440x900",
+    "route": "/agent",
+    "shellCount": 1,
+    "overflow": false,
+    "errors": 0
+  },
+  {
+    "size": "1440x900",
+    "route": "/runtime",
+    "shellCount": 1,
+    "overflow": false,
+    "errors": 0
+  },
+  {
+    "size": "1440x900",
+    "route": "/usage",
+    "shellCount": 1,
+    "overflow": false,
+    "errors": 0
+  },
+  {
+    "size": "1440x900",
+    "route": "/settings",
+    "shellCount": 1,
+    "overflow": false,
+    "errors": 0
+  },
+  {
+    "size": "1920x1080",
+    "route": "/",
+    "shellCount": 1,
+    "overflow": false,
+    "errors": 0
+  },
+  {
+    "size": "1920x1080",
+    "route": "/conversation",
+    "shellCount": 1,
+    "overflow": false,
+    "errors": 0
+  },
+  {
+    "size": "1920x1080",
+    "route": "/dashboard",
+    "shellCount": 1,
+    "overflow": false,
+    "errors": 0
+  },
+  {
+    "size": "1920x1080",
+    "route": "/projects",
+    "shellCount": 1,
+    "overflow": false,
+    "errors": 0
+  },
+  {
+    "size": "1920x1080",
+    "route": "/thesis",
+    "shellCount": 1,
+    "overflow": false,
+    "errors": 0
+  },
+  {
+    "size": "1920x1080",
+    "route": "/writing",
+    "shellCount": 1,
+    "overflow": false,
+    "errors": 0
+  },
+  {
+    "size": "1920x1080",
+    "route": "/literature",
+    "shellCount": 1,
+    "overflow": false,
+    "errors": 0
+  },
+  {
+    "size": "1920x1080",
+    "route": "/capabilities",
+    "shellCount": 1,
+    "overflow": false,
+    "errors": 0
+  },
+  {
+    "size": "1920x1080",
+    "route": "/pdf",
+    "shellCount": 1,
+    "overflow": false,
+    "errors": 0
+  },
+  {
+    "size": "1920x1080",
+    "route": "/evidence",
+    "shellCount": 1,
+    "overflow": false,
+    "errors": 0
+  },
+  {
+    "size": "1920x1080",
+    "route": "/evidence-graph",
+    "shellCount": 1,
+    "overflow": false,
+    "errors": 0
+  },
+  {
+    "size": "1920x1080",
+    "route": "/quality-gate",
+    "shellCount": 1,
+    "overflow": false,
+    "errors": 0
+  },
+  {
+    "size": "1920x1080",
+    "route": "/collaboration",
+    "shellCount": 1,
+    "overflow": false,
+    "errors": 0
+  },
+  {
+    "size": "1920x1080",
+    "route": "/research-loop",
+    "shellCount": 1,
+    "overflow": false,
+    "errors": 0
+  },
+  {
+    "size": "1920x1080",
+    "route": "/research",
+    "shellCount": 1,
+    "overflow": false,
+    "errors": 0
+  },
+  {
+    "size": "1920x1080",
+    "route": "/workflows",
+    "shellCount": 1,
+    "overflow": false,
+    "errors": 0
+  },
+  {
+    "size": "1920x1080",
+    "route": "/review",
+    "shellCount": 1,
+    "overflow": false,
+    "errors": 0
+  },
+  {
+    "size": "1920x1080",
+    "route": "/knowledge",
+    "shellCount": 1,
+    "overflow": false,
+    "errors": 0
+  },
+  {
+    "size": "1920x1080",
+    "route": "/skills",
+    "shellCount": 1,
+    "overflow": false,
+    "errors": 0
+  },
+  {
+    "size": "1920x1080",
+    "route": "/mcp",
+    "shellCount": 1,
+    "overflow": false,
+    "errors": 0
+  },
+  {
+    "size": "1920x1080",
+    "route": "/market",
+    "shellCount": 1,
+    "overflow": false,
+    "errors": 0
+  },
+  {
+    "size": "1920x1080",
+    "route": "/models",
+    "shellCount": 1,
+    "overflow": false,
+    "errors": 0
+  },
+  {
+    "size": "1920x1080",
+    "route": "/agent",
+    "shellCount": 1,
+    "overflow": false,
+    "errors": 0
+  },
+  {
+    "size": "1920x1080",
+    "route": "/runtime",
+    "shellCount": 1,
+    "overflow": false,
+    "errors": 0
+  },
+  {
+    "size": "1920x1080",
+    "route": "/usage",
+    "shellCount": 1,
+    "overflow": false,
+    "errors": 0
+  },
+  {
+    "size": "1920x1080",
+    "route": "/settings",
+    "shellCount": 1,
+    "overflow": false,
+    "errors": 0
+  }
+]

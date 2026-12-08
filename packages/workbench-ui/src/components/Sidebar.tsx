@@ -42,6 +42,7 @@ export default function Sidebar({
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(
     Object.fromEntries(NAV_GROUPS.map((group) => [group.id, true])),
   );
+  const [runsOpen, setRunsOpen] = useState(true);
   const activeRef = useRef<HTMLButtonElement | null>(null);
 
   // Keep the active route visible when the sidebar has more items than the viewport.
@@ -129,11 +130,11 @@ export default function Sidebar({
       </nav>
 
       <div className="rf-side-section">
-        <div className="rf-side-heading">
+        <button type="button" className="rf-side-heading rf-side-heading-button" onClick={() => setRunsOpen((value) => !value)} aria-expanded={runsOpen}>
           <span>{t("side.runs")}</span>
           <span className="rf-counter">{runs.length}</span>
-        </div>
-        <div className="rf-run-list">
+        </button>
+        <div className={["rf-run-list", runsOpen ? "is-open" : ""].filter(Boolean).join(" ")}>
           {ordered.length === 0 && <p className="rf-side-empty">{t("side.noRuns")}</p>}
           {ordered.map((run) => {
             const entry = historyById.get(run.id);

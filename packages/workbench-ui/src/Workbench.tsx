@@ -20,6 +20,7 @@ import { useRoute } from "./lib/router";
 import { findNav } from "./lib/nav";
 import { useT } from "./lib/i18n";
 import Sidebar from "./components/Sidebar";
+import ResearchPageShell from "./components/ResearchPageShell";
 import Topbar from "./components/Topbar";
 import { Toast } from "./components/ui/Overlay";
 import { ErrorBoundary } from "./components/ui/ErrorBoundary";
@@ -376,7 +377,13 @@ export default function Workbench({ client: api, live }: WorkbenchProps) {
           <main className="rf-page-scroll">
             <ErrorBoundary resetKey={activePath}>
               <Suspense fallback={<LoadingState label={t("wb.pageLoading")} />}>
-                {showWelcome ? <Welcome /> : <Page />}
+                {showWelcome ? (
+                  <Welcome />
+                ) : (
+                  <ResearchPageShell path={activePath}>
+                    <Page />
+                  </ResearchPageShell>
+                )}
               </Suspense>
             </ErrorBoundary>
           </main>
