@@ -11,7 +11,7 @@
  * legible for colour-blind operators, prints cleanly, and matches the restrained
  * enterprise tooling this product sits next to.
  *
- * Dark (default): canvas #000000 · panel #000000 · line #222222
+ * Dark (default): canvas #000000 · panel #0A0A0A · line #2A2A2A
  *                 text #F2F2F2   · dim #A6A6A6  · mute #7D7D7D
  * Light (optional): canvas #FAFAFA · panel #FFFFFF · text #141414
  */
@@ -19,17 +19,17 @@
 :root {
   /* ------------------------------------------------------------- raw palette */
   --rf-ink-900: #000000;
-  --rf-ink-850: #000000;
-  --rf-ink-800: #000000;
-  --rf-ink-750: #000000;
-  --rf-ink-700: #000000;
-  --rf-ink-650: #000000;
-  --rf-line: #222222;
-  --rf-line-strong: #3a3a3a;
-  --rf-line-faint: #141414;
+  --rf-ink-850: #070707;
+  --rf-ink-800: #0a0a0a;
+  --rf-ink-750: #101010;
+  --rf-ink-700: #161616;
+  --rf-ink-650: #1c1c1c;
+  --rf-line: #2a2a2a;
+  --rf-line-strong: #454545;
+  --rf-line-faint: #161616;
   --rf-text: #f2f2f2;
-  --rf-text-dim: #a6a6a6;
-  --rf-text-mute: #7d7d7d;
+  --rf-text-dim: #b0b0b0;
+  --rf-text-mute: #8a8a8a;
   --rf-accent: #ededed;
   --rf-ok: #c9c9c9;
   --rf-warn: #e0e0e0;
@@ -59,7 +59,7 @@
   --panel-2: var(--rf-ink-750);
   --panel-3: var(--rf-ink-700);
   --panel-hover: var(--rf-ink-650);
-  --inset: #000000;
+  --inset: #060606;
 
   /* ------------------------------------------------------------------- lines */
   --line: var(--rf-line);
