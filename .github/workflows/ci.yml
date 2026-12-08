@@ -116,7 +116,8 @@ jobs:
 
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          # The lock file pins contourpy==1.4.0, which requires >=3.12.
+          python-version: "3.12"
 
       - name: Install runtime dependencies
         run: |
