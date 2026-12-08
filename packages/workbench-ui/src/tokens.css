@@ -151,11 +151,11 @@
   --sp-8: 32px;
 
   /* ------------------------------------------------------------------ layout */
-  --sidebar-w: 248px;
+  --sidebar-w: 220px;
   --sidebar-w-collapsed: 64px;
   --topbar-h: 52px;
   --statusbar-h: 28px;
-  --inspector-w: 344px;
+  --inspector-w: 300px;
   --content-max: 1440px;
 
   /* ------------------------------------------------------------------- radius */
