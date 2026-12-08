@@ -16,6 +16,7 @@ import { DataCard, EmptyState, ErrorState, LoadingState, StatusBadge, type Badge
 import { AttachProject } from "../ui/AttachProject";
 import { Button, IconButton } from "../ui/Button";
 import { Select } from "../ui/Form";
+import { Tabs } from "../ui/Nav";
 import { useT } from "../../lib/i18n";
 import { takeAgentDraft } from "../../lib/agentDraft";
 import {
@@ -134,6 +135,7 @@ export default function ConversationWorkspace() {
 
   const [runtimeState, setRuntimeState] = useState<RuntimeState>("checking");
   const [rightCollapsed, setRightCollapsed] = useState(false);
+  const [activityTab, setActivityTab] = useState<"tools" | "trace" | "files" | "approvals">("tools");
   const [events, setEvents] = useState<RfEvent[]>([]);
   const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
 
@@ -768,98 +770,100 @@ export default function ConversationWorkspace() {
             </DataCard>
 
             <DataCard
-              title={t("conv.toolCalls")}
-              icon="chip"
-              padded={false}
-              actions={<StatusBadge tone={toolCalls.length ? "info" : "mute"} label={String(toolCalls.length)} />}
-            >
-              {toolCalls.length === 0 ? (
-                <EmptyState icon="chip" title={t("conv.noToolCalls")} message={t("conv.noToolCallsMsg")} />
-              ) : (
-                <div className="rf-conv-toolcalls">
-                  {toolCalls.slice(0, 30).map((call) => (
-                    <ToolCallItem
-                      key={call.id}
-                      name={`${call.name} · ${call.ts}`}
-                      status={call.status}
-                      args={call.args}
-                      result={call.result}
-                    />
-                  ))}
-                </div>
-              )}
-            </DataCard>
-
-            <DataCard
-              title={t("conv.executionTrace")}
+              title={t("conv.activity")}
               icon="list"
               padded={false}
-              subtitle={t("conv.traceSub")}
-              actions={<StatusBadge tone={logEntries.length ? "info" : "mute"} label={String(logEntries.length)} />}
+              subtitle={t("conv.activitySub")}
             >
-              {logEntries.length === 0 ? (
-                <EmptyState icon="list" title={t("conv.noEvents")} message={t("conv.noEventsMsg")} />
-              ) : (
-                <Timeline events={logEntries.map((entry, index) => ({
-                  schema: "rf.task.event.v1",
-                  seq: index + 1,
-                  type: entry.type,
-                  ts: entry.ts,
-                  task_id: activeTaskId ?? "",
-                  payload: { text: entry.message, status: entry.status },
-                  source: { runtime: "workbench-ui", raw_event_type: null, raw_event_id: null },
-                }))} />
-              )}
-            </DataCard>
+              <Tabs
+                variant="line"
+                value={activityTab}
+                onChange={(id) => setActivityTab(id as "tools" | "trace" | "files" | "approvals")}
+                items={[
+                  { id: "tools", label: t("conv.toolCalls"), count: toolCalls.length },
+                  { id: "trace", label: t("conv.executionTrace"), count: logEntries.length },
+                  { id: "files", label: t("conv.fileChanges"), count: (files.data ?? []).length },
+                  { id: "approvals", label: t("conv.approvals"), count: (approvals.data ?? []).length },
+                ]}
+              />
+              <div className="rf-conv-activity">
+                {activityTab === "tools" ? (
+                  toolCalls.length === 0 ? (
+                    <p className="rf-conv-activity-empty">{t("conv.noToolCallsMsg")}</p>
+                  ) : (
+                    <div className="rf-conv-toolcalls">
+                      {toolCalls.slice(0, 30).map((call) => (
+                        <ToolCallItem key={call.id} name={`${call.name} · ${call.ts}`} status={call.status} args={call.args} result={call.result} />
+                      ))}
+                    </div>
+                  )
+                ) : null}
 
-            <DataCard title={t("conv.fileChanges")} icon="file" padded={false}>
-              {files.loading ? (
-                <LoadingState label={t("conv.loadingFiles")} />
-              ) : (files.data ?? []).length === 0 ? (
-                <EmptyState icon="file" title={t("conv.noFiles")} message={activeProjectId ? t("conv.noFilesMsgProject") : t("conv.noFilesMsgNoProject")} />
-              ) : (
-                <ul className="rf-conv-files">
-                  {([...(files.data ?? [])] as ProjectFile[]).sort((a, b) => (b.modifiedMs ?? 0) - (a.modifiedMs ?? 0)).map((f) => (
-                    <li key={f.path} className="rf-conv-file">
-                      <Icon name="file" size={14} />
-                      <span className="rf-conv-file-name">{f.path}</span>
-                      <span className="rf-conv-event-time">{formatBytes(f.bytes)}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </DataCard>
+                {activityTab === "trace" ? (
+                  logEntries.length === 0 ? (
+                    <p className="rf-conv-activity-empty">{t("conv.noEventsMsg")}</p>
+                  ) : (
+                    <Timeline
+                      events={logEntries.map((entry, index) => ({
+                        schema: "rf.task.event.v1",
+                        seq: index + 1,
+                        type: entry.type,
+                        ts: entry.ts,
+                        task_id: activeTaskId ?? "",
+                        payload: { text: entry.message, status: entry.status },
+                        source: { runtime: "workbench-ui", raw_event_type: null, raw_event_id: null },
+                      }))}
+                    />
+                  )
+                ) : null}
 
-            <DataCard
-              title={t("conv.approvals")}
-              icon="shield"
-              padded={false}
-              actions={<StatusBadge tone={(approvals.data ?? []).length > 0 ? "warn" : "mute"} label={String((approvals.data ?? []).length)} />}
-            >
-              {approvals.loading ? (
-                <LoadingState label={t("conv.loadingApprovals")} />
-              ) : (approvals.data ?? []).length === 0 ? (
-                <EmptyState icon="shield" title={t("conv.noApprovals")} message={t("conv.noApprovalsMsg")} />
-              ) : (
-                <ul className="rf-conv-approvals">
-                  {(approvals.data ?? []).map((ap) => (
-                    <li key={ap.approvalId} className="rf-conv-approval">
-                      <div className="rf-conv-approval-head">
-                        <StatusBadge tone="warn" label={ap.kind} dot />
-                        <span className="rf-conv-event-time">{formatClock(ap.requestedAt)}</span>
-                      </div>
-                      <div className="rf-conv-approval-actions">
-                        <Button variant="primary" size="sm" icon="check" onClick={() => void decideApproval(ap.approvalId, "approve")}>
-                          {t("conv.approve")}
-                        </Button>
-                        <Button variant="danger" size="sm" icon="close" onClick={() => void decideApproval(ap.approvalId, "deny")}>
-                          {t("conv.deny")}
-                        </Button>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              )}
+                {activityTab === "files" ? (
+                  files.loading ? (
+                    <LoadingState label={t("conv.loadingFiles")} />
+                  ) : (files.data ?? []).length === 0 ? (
+                    <p className="rf-conv-activity-empty">
+                      {activeProjectId ? t("conv.noFilesMsgProject") : t("conv.noFilesMsgNoProject")}
+                    </p>
+                  ) : (
+                    <ul className="rf-conv-files">
+                      {([...(files.data ?? [])] as ProjectFile[]).sort((a, b) => (b.modifiedMs ?? 0) - (a.modifiedMs ?? 0)).map((f) => (
+                        <li key={f.path} className="rf-conv-file">
+                          <Icon name="file" size={14} />
+                          <span className="rf-conv-file-name">{f.path}</span>
+                          <span className="rf-conv-event-time">{formatBytes(f.bytes)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )
+                ) : null}
+
+                {activityTab === "approvals" ? (
+                  approvals.loading ? (
+                    <LoadingState label={t("conv.loadingApprovals")} />
+                  ) : (approvals.data ?? []).length === 0 ? (
+                    <p className="rf-conv-activity-empty">{t("conv.noApprovalsMsg")}</p>
+                  ) : (
+                    <ul className="rf-conv-approvals">
+                      {(approvals.data ?? []).map((ap) => (
+                        <li key={ap.approvalId} className="rf-conv-approval">
+                          <div className="rf-conv-approval-head">
+                            <StatusBadge tone="warn" label={ap.kind} dot />
+                            <span className="rf-conv-event-time">{formatClock(ap.requestedAt)}</span>
+                          </div>
+                          <div className="rf-conv-approval-actions">
+                            <Button variant="primary" size="sm" icon="check" onClick={() => void decideApproval(ap.approvalId, "approve")}>
+                              {t("conv.approve")}
+                            </Button>
+                            <Button variant="danger" size="sm" icon="close" onClick={() => void decideApproval(ap.approvalId, "deny")}>
+                              {t("conv.deny")}
+                            </Button>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  )
+                ) : null}
+              </div>
             </DataCard>
           </aside>
         ) : null}

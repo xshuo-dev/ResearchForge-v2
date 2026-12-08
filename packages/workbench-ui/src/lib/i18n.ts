@@ -698,6 +698,8 @@ const DICTIONARY: Record<string, Record<Locale, string>> = {
   "conv.runAgent": { "zh-CN": "运行 Agent", en: "Run agent" },
   "conv.needProjectFirst": { "zh-CN": "需要先创建或选择项目才能调度 Agent。", en: "Create or pick a project before dispatching an agent." },
   "conv.toolCalls": { "zh-CN": "工具调用", en: "Tool calls" },
+  "conv.activity": { "zh-CN": "活动", en: "Activity" },
+  "conv.activitySub": { "zh-CN": "工具调用、执行记录、文件与审批", en: "Tool calls, trace, files and approvals" },
   "conv.noToolCalls": { "zh-CN": "暂无工具调用", en: "No tool calls yet" },
   "conv.noToolCallsMsg": { "zh-CN": "Agent 执行时将实时显示工具事件。", en: "Tool events stream live while the agent runs." },
   "conv.executionTrace": { "zh-CN": "执行轨迹", en: "Execution trace" },

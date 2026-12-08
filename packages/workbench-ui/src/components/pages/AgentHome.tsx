@@ -90,7 +90,7 @@ export default function AgentHome() {
       <div className="rf-home2">
         <section className="rf-home2-hero">
           <h1>{t("home.heroTitle")}</h1>
-          <p>{t("home.heroSub")}</p>
+          <p className="rf-home2-lead">{t("home.heroSub")}</p>
 
           <div className="rf-home2-composer">
             <textarea

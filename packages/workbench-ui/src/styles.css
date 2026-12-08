@@ -2613,6 +2613,31 @@ a[href]:focus-visible,
 .rf-research-body .rf-icon-btn,
 .rf-research-body .rf-tab { min-height: 32px; }
 .rf-research-body .rf-link-strong { display: inline-flex; align-items: center; min-height: 32px; }
+/* UI/UX 2.0: one font scale per page — 22 / 13.5 / 12.5 / 11.5. */
+.rf-quick-card strong,
+.rf-quick-card span:not(.rf-quick-icon) { font-size: 13.5px; }
+/* Conversation rail: sections divided by rules, not nested boxes. */
+.rf-conv-rail .rf-card { border: 0; border-top: 1px solid var(--line-faint); border-radius: 0; background: transparent; }
+.rf-conv-rail .rf-card:first-child { border-top: 0; }
+.rf-conv-rail .rf-conv-quick-item { border: 0; border-bottom: 1px solid var(--line-faint); border-radius: 0; }
+.rf-conv-rail .rf-conv-example { border-color: var(--line-faint); }
+.rf-conv-rail .rf-empty { padding: 10px 0; text-align: left; }
+.rf-conv-rail .rf-empty-icon { display: none; }
+/* Whole conversation page: sections, not nested boxes. */
+.rf-conv-page .rf-card { border: 0; border-top: 1px solid var(--line-faint); border-radius: 0; background: transparent; }
+.rf-conv-page .rf-card-foot { border-top: 1px solid var(--line-faint); }
+.rf-conv-page .rf-conv-example { border: 0; background: rgba(255, 255, 255, 0.03); }
+/* Right rail uses the same rule-based sections as the left rail. */
+.rf-conv-right .rf-card { border: 0; border-top: 1px solid var(--line-faint); border-radius: 0; background: transparent; }
+.rf-conv-right .rf-card:first-child { border-top: 0; }
+.rf-conv-activity { padding: 4px 0 12px; }
+.rf-conv-activity-empty { margin: 0; padding: 14px 0; font-size: 12px; color: var(--text-mute); }
+/* Flatten tiles and stats into rules instead of boxes. */
+.rf-quick-card { border: 0; background: rgba(255, 255, 255, 0.03); }
+.rf-stat { border: 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent; }
+/* Consistent trailing whitespace: no orphan spacers. */
+.rf-research-body > .rf-spacer-md:last-child { display: none; }
+.rf-usage-note { margin: 0; padding: 14px 16px; border: 1px solid var(--line); border-radius: 8px; color: var(--text-dim); font-size: 12.5px; line-height: 1.7; }
 .rf-home2-model button { min-height: 32px; padding: 0 2px; }
 .rf-btn--md { padding: 8px 14px; }
 .rf-btn--lg { padding: 11px 20px; font-size: var(--fs-md); }
@@ -4719,7 +4744,7 @@ button:disabled,
 }
 
 /* ------------------------------------------------- UI/UX 2.0 universal research shell */
-.rf-research-shell { width: min(1240px, 100%); margin: 0 auto; padding: 24px 28px 48px; }
+.rf-research-shell { width: min(1240px, 100%); margin: 0 auto; padding: 24px 28px 56px; }
 .rf-research-shell[data-route="/"] { padding-top: 8px; }
 .rf-research-body { display: flex; flex-direction: column; gap: 20px; }
 .rf-research-body > .rf-page-header { padding: 0; }
@@ -4774,7 +4799,7 @@ button:disabled,
 .rf-home2 { display: flex; flex-direction: column; gap: 28px; width: min(760px, 100%); margin: 0 auto; }
 .rf-home2-hero { display: flex; flex-direction: column; gap: 16px; padding-top: 28px; }
 .rf-home2-hero h1 { margin: 0; font-size: 30px; line-height: 1.2; letter-spacing: -.03em; font-weight: 560; }
-.rf-home2-hero > p { margin: 0; color: var(--text-dim); font-size: 13px; line-height: 1.7; }
+.rf-home2-lead { margin: 0; color: var(--text-dim); font-size: 13.5px; line-height: 1.7; }
 .rf-home2-composer { border: 1px solid var(--line-strong); border-radius: 10px; background: #000; padding: 14px 14px 10px; display: flex; flex-direction: column; gap: 10px; }
 .rf-home2-composer:focus-within { border-color: var(--accent); }
 .rf-home2-input { width: 100%; min-height: 72px; resize: vertical; border: 0; outline: none; background: transparent; color: var(--text); font: inherit; font-size: 14px; line-height: 1.7; }
@@ -4790,8 +4815,8 @@ button:disabled,
 .rf-home2-links > button { display: flex; align-items: center; gap: 12px; padding: 14px 2px; border: 0; border-bottom: 1px solid var(--line-faint); background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
 .rf-home2-links > button:hover { background: rgba(255,255,255,.02); }
 .rf-home2-links span { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
-.rf-home2-links strong { font-size: 13px; font-weight: 520; }
-.rf-home2-links small { font-size: 11px; color: var(--text-mute); }
+.rf-home2-links strong { font-size: 13.5px; font-weight: 520; }
+.rf-home2-links small { font-size: 11.5px; color: var(--text-mute); }
 .rf-home2-recent { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
 .rf-home2-recent h3 { margin: 0 0 8px; font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--text-mute); font-weight: 520; }
 .rf-home2-recent ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
@@ -4804,7 +4829,7 @@ button:disabled,
   .rf-home2-hero h1 { font-size: 24px; }
 }
 /* ------------------------------------------------- UI/UX 2.0 universal research shell */
-.rf-research-shell { width: min(1240px, 100%); margin: 0 auto; padding: 24px 28px 48px; }
+.rf-research-shell { width: min(1240px, 100%); margin: 0 auto; padding: 24px 28px 56px; }
 .rf-research-shell[data-route="/"] { padding-top: 8px; }
 .rf-research-body { display: flex; flex-direction: column; gap: 20px; }
 .rf-research-body > .rf-page-header { padding: 0; }
@@ -4944,3 +4969,19 @@ button:disabled,
 .rf-attach-actions { display: flex; gap: 6px; flex-wrap: wrap; }
 .rf-attach-error { margin: 0; font-size: var(--fs-xs); color: var(--bad); }
 .rf-conv-attach { padding: 10px 12px; border-bottom: 1px solid var(--line); }
+
+/* ============================================================
+   UI/UX 2.0 — final density overrides.
+   Must stay at the end of the file: earlier component rules
+   define boxes, and these deliberately flatten them.
+   ============================================================ */
+.rf-quick-card { border: 0; background: rgba(255, 255, 255, 0.03); }
+.rf-quick-card:hover { border: 0; background: rgba(255, 255, 255, 0.06); }
+.rf-stat { border: 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent; }
+.rf-conv-page .rf-card,
+.rf-conv-rail .rf-card,
+.rf-conv-right .rf-card { border: 0; border-top: 1px solid var(--line-faint); border-radius: 0; background: transparent; }
+.rf-conv-rail .rf-card:first-child,
+.rf-conv-right .rf-card:first-child { border-top: 0; }
+.rf-conv-page .rf-conv-example { border: 0; background: rgba(255, 255, 255, 0.03); }
+.rf-conv-activity-empty { margin: 0; padding: 14px 0; font-size: 12.5px; color: var(--text-mute); }
