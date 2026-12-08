@@ -38,3 +38,23 @@ npm run test:visual
 
 Baselines are committed on purpose; `test-results/`, `playwright-report/` and
 `blob-report/` are ignored.
+
+## Platforms
+
+Pixel baselines live under `tests/visual/__screenshots__/<platform>/` because Chromium
+rasterises text with the host font stack and subpixel antialiasing. A Windows PNG can
+never match a Linux render, so each OS needs its own set.
+
+* `win32/` is the committed baseline set (what `pnpm run test:visual` compares against here).
+* On any other platform the snapshot suite **skips with a reason** (`baseline.ts`)
+  instead of failing on fonts it cannot control.
+* To add a platform, run the suite once on that OS:
+
+  ```bash
+  pnpm run build:web
+  pnpm run test:visual:update          # writes __screenshots__/<platform>/
+  ```
+
+  Review the PNGs, then commit that directory. CI for that OS will then compare against
+  it instead of skipping.
+

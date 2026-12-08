@@ -1030,6 +1030,23 @@ fn project_pdf(state: tauri::State<'_, AppState>, project_id: String, rel: Strin
 }
 
 #[tauri::command]
+fn project_pdf_bytes(state: tauri::State<'_, AppState>, project_id: String, rel: String) -> R<Value> {
+    let route = format!(
+        "/v1/projects/{}/pdf-bytes?rel={}",
+        urlencode(&project_id),
+        urlencode(&rel)
+    );
+    thesis_call(
+        &state,
+        "GET",
+        &route,
+        None,
+        "project_pdf_bytes",
+        json!({"projectId": project_id, "rel": rel}),
+    )
+}
+
+#[tauri::command]
 fn start_agent_run(
     state: tauri::State<'_, AppState>,
     project_id: String,
@@ -1866,6 +1883,7 @@ pub fn run() {
             thesis_outline,
             thesis_write_chapter,
             project_pdf,
+            project_pdf_bytes,
             list_approvals,
             decide_approval,
             load_agent_profile,

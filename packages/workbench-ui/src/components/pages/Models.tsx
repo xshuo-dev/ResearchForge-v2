@@ -81,6 +81,9 @@ export default function Models() {
   const [importingEnv, setImportingEnv] = useState(false);
   const [testResult, setTestResult] = useState<ProviderTestResult | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
+  const [rotating, setRotating] = useState(false);
+  const [rotateKey, setRotateKey] = useState("");
+  const [rotateBusy, setRotateBusy] = useState(false);
 
   const status = providerStatus.data ?? null;
 
@@ -146,6 +149,51 @@ export default function Models() {
       notify({ tone: "bad", title: t("models.importEnvFailed"), message: client.errorMessage(cause) });
     } finally {
       setImportingEnv(false);
+    }
+  };
+
+  /** Age of the stored key in days, or null when the backend has no rotation record. */
+  const rotationAgeDays = (() => {
+    const raw = status?.keyRotatedAt;
+    if (!raw) return null;
+    const at = Date.parse(raw);
+    if (Number.isNaN(at)) return null;
+    return Math.max(0, Math.floor((Date.now() - at) / 86_400_000));
+  })();
+
+  const rotationOverdue = rotationAgeDays !== null && rotationAgeDays >= 90;
+
+  const handleRotateKey = async () => {
+    const fn = providerFn("setProviderConfig");
+    if (!fn) {
+      setFormError(t("models.providerConfigMissing"));
+      return;
+    }
+    const nextKey = rotateKey.trim();
+    if (!nextKey) {
+      setFormError(t("models.rotateNeedsKey"));
+      return;
+    }
+    setRotateBusy(true);
+    setFormError(null);
+    try {
+      // Only the key changes: provider/baseUrl/model come from what is already stored,
+      // so rotating a leaked key cannot silently repoint the workspace at another model.
+      const next = await (fn as (req: { provider: string; baseUrl: string; model: string; apiKey: string }) => Promise<ProviderStatus>)({
+        provider: status?.provider ?? provider,
+        baseUrl: status?.baseUrl ?? baseUrl,
+        model: status?.model ?? model,
+        apiKey: nextKey,
+      });
+      setRotateKey("");
+      setRotating(false);
+      await providerStatus.reload();
+      notify({ tone: "ok", title: t("models.rotateDone"), message: `${next.provider} · ${next.keyPrefix}` });
+    } catch (cause) {
+      setFormError(client.errorMessage(cause));
+      notify({ tone: "bad", title: t("models.rotateFailed"), message: client.errorMessage(cause) });
+    } finally {
+      setRotateBusy(false);
     }
   };
 
@@ -257,6 +305,64 @@ export default function Models() {
             </Button>
           </div>
           <p className="rf-hint">{t("models.importEnvHint")}</p>
+        </DataCard>
+
+        <div className="rf-spacer-md" />
+
+        <SectionTitle title={t("models.rotateTitle")} hint={t("models.rotateHint")} />
+        <DataCard title={t("models.rotateCard")} icon="key" subtitle={t("models.rotateCardSub")}>
+          <ul className="rf-kv-list">
+            <li>
+              <span>{t("models.rotateLast")}</span>
+              <strong>{status?.keyRotatedAt ? status.keyRotatedAt : t("models.rotateNever")}</strong>
+            </li>
+            <li>
+              <span>{t("models.rotateAge")}</span>
+              <StatusBadge
+                tone={rotationOverdue ? "bad" : rotationAgeDays === null ? "mute" : "ok"}
+                label={rotationAgeDays === null ? t("models.rotateUnknown") : t("models.rotateDays", { n: rotationAgeDays })}
+              />
+            </li>
+          </ul>
+          {rotationOverdue ? <p className="rf-hint rf-tone-bad">{t("models.rotateOverdue")}</p> : null}
+          {rotating ? (
+            <div className="rf-form-grid">
+              <Field label={t("models.rotateNewKey")} hint={t("models.rotateNewKeyHint")}>
+                <Input
+                  icon="key"
+                  type="password"
+                  value={rotateKey}
+                  onChange={(event) => setRotateKey(event.target.value)}
+                  placeholder="sk-..."
+                  autoComplete="off"
+                />
+              </Field>
+            </div>
+          ) : null}
+          <div className="rf-card-foot">
+            {rotating ? (
+              <>
+                <Button size="sm" icon="check" variant="primary" disabled={rotateBusy} onClick={() => void handleRotateKey()}>
+                  {rotateBusy ? t("models.rotateRunning") : t("models.rotateConfirm")}
+                </Button>
+                <Button
+                  size="sm"
+                  icon="close"
+                  disabled={rotateBusy}
+                  onClick={() => {
+                    setRotating(false);
+                    setRotateKey("");
+                  }}
+                >
+                  {t("models.rotateCancel")}
+                </Button>
+              </>
+            ) : (
+              <Button size="sm" icon="key" disabled={!status} onClick={() => setRotating(true)}>
+                {t("models.rotateAction")}
+              </Button>
+            )}
+          </div>
         </DataCard>
 
         <div className="rf-spacer-md" />

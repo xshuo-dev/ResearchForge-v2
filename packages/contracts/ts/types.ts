@@ -854,6 +854,15 @@ export interface PdfPageView {
   notes: string[];
 }
 
+/** The raw bytes of a project PDF, so the reader can render the original page
+ *  layout instead of only the extracted text. */
+export interface PdfSourceFile {
+  rel: string;
+  bytes: number;
+  mime: string;
+  dataBase64: string;
+}
+
 /** P4: one staged research run (LangGraph owns the stages). */
 export interface ResearchStage {
   stage: string;
@@ -1032,6 +1041,8 @@ export interface ProviderStatus {
   keyPresent: boolean;
   keyLength: number;
   keyPrefix: string;
+  /** ISO timestamp of the last time a key was written, or "" when unknown. */
+  keyRotatedAt?: string;
 }
 
 export interface ProviderConfigRequest {

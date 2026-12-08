@@ -29,6 +29,7 @@ import type {
   LiveTaskInfo,
   NumberingReport,
   PdfPageView,
+  PdfSourceFile,
   Preview,
   ProjectFile,
   ProjectInfo,
@@ -250,6 +251,7 @@ export interface LiveClient {
   researchLoopRuns(projectId: string, limit?: number): Promise<ResearchLoopRun[]>;
   researchLoopRun(projectId: string, runId: string): Promise<ResearchLoopResult>;
   projectPdf(projectId: string, rel: string): Promise<PdfPageView>;
+  projectPdfBytes(projectId: string, rel: string): Promise<PdfSourceFile>;
   listResearchRuns(): Promise<ResearchRun[]>;
   listDagRuns(projectId?: string): Promise<{ runs: Record<string, unknown>[] }>;
   getDagRun(runId: string): Promise<{ dag: Record<string, unknown>; nodes: Record<string, unknown>[] }>;

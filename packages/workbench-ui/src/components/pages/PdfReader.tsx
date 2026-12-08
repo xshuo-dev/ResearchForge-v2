@@ -1,12 +1,14 @@
 import { useMemo, useState } from "react";
 
-import type { PdfPageView } from "../../../../contracts/ts/index";
+import type { PdfPageView, PdfSourceFile } from "../../../../contracts/ts/index";
 import { useWorkbench } from "../WorkbenchContext";
 import { useT } from "../../lib/i18n";
 import { useAsync } from "../../lib/useAsync";
 import { PageBody } from "./Page";
+import { PdfPageCanvas } from "../PdfPageCanvas";
 import { DataCard, EmptyState, ErrorState, LoadingState, StatusBadge } from "../ui/Data";
 import { Button } from "../ui/Button";
+import { Icon } from "../../lib/icons";
 import { Input, Select } from "../ui/Form";
 
 type Paragraph = PdfPageView["paragraphs"][number];
@@ -37,6 +39,11 @@ export default function PdfReader() {
   const [summaryError, setSummaryError] = useState("");
   const [registeredItemId, setRegisteredItemId] = useState("");
   const [reading, setReading] = useState<ReadingState>(EMPTY_READING);
+  const [source, setSource] = useState<PdfSourceFile | null>(null);
+  const [sourceError, setSourceError] = useState("");
+  const [docPages, setDocPages] = useState(0);
+  const [mode, setMode] = useState<"page" | "text">("page");
+  const [zoom, setZoom] = useState(1.15);
 
   const projects = useAsync(() => (live ? live.listProjects() : Promise.resolve([])), [Boolean(live)]);
 
@@ -48,10 +55,21 @@ export default function PdfReader() {
     setSelected(null);
     setRegisteredItemId("");
     setReading(EMPTY_READING);
+    setSource(null);
+    setSourceError("");
     try {
       const result = await live.projectPdf(projectId, rel.trim());
       setView(result);
       setActivePage(result.paragraphs[0]?.page ?? null);
+      setDocPages(result.pages);
+      // The page view needs the real bytes. A failure here must not hide the parsed
+      // text, so it is reported separately and only disables the 版面 tab.
+      try {
+        setSource(await live.projectPdfBytes(projectId, rel.trim()));
+      } catch (cause) {
+        setSource(null);
+        setSourceError(live.errorMessage(cause));
+      }
     } catch (cause) {
       setError(live.errorMessage(cause));
       setView(null);
@@ -181,6 +199,23 @@ export default function PdfReader() {
         </div>
       );
     }
+    if (mode === "page") {
+      if (!source) {
+        return (
+          <div className="rf-read-empty">
+            <p className="rf-read-note">{sourceError || t("pdf.noPageBytes")}</p>
+          </div>
+        );
+      }
+      return (
+        <PdfPageCanvas
+          dataBase64={source.dataBase64}
+          page={activePage ?? 1}
+          scale={zoom}
+          onPages={setDocPages}
+        />
+      );
+    }
     if (visibleParagraphs.length === 0) return <p className="rf-read-note">{t("pdf.noParagraphs")}</p>;
     return visibleParagraphs.map(({ index, paragraph }) => (
       <button
@@ -193,6 +228,80 @@ export default function PdfReader() {
         <span className="rf-read-para-text">{paragraph.text}</span>
       </button>
     ));
+  };
+
+  const docTools = () => {
+    if (!view) return null;
+    const total = docPages || view.pages;
+    const current = activePage ?? 1;
+    const go = (next: number) => setActivePage(Math.min(Math.max(1, next), total || 1));
+    const step = (delta: number) =>
+      setZoom((value) => Math.min(2.6, Math.max(0.6, Number((value + delta).toFixed(2)))));
+    return (
+      <div className="rf-read-tools">
+        <div className="rf-read-modes" role="group" aria-label={t("pdf.title")}>
+          <button
+            type="button"
+            className={mode === "page" ? "is-active" : ""}
+            aria-pressed={mode === "page"}
+            onClick={() => setMode("page")}
+            disabled={!source}
+          >
+            {t("pdf.viewPage")}
+          </button>
+          <button
+            type="button"
+            className={mode === "text" ? "is-active" : ""}
+            aria-pressed={mode === "text"}
+            onClick={() => setMode("text")}
+          >
+            {t("pdf.viewText")}
+          </button>
+        </div>
+        {mode === "page" && source ? (
+          <div className="rf-read-pager">
+            <button
+              type="button"
+              className="rf-read-tool"
+              aria-label={t("pdf.prevPage")}
+              onClick={() => go(current - 1)}
+              disabled={current <= 1}
+            >
+              <Icon name="chevronLeft" size={13} />
+            </button>
+            <span className="rf-read-cite">{t("pdf.pageOf", { page: current, total: total || "?" })}</span>
+            <button
+              type="button"
+              className="rf-read-tool"
+              aria-label={t("pdf.nextPage")}
+              onClick={() => go(current + 1)}
+              disabled={total > 0 && current >= total}
+            >
+              <Icon name="chevronRight" size={13} />
+            </button>
+            <button
+              type="button"
+              className="rf-read-tool"
+              aria-label={t("pdf.zoomOut")}
+              onClick={() => step(-0.15)}
+              disabled={zoom <= 0.6}
+            >
+              −
+            </button>
+            <span className="rf-read-cite">{Math.round(zoom * 100)}%</span>
+            <button
+              type="button"
+              className="rf-read-tool"
+              aria-label={t("pdf.zoomIn")}
+              onClick={() => step(0.15)}
+              disabled={zoom >= 2.6}
+            >
+              +
+            </button>
+          </div>
+        ) : null}
+      </div>
+    );
   };
 
   return (
@@ -243,7 +352,10 @@ export default function PdfReader() {
             )}
           </nav>
 
-          <main className="rf-read-doc">{docPane()}</main>
+          <main className="rf-read-doc">
+            {docTools()}
+            <div className="rf-read-doc-body">{docPane()}</div>
+          </main>
 
           <aside className="rf-read-side">
             <DataCard title={t("pdf.selected")} icon="eye" padded={false}>

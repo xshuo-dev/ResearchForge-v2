@@ -14,6 +14,7 @@ import StarterKit from "@tiptap/starter-kit";
 
 import type { LiveClient } from "../../../contracts/ts/index";
 import { useT } from "../lib/i18n";
+import { loadPdfjs } from "../lib/pdfjs";
 import { Button } from "./ui/Button";
 import { Field, Input, Select } from "./ui/Form";
 import { Tabs } from "./ui/Nav";
@@ -759,8 +760,8 @@ export function PdfViewer({
     let cancelled = false;
     (async () => {
       try {
-        const pdfjs = await import("pdfjs-dist");
-        const document_ = await pdfjs.getDocument({ url: source }).promise;
+        const pdfjs = await loadPdfjs();
+        const document_ = await pdfjs.getDocument({ url: source, isEvalSupported: false }).promise;
         if (cancelled) return;
         setPages(document_.numPages);
         const target = await document_.getPage(page);

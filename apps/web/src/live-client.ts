@@ -41,6 +41,7 @@ import type {
   MarketEntry,
   Preview,
   PdfPageView,
+  PdfSourceFile,
   ProjectFile,
   ProjectInfo,
   CreateProjectOptions,
@@ -276,6 +277,7 @@ function normalizeProviderStatus(row: unknown): ProviderStatus {
     keyPresent: bool(r.keyPresent ?? r.key_present),
     keyLength: num(r.keyLength ?? r.key_length),
     keyPrefix: str(r.keyPrefix ?? r.key_prefix),
+    keyRotatedAt: str(r.keyRotatedAt ?? r.key_rotated_at) || undefined,
   };
 }
 
@@ -1877,6 +1879,18 @@ export const liveLiveClient: LiveClient = {
         text: str(item.text),
       })),
       notes: asArray<string>(raw.notes, "notes").map((item) => String(item)),
+    };
+  },
+  async projectPdfBytes(projectId: string, rel: string): Promise<PdfSourceFile> {
+    const raw = await call<Raw>(
+      "GET",
+      "/v1/projects/" + encodeURIComponent(projectId) + "/pdf-bytes?rel=" + encodeURIComponent(rel),
+    );
+    return {
+      rel: str(raw.rel),
+      bytes: num(raw.bytes),
+      mime: str(raw.mime, "application/pdf"),
+      dataBase64: str(raw.dataBase64 ?? raw.data_base64),
     };
   },
   async listResearchRuns(): Promise<ResearchRun[]> {

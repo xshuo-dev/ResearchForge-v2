@@ -18,6 +18,7 @@ import type {
   IntegrityFlag,
   NumberingReport,
   PdfPageView,
+  PdfSourceFile,
   FileNode,
   History,
   HostInfo,
@@ -297,6 +298,7 @@ export function normalizeProviderStatus(row: unknown): ProviderStatus {
     keyPresent: Boolean(r.keyPresent ?? r.key_present),
     keyLength: num(r.keyLength ?? r.key_length, 0),
     keyPrefix: str(r.keyPrefix ?? r.key_prefix),
+    keyRotatedAt: str(r.keyRotatedAt ?? r.key_rotated_at) || undefined,
   };
 }
 
@@ -1586,6 +1588,16 @@ export async function projectPdf(projectId: string, rel: string): Promise<PdfPag
   };
 }
 
+export async function projectPdfBytes(projectId: string, rel: string): Promise<PdfSourceFile> {
+  const raw = (await invoke<Raw>("project_pdf_bytes", { projectId, rel })) as Raw;
+  return {
+    rel: str(raw.rel),
+    bytes: num(raw.bytes),
+    mime: str(raw.mime, "application/pdf"),
+    dataBase64: str(raw.dataBase64 ?? raw.data_base64),
+  };
+}
+
 function normalizeResearchRun(raw: unknown): ResearchRun {
   const value = (raw ?? {}) as Record<string, unknown>;
   return {
@@ -1753,6 +1765,7 @@ export const liveClient: LiveClient = {
     };
   },
   projectPdf,
+  projectPdfBytes,
   listProjects,
   createProject,
   searchProjects,

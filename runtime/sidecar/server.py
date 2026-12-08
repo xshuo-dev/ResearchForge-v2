@@ -93,6 +93,10 @@ else:
 
 VERSION = "0.1.0"
 MAX_BODY = 256 * 1024
+# The reading workspace renders the original PDF page with pdf.js in the webview, so the
+# bytes cross the local HTTP boundary once. 40 MiB keeps a typical paper instant while
+# refusing a scan-heavy file that would freeze the renderer.
+MAX_PDF_READER_BYTES = 40 * 1024 * 1024
 
 
 def _int_setting(store: Store, key: str, default: int) -> int:
@@ -343,13 +347,23 @@ class Sidecar:
             key_source=key_source,
         )
 
+    def _provider_payload(self) -> dict[str, Any]:
+        """Masked provider status plus when its key was last written.
+
+        The rotation timestamp lives in settings so it survives restarts and is owned
+        by the sidecar; the UI only displays it. The key itself is never included.
+        """
+        status = self._provider_factory().describe()
+        status["keyRotatedAt"] = str(self.store.get_setting("llm.key_rotated_at") or "")
+        return {"provider": status}
+
     def _provider(self, method: str, parts: list[str], query: dict[str, list[str]], body: bytes) -> tuple[int, dict[str, Any]]:
         """Safe LLM provider configuration: masked status, DPAPI-protected key store."""
 
         from runtime.llm_provider import ProviderError, litellm_model
 
         if parts[1:] == ["provider"] and method == "GET":
-            return HTTPStatus.OK, {"provider": self._provider_factory().describe()}
+            return HTTPStatus.OK, self._provider_payload()
 
         if parts[1:] == ["provider"] and method == "POST":
             payload = self._json(body)
@@ -376,12 +390,15 @@ class Sidecar:
                     self.secrets.put("llm", "api_key", api_key)
                 except Exception as error:  # noqa: BLE001
                     return HTTPStatus.BAD_REQUEST, {"error": f"could not store key: {error}"}
+                # Recorded here, not in the UI, so the age of a key is a fact the
+                # backend owns: rotation reminders cannot drift from what was stored.
+                self.store.set_setting("llm.key_rotated_at", time.strftime("%Y-%m-%dT%H:%M:%S%z"))
 
             self.store.audit(
                 "provider_configured",
                 {"provider": canonical, "baseUrl": base_url, "model": model, "keyStored": bool(api_key)},
             )
-            return HTTPStatus.OK, {"provider": self._provider_factory().describe()}
+            return HTTPStatus.OK, self._provider_payload()
 
         if parts[1:] == ["provider", "import-env"] and method == "POST":
             """Copy an operator's RF_LLM_* environment block into the stored config.
@@ -429,19 +446,18 @@ class Sidecar:
                 except Exception as error:  # noqa: BLE001
                     return HTTPStatus.BAD_REQUEST, {"error": f"could not store key: {error}"}
                 imported["keyStored"] = True
+                self.store.set_setting("llm.key_rotated_at", time.strftime("%Y-%m-%dT%H:%M:%S%z"))
 
             self.store.audit(
                 "provider_imported_from_env",
                 {"fields": sorted(imported.keys()), "keyEnv": key_env},
             )
             return HTTPStatus.OK, {
-                "provider": self._provider_factory().describe(),
+                "provider": self._provider_payload()["provider"],
                 "imported": imported,
             }
 
         if parts[1:] == ["provider", "test"] and method == "POST":
-            import time
-
             import litellm
 
             config = self._provider_factory()
@@ -2275,6 +2291,18 @@ class Sidecar:
                 target = projectfs.resolve_project_path(self.store, project_id, rel, must_exist=True)
                 document = parse_pdf(target, name=rel)
                 payload = document.describe(paragraph_limit=80)
+                # `describe()` reports a paragraph *count*; the reader contract
+                # (`PdfPageView`) needs the paragraphs themselves. Without this the
+                # reading pane said "0 段" while anchors proved text existed.
+                payload["paragraphs"] = [
+                    {
+                        "page": paragraph.anchor.page,
+                        "offset": paragraph.anchor.offset,
+                        "text": paragraph.text,
+                    }
+                    for paragraph in document.paragraphs[:80]
+                ]
+                payload["paragraphCount"] = len(document.paragraphs)
                 payload["anchors"] = [
                     {
                         "page": paragraph.anchor.page,
@@ -2289,6 +2317,36 @@ class Sidecar:
             except projectfs.ProjectPathError as error:
                 return HTTPStatus.BAD_REQUEST, {"error": str(error)}
             except PdfError as error:
+                return HTTPStatus.BAD_REQUEST, {"error": str(error)}
+
+        if len(parts) == 4 and parts[1] == "projects" and parts[3] == "pdf-bytes" and method == "GET":
+            # The reading workspace renders the original page layout with pdf.js, which
+            # needs the real file bytes. The sidecar never rasterises the PDF itself, so
+            # no PDF engine or embedded JavaScript runs on the host.
+            project_id = parts[2]
+            try:
+                rel = query.get("rel", [""])[0]
+                target = projectfs.resolve_project_path(self.store, project_id, rel, must_exist=True)
+                if target.suffix.lower() != ".pdf":
+                    return HTTPStatus.BAD_REQUEST, {"error": "only .pdf files can be used as a page source"}
+                size = target.stat().st_size
+                if size > MAX_PDF_READER_BYTES:
+                    return HTTPStatus.REQUEST_ENTITY_TOO_LARGE, {
+                        "error": (
+                            f"this PDF is {size} bytes; the reader loads at most "
+                            f"{MAX_PDF_READER_BYTES} bytes so the window stays responsive"
+                        )
+                    }
+                import base64
+
+                encoded = base64.b64encode(target.read_bytes()).decode("ascii")
+                return HTTPStatus.OK, {
+                    "rel": rel,
+                    "bytes": size,
+                    "mime": "application/pdf",
+                    "dataBase64": encoded,
+                }
+            except projectfs.ProjectPathError as error:
                 return HTTPStatus.BAD_REQUEST, {"error": str(error)}
 
         if len(parts) >= 4 and parts[1] == "projects" and parts[3] == "files" and method == "GET":

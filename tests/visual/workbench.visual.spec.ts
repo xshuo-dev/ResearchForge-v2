@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { NAV_GROUPS } from "../../packages/workbench-ui/src/lib/nav";
+import { missingBaseline } from "./baseline";
 
 /**
  * Design-system visual baseline.
@@ -63,6 +64,8 @@ test.describe("theme snapshots", () => {
   // them (RF_VISUAL_SNAPSHOTS=1) and in CI only the invariant specs run, so a
   // Linux runner never fails on Windows-rendered fonts.
   test.skip(process.env.RF_VISUAL_SNAPSHOTS !== "1", "set RF_VISUAL_SNAPSHOTS=1 to compare pixel baselines");
+  const noBaseline = missingBaseline();
+  test.skip(noBaseline !== null, noBaseline ?? "");
 
   for (const theme of THEMES) {
     for (const route of SNAPSHOT_ROUTES) {

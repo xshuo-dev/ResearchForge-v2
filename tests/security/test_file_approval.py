@@ -5,6 +5,7 @@ Every assertion talks to a real sidecar over loopback HTTP; nothing is mocked.
 
 from __future__ import annotations
 
+import base64
 import json
 import os
 import socket
@@ -189,6 +190,58 @@ def test_pdf_preview_survives_a_broken_file(sidecar):
     assert status == 200
     assert body["kind"] == "pdf"
     assert body["note"].startswith("could not read the PDF")
+
+
+def test_pdf_bytes_returns_the_original_file(sidecar):
+    """The reading workspace renders the real page, so it needs the exact bytes."""
+    project_id, root = _project(sidecar, "Pdf bytes project")
+    pdf = _minimal_pdf("ResearchForge page rendering")
+    (root / "paper.pdf").write_bytes(pdf)
+
+    status, body = sidecar.call("GET", f"/v1/projects/{project_id}/pdf-bytes?rel=paper.pdf")
+    assert status == 200, body
+    assert body["mime"] == "application/pdf"
+    assert body["bytes"] == len(pdf)
+    assert base64.b64decode(body["dataBase64"]) == pdf
+
+
+def test_pdf_bytes_refuses_paths_outside_the_project(sidecar):
+    project_id, _root = _project(sidecar, "Pdf escape project")
+    status, body = sidecar.call("GET", f"/v1/projects/{project_id}/pdf-bytes?rel=../outside.pdf")
+    assert status == 400 and "error" in body
+
+
+def test_pdf_bytes_only_serves_pdf_files(sidecar):
+    project_id, root = _project(sidecar, "Pdf suffix project")
+    (root / "notes.md").write_text("not a pdf", encoding="utf-8")
+    status, body = sidecar.call("GET", f"/v1/projects/{project_id}/pdf-bytes?rel=notes.md")
+    assert status == 400 and "only .pdf" in body["error"]
+
+
+def test_pdf_bytes_refuses_a_file_over_the_reader_cap(sidecar):
+    project_id, root = _project(sidecar, "Pdf huge project")
+    huge = root / "huge.pdf"
+    with huge.open("wb") as handle:
+        handle.truncate(41 * 1024 * 1024)
+    status, body = sidecar.call("GET", f"/v1/projects/{project_id}/pdf-bytes?rel=huge.pdf")
+    assert status == 413, body
+    assert "at most" in body["error"]
+
+
+def test_pdf_route_returns_paragraph_objects(sidecar):
+    """`PdfPageView.paragraphs` is a list; a bare count broke the reading pane."""
+    project_id, root = _project(sidecar, "Pdf paragraphs project")
+    (root / "paper.pdf").write_bytes(_minimal_pdf("ResearchForge paragraph list"))
+
+    status, body = sidecar.call("GET", f"/v1/projects/{project_id}/pdf?rel=paper.pdf")
+    assert status == 200, body
+    assert body["pages"] == 1
+    assert isinstance(body["paragraphs"], list) and body["paragraphs"], body["paragraphs"]
+    first = body["paragraphs"][0]
+    assert set(first) == {"page", "offset", "text"}
+    assert first["page"] == 1
+    assert "ResearchForge" in first["text"]
+    assert body["paragraphCount"] >= 1
 
 
 def _minimal_pdf(text: str) -> bytes:
