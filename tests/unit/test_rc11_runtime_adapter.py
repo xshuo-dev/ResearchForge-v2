@@ -281,12 +281,34 @@ def test_runtime_resume_refuses_without_durable_checkpoints(harness) -> None:
         runtime.resume("some-task")
 
 
-def test_runtime_cancel_marks_real_task_state(harness) -> None:
-    store, _runner, runtime, project = harness
-    handle = runtime.start(_context(project))
-    status = runtime.cancel(handle.run_id, reason="probe cancel")
-    assert status.state == "cancelling"
-    assert store.get_task(handle.task_id)["state"] == "cancelling"
+def test_runtime_cancel_marks_real_task_state(scratch: Path) -> None:
+    """Cancel needs a genuinely live run: an instantly-finishing fake turn made
+    this fail on faster hosts, where the run was already terminal and ``cancel``
+    correctly refused a dead run."""
+    store = _make_store(scratch)
+    gate = threading.Event()
+    runner = AgentRunner(
+        store,
+        provider_factory=lambda: FakeProvider(),
+        adapter_factory=lambda config, recorder, task_id: FakeAdapter(
+            config, recorder, task_id, gate=gate
+        ),
+    )
+    runtime = OpenHandsAgentRuntime(runner, store=store)
+    project = _make_project(store, scratch)
+    try:
+        handle = runtime.start(_context(project))
+        deadline = time.time() + 10.0
+        while time.time() < deadline:
+            if store.get_task(handle.task_id)["state"] == "running":
+                break
+            time.sleep(0.05)
+        status = runtime.cancel(handle.run_id, reason="probe cancel")
+        assert status.state == "cancelling"
+        assert store.get_task(handle.task_id)["state"] == "cancelling"
+    finally:
+        gate.set()
+        runner.shutdown()
 
 
 def test_runtime_health_reports_real_runner(harness) -> None:
