@@ -5059,3 +5059,8 @@ button:disabled,
   .rf-read-pages { position: static; }
   .rf-read-page-list { flex-direction: row; flex-wrap: wrap; max-height: none; }
 }
+/* Paragraph-level explanation block inside the selection card. */
+.rf-read-explain { margin-top: 8px; padding: 10px; border-top: 1px solid var(--line-faint); display: flex; flex-direction: column; gap: 6px; }
+.rf-read-explain > p { margin: 0; font-size: 12.5px; line-height: 1.7; color: var(--text); }
+.rf-read-explain ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
+.rf-read-explain li { font-size: 12px; color: var(--text-dim); line-height: 1.6; }

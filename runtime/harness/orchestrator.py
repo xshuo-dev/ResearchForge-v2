@@ -137,7 +137,7 @@ class HarnessOrchestrator:
         self._provider_factory = provider_factory
         self._complete = complete or self._litellm_complete
 
-    def _litellm_complete(self, config: ProviderConfig, messages: list[dict[str, str]], *, max_tokens: int) -> Any:
+    def _litellm_complete(self, config: ProviderConfig, messages: list[dict[str, str]], *, max_tokens: int, stream: bool = False, **kwargs: Any) -> Any:
         import litellm
 
         return litellm.completion(
@@ -146,6 +146,72 @@ class HarnessOrchestrator:
             api_key=config.require_key(),
             api_base=config.base_url,
             max_tokens=max_tokens,
+            stream=stream,
+            **kwargs,
+        )
+
+    def _build_plan_from_json(self, parsed: Any) -> ProjectPlan:
+        """Build a :class:ProjectPlan from parsed model JSON (shared by plan and plan_stream)."""
+        if not isinstance(parsed, dict):
+            raise OrchestratorError("the model returned a plan that is not a JSON object")
+
+        title = str(parsed.get("projectTitle") or "Research Project").strip()
+        direction = str(parsed.get("researchDirection") or "").strip()
+        discipline = str(parsed.get("discipline") or "").strip()
+        degree = str(parsed.get("degree") or "").strip()
+
+        def _string_list(raw: Any) -> list[str]:
+            if isinstance(raw, str):
+                raw = [raw]
+            if not isinstance(raw, list):
+                return []
+            return [str(item).strip() for item in raw if str(item).strip()]
+
+        goals = _string_list(parsed.get("goals"))
+        research_questions = _string_list(parsed.get("researchQuestions"))
+        scope = str(parsed.get("scope") or "").strip()
+        method = str(parsed.get("method") or "").strip()
+
+        tasks: list[TaskPlanItem] = []
+        raw_tasks = parsed.get("tasks") or []
+        if isinstance(raw_tasks, list):
+            for index, item in enumerate(raw_tasks):
+                if not isinstance(item, dict):
+                    continue
+                raw_outputs = (
+                    item.get("outputs")
+                    or item.get("outputFiles")
+                    or item.get("expectedOutputFiles")
+                    or []
+                )
+                if isinstance(raw_outputs, str):
+                    raw_outputs = [raw_outputs]
+                outputs = [
+                    str(name).strip()
+                    for name in raw_outputs
+                    if str(name).strip()
+                ] if isinstance(raw_outputs, list) else []
+                tasks.append(
+                    TaskPlanItem(
+                        id=str(item.get("id") or f"task_{index + 1}"),
+                        title=str(item.get("title") or f"Task {index + 1}"),
+                        description=str(item.get("description") or ""),
+                        agent=str(item.get("agent") or "research-planner"),
+                        dependsOn=[str(dep) for dep in (item.get("dependsOn") or []) if isinstance(item.get("dependsOn"), list)],
+                        outputs=outputs,
+                    )
+                )
+
+        return ProjectPlan(
+            projectTitle=title,
+            researchDirection=direction,
+            discipline=discipline,
+            degree=degree,
+            tasks=tasks,
+            goals=goals,
+            researchQuestions=research_questions,
+            scope=scope,
+            method=method,
         )
 
     def plan(self, goal: str, *, max_tokens: int = 2048) -> ProjectPlan:

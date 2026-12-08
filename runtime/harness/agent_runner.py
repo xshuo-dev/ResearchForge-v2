@@ -305,6 +305,7 @@ class AgentRunner:
         enforce_write_scope: bool = False,
         dag_id: str = "",
         agent_name: str = "",
+        provider_override: dict | None = None,
     ) -> dict[str, Any]:
         saved = self.profile()
         if not str(prompt or "").strip():
@@ -332,7 +333,9 @@ class AgentRunner:
             except ValueError as error:
                 raise AgentError(f"invalid expected output file {name!r}: {error}") from error
         try:
-            provider = self.provider_factory()
+            from runtime.harness.request_provider import resolve_request_provider
+
+            provider = resolve_request_provider(self.provider_factory, provider_override)
             api_key = provider.require_key()
         except ProviderError as error:
             raise AgentError(str(error)) from error

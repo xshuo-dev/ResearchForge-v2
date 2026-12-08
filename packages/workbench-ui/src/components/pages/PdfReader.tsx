@@ -11,6 +11,16 @@ import { Input, Select } from "../ui/Form";
 
 type Paragraph = PdfPageView["paragraphs"][number];
 
+type ReadingState = {
+  state: "idle" | "loading" | "error";
+  error: string;
+  source: string;
+  summary: string;
+  keyPoints: string[];
+};
+
+const EMPTY_READING: ReadingState = { state: "idle", error: "", source: "", summary: "", keyPoints: [] };
+
 export default function PdfReader() {
   const { live, notify } = useWorkbench();
   const t = useT();
@@ -25,6 +35,8 @@ export default function PdfReader() {
   const [summary, setSummary] = useState<Record<string, unknown> | null>(null);
   const [summaryState, setSummaryState] = useState<"idle" | "loading" | "error">("idle");
   const [summaryError, setSummaryError] = useState("");
+  const [registeredItemId, setRegisteredItemId] = useState("");
+  const [reading, setReading] = useState<ReadingState>(EMPTY_READING);
 
   const projects = useAsync(() => (live ? live.listProjects() : Promise.resolve([])), [Boolean(live)]);
 
@@ -34,6 +46,8 @@ export default function PdfReader() {
     setError(null);
     setSummary(null);
     setSelected(null);
+    setRegisteredItemId("");
+    setReading(EMPTY_READING);
     try {
       const result = await live.projectPdf(projectId, rel.trim());
       setView(result);
@@ -60,6 +74,66 @@ export default function PdfReader() {
     } catch (cause) {
       setSummaryError(live.errorMessage(cause));
       setSummaryState("error");
+    }
+  };
+
+  /** Register the parsed PDF as a literature collection item so it has a real
+   *  itemId; without it the reading agent has nothing legitimate to bind to. */
+  const registerLiterature = async (): Promise<string> => {
+    if (!live || !projectId || !view) return "";
+    const payload = {
+      title: String(summary?.title || rel.trim().split("/").pop() || "PDF document"),
+      authors: [] as string[],
+      url: rel.trim(),
+      tags: ["pdf"],
+      sourceId: "pdf-reader",
+    };
+    // collect=false means nothing was stored; create the item explicitly by
+    // collecting with the parsed metadata via the existing collect endpoint.
+    const collected = await fetch(`/v1/projects/${encodeURIComponent(projectId)}/collect`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({
+        title: payload.title,
+        authors: payload.authors,
+        url: payload.url,
+        sourceId: payload.sourceId,
+        tags: payload.tags,
+      }),
+    });
+    if (!collected.ok) {
+      throw new Error(`could not register the PDF as a literature item (${collected.status})`);
+    }
+    const data = (await collected.json()) as { item?: { item_id?: string; itemId?: string } };
+    const itemId = String(data.item?.item_id || data.item?.itemId || "");
+    return itemId;
+  };
+
+  const explainSelected = async () => {
+    if (!live || !projectId || !view || !selected) return;
+    setReading({ state: "loading", error: "", source: "", summary: "", keyPoints: [] });
+    try {
+      let itemId = registeredItemId;
+      if (!itemId) {
+        itemId = await registerLiterature();
+        if (!itemId) throw new Error("the PDF could not be registered as a literature item");
+        setRegisteredItemId(itemId);
+      }
+      const text = selected.paragraph.text;
+      const reading = await live.readLiterature(projectId, itemId, { text });
+      setReading({
+        state: "idle",
+        error: "",
+        source: String((reading as unknown as { source?: string }).source ?? "rule"),
+        summary: String((reading as unknown as { summary?: string }).summary ?? ""),
+        keyPoints: Array.isArray((reading as unknown as { keyPoints?: unknown }).keyPoints)
+          ? ((reading as unknown as { keyPoints: string[] }).keyPoints ?? []).map(String)
+          : [],
+      });
+    } catch (cause) {
+      const message = live.errorMessage(cause);
+      setReading({ state: "error", error: message, source: "", summary: "", keyPoints: [] });
+      notify({ tone: "bad", title: t("pdf.explainFailed"), message });
     }
   };
 
@@ -182,6 +256,35 @@ export default function PdfReader() {
                     </Button>
                     <span className="rf-read-cite">P{selected.paragraph.page}</span>
                   </div>
+                  <div className="rf-read-side-actions">
+                    <Button
+                      size="sm"
+                      icon="spark"
+                      variant="primary"
+                      onClick={() => void explainSelected()}
+                      loading={reading.state === "loading"}
+                      disabled={!live || !projectId}
+                    >
+                      {t("pdf.explain")}
+                    </Button>
+                    <span className="rf-read-cite">{t("pdf.explainHint")}</span>
+                  </div>
+                  {reading.state === "error" ? <p className="rf-read-note rf-read-error">{reading.error}</p> : null}
+                  {reading.summary ? (
+                    <div className="rf-read-explain">
+                      <span className="rf-read-cite">
+                        {t("pdf.explainSource")} {reading.source}
+                      </span>
+                      <p>{reading.summary}</p>
+                      {reading.keyPoints.length ? (
+                        <ul>
+                          {reading.keyPoints.map((point, index) => (
+                            <li key={index}>{point}</li>
+                          ))}
+                        </ul>
+                      ) : null}
+                    </div>
+                  ) : null}
                 </div>
               ) : (
                 <p className="rf-read-note">{t("pdf.noSelection")}</p>
