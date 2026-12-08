@@ -11,6 +11,7 @@ and reported on its own, never conflated with these.
 
 from __future__ import annotations
 
+import threading
 import time
 from pathlib import Path
 from typing import Any
@@ -43,7 +44,13 @@ class FakeProvider:
 class FakeAdapter:
     """Minimal adapter that performs the real lifecycle without a model call."""
 
-    def __init__(self, config: Any, recorder: Any, task_id: str) -> None:
+    def __init__(
+        self,
+        config: Any,
+        recorder: Any,
+        task_id: str,
+        gate: threading.Event | None = None,
+    ) -> None:
         self.config = config
         self.recorder = recorder
         self.task_id = task_id
@@ -51,12 +58,17 @@ class FakeAdapter:
         self.prompts: list[str] = []
         self.closed = False
         self.interrupted = False
+        # When a gate is supplied the turn stays live until the test releases it,
+        # so cancel/resume races are deterministic instead of timing-dependent.
+        self.gate = gate
 
     def build(self) -> "FakeAdapter":
         self.built = True
         return self
 
     def run_prompt(self, prompt: str) -> None:
+        if self.gate is not None:
+            self.gate.wait(15.0)
         self.prompts.append(prompt)
         (Path(self.config.workspace) / "notes.md").write_text(
             "# Fake Deliverable\n\n"
@@ -341,13 +353,38 @@ def test_dag_dispatch_keeps_direct_runner_path_when_no_runtime(harness) -> None:
     assert store.get_task(result["taskId"])["project_id"] == project["project_id"]
 
 
-def test_dag_cancel_routes_through_bound_runtime(harness) -> None:
-    store, runner, runtime, project = harness
+def test_dag_cancel_routes_through_bound_runtime(scratch: Path) -> None:
+    """Cancel must go through the bound runtime while the run is genuinely live.
+
+    The turn is held open by an explicit gate: an instantly-finishing fake adapter
+    made this assertion timing-dependent (the run was already terminal on faster
+    hosts, so ``cancel`` correctly reported it as no longer live).
+    """
+    store = _make_store(scratch)
+    gate = threading.Event()
+    runner = AgentRunner(
+        store,
+        provider_factory=lambda: FakeProvider(),
+        adapter_factory=lambda config, recorder, task_id: FakeAdapter(
+            config, recorder, task_id, gate=gate
+        ),
+    )
+    runtime = OpenHandsAgentRuntime(runner, store=store)
+    project = _make_project(store, scratch)
     dag = DagScheduler(store, runner)
     dag.bind_runtime(runtime)
-    result = dag._dispatch_node(_dag_rt(project, Path(project["root"])), "n1")
-    dag._cancel_node_run(result["runId"], reason="probe")
-    assert store.get_task(result["taskId"])["state"] == "cancelling"
+    try:
+        result = dag._dispatch_node(_dag_rt(project, Path(project["root"])), "n1")
+        deadline = time.time() + 10.0
+        while time.time() < deadline:
+            if store.get_task(result["taskId"])["state"] == "running":
+                break
+            time.sleep(0.05)
+        dag._cancel_node_run(result["runId"], reason="probe")
+        assert store.get_task(result["taskId"])["state"] == "cancelling"
+    finally:
+        gate.set()
+        runner.shutdown()
 
 
 # ------------------------------------------------------- Sidecar wiring
