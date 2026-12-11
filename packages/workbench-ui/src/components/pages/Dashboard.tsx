@@ -1,5 +1,4 @@
 import { useState } from "react";
-
 import { useWorkbench } from "../WorkbenchContext";
 import { useAsync } from "../../lib/useAsync";
 import { Icon, type IconName } from "../../lib/icons";
@@ -25,6 +24,7 @@ export default function Dashboard() {
   const stateLabel = useStateLabel();
   const relativeTime = useRelativeTime();
   const [refreshing, setRefreshing] = useState(false);
+  const [selected, setSelected] = useState<Set<string>>(() => new Set());
 
   const projects = useAsync(
     () => (live ? live.listProjects() : Promise.resolve([])),
@@ -36,6 +36,27 @@ export default function Dashboard() {
   const failed = runs.filter((run) => run.state === "failed").length;
 
   const columns: TableColumn<(typeof runs)[number]>[] = [
+    {
+      key: "pick",
+      label: "",
+      width: "36px",
+      render: (row) => (
+        <input
+          type="checkbox"
+          className="rf-check"
+          aria-label={t("dashboard.bulk.select", { id: row.id })}
+          checked={selected.has(row.id)}
+          onChange={(event) => {
+            setSelected((previous) => {
+              const next = new Set(previous);
+              if (event.target.checked) next.add(row.id);
+              else next.delete(row.id);
+              return next;
+            });
+          }}
+        />
+      ),
+    },
     {
       key: "id",
       label: t("dashboard.table.run"),
@@ -54,6 +75,32 @@ export default function Dashboard() {
     { key: "bytes", label: t("dashboard.table.size"), align: "right", render: (row) => formatBytes(row.bytes) },
     { key: "modified", label: t("dashboard.table.updated"), render: (row) => relativeTime(row.modified_ms) },
   ];
+
+  const exportSelected = () => {
+    const picked = runs.filter((run) => selected.has(run.id));
+    if (!picked.length) return;
+    const header = ["run", "state", "events", "bytes", "modified_ms"];
+    const rows = picked.map((run) => [run.id, run.state, String(run.records), String(run.bytes), String(run.modified_ms)]);
+    const csv = [header, ...rows]
+      .map((line) => line.map((cell) => (/[",\n]/.test(cell) ? `"${cell.replace(/"/g, '""')}"` : cell)).join(","))
+      .join("\n");
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `researchforge-runs-${picked.length}.csv`;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    URL.revokeObjectURL(url);
+    // A batch action needs a receipt: the file leaves the page, so the toast is the
+    // only confirmation the operator sees.
+    notify({
+      tone: "ok",
+      title: t("dashboard.bulk.exported", { n: picked.length }),
+      message: t("dashboard.bulk.exportedDetail"),
+    });
+    setSelected(new Set());
+  };
 
   const focus = [
     { id: "conversation", icon: "chat" as IconName, label: t("nav.conversation.label"), hint: t("nav.conversation.desc") },
@@ -150,6 +197,17 @@ export default function Dashboard() {
                 </Button>
               }
             >
+              {selected.size > 0 ? (
+                <div className="rf-bulk-bar">
+                  <span className="rf-bulk-count">{t("dashboard.bulk.selected", { n: selected.size })}</span>
+                  <Button size="sm" icon="save" variant="secondary" onClick={exportSelected}>
+                    {t("dashboard.bulk.export")}
+                  </Button>
+                  <Button size="sm" variant="ghost" onClick={() => setSelected(new Set())}>
+                    {t("dashboard.bulk.clear")}
+                  </Button>
+                </div>
+              ) : null}
               {runs.length === 0 ? (
                 <EmptyState icon="inbox" title={t("dashboard.recentRuns.empty.title")} message={t("dashboard.recentRuns.empty.message")} action={{ label: t("dashboard.recentRuns.empty.action"), icon: "play", onClick: () => navigate("/workflows") }} />
               ) : (

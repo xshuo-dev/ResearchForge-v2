@@ -17,6 +17,7 @@
     "serve:visual": "node tools/visual-server.mjs --port 4318 --root apps/web/dist"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.55.0",
     "@rollup/plugin-commonjs": "^25.0.8",
     "@rollup/plugin-json": "^6.1.0",

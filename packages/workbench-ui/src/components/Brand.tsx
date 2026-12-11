@@ -41,10 +41,10 @@ function resolvePalette(variant: Exclude<BrandVariant, "auto">): Palette {
     : { book: PALETTE.navy, spine: PALETTE.ivory, text: PALETTE.navy };
 }
 
-/** Brand blue works on both rails; the mark never follows the grey ramp. */
-const RING = PALETTE.gold;
-const CORE = PALETTE.blue;
-const ACCENT_TEXT = PALETTE.gold;
+/** The mark follows the product brand token, so it passes contrast on both rails. */
+const RING = "var(--brand)";
+const CORE = "var(--brand)";
+const ACCENT_TEXT = "var(--brand)";
 
 function usePrefersDark(): boolean {
   const [dark, setDark] = useState<boolean>(() => {
@@ -88,8 +88,8 @@ export function BrandMark({ size = 32, variant = "dark", className }: BrandBaseP
     >
       <defs>
         <linearGradient id={id} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor={RING} />
-          <stop offset="100%" stopColor={PALETTE.teal} />
+          <stop offset="0%" style={{ stopColor: RING }} />
+          <stop offset="100%" style={{ stopColor: "var(--brand-2)" }} />
         </linearGradient>
       </defs>
       {/* open book: two page leaves + spine */}
@@ -113,7 +113,7 @@ export function BrandMark({ size = 32, variant = "dark", className }: BrandBaseP
         points="512,196 642,266 642,438 512,510 382,438 382,266"
         fill={`url(#${id})`}
       />
-      <polygon points="512,270 579,304 579,376 512,410 445,376 445,304" fill={CORE} />
+      <polygon points="512,270 579,304 579,376 512,410 445,376 445,304" style={{ fill: CORE }} />
     </svg>
   );
 }

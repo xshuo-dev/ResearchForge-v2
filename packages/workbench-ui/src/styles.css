@@ -5353,3 +5353,23 @@ button:disabled,
   .rf-kpi:nth-child(3) { border-left: 0; }
   .rf-focus-row { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* --- batch selection bar (runs table) ------------------------------------- */
+.rf-bulk-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--brand);
+  border-radius: var(--radius-sm);
+  background: var(--brand-soft);
+}
+.rf-bulk-count { margin-right: auto; font-size: var(--fs-sm); color: var(--text); }
+.rf-check {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--brand);
+  cursor: pointer;
+  vertical-align: middle;
+}

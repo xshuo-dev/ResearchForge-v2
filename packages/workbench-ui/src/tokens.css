@@ -248,7 +248,7 @@
   --info: #1f5aa8;
   --info-soft: rgba(31, 90, 168, 0.09);
   --info-line: rgba(31, 90, 168, 0.3);
-  --mute: #767676;
+  --mute: #6b6b6b;
   --mute-soft: rgba(0, 0, 0, 0.04);
 
   --ok-glow: rgba(23, 121, 90, 0.3);
@@ -263,7 +263,7 @@
   --rail-bg-deep: #000000;
   --rail-text: #5a5a5a;
   --rail-text-strong: #141414;
-  --rail-text-mute: #767676;
+  --rail-text-mute: #6b6b6b;
   --rail-hover: rgba(0, 0, 0, 0.04);
   --rail-active-bg: rgba(0, 0, 0, 0.07);
   --rail-active-line: #3f45a8;
