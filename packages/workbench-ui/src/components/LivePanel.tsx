@@ -188,8 +188,10 @@ export default function LivePanel({ live, onClose, onOpenFile, onProjectChange }
 
   useEffect(() => {
     void refreshFiles();
-    // file mutations can be queued from the editor overlay, so keep the list warm
-    const timer = window.setInterval(() => void refreshFiles(), 2500);
+    // The SSE stream refreshes this list on file-touching events (see onEvent below);
+    // this timer is only an idle fallback for a silently dropped stream, so it can
+    // afford to be slow instead of hitting two endpoints every 2.5 s forever.
+    const timer = window.setInterval(() => void refreshFiles(), 15000);
     return () => window.clearInterval(timer);
   }, [refreshFiles]);
 
@@ -281,6 +283,11 @@ export default function LivePanel({ live, onClose, onOpenFile, onProjectChange }
                 : event.type.replace("task.", ""),
           );
           void refresh();
+        }
+        // Any agent activity can queue or resolve a file mutation, so the file and
+        // approval lists follow the stream instead of a fixed-interval poll.
+        if (event.type !== "stream.heartbeat") {
+          void refreshFiles();
         }
       };
       let stop: (() => void) | undefined;

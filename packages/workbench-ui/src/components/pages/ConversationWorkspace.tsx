@@ -301,6 +301,21 @@ export default function ConversationWorkspace() {
       try {
         const unsub = await live.subscribeEvents(taskId, (event) => {
           setEvents((prev) => [...prev, event]);
+          // Task state changes are exactly what the three lists show; refreshing on
+          // each event keeps them current without a fixed-interval poll.
+          if (
+            event.type === "task.started" ||
+            event.type === "task.completed" ||
+            event.type === "task.failed" ||
+            event.type === "agent.completed" ||
+            event.type === "agent.failed" ||
+            event.type === "tool.invoked" ||
+            event.type === "approval.requested"
+          ) {
+            tasks.reload();
+            approvals.reload();
+            files.reload();
+          }
         });
         eventUnsubRef.current = unsub;
       } catch {
@@ -349,12 +364,19 @@ export default function ConversationWorkspace() {
         tasks.reload();
         approvals.reload();
         files.reload();
+        // The SSE stream already reports task progress live, so the three lists only
+        // need a refresh when an event actually arrives. A slow idle timer keeps them
+        // honest if the stream drops silently, instead of hitting three endpoints every
+        // 2.5 s while nothing is happening.
         if (pollRef.current) clearInterval(pollRef.current);
-        pollRef.current = setInterval(() => {
-          tasks.reload();
-          approvals.reload();
-          files.reload();
-        }, 2500);
+        pollRef.current = setInterval(
+          () => {
+            tasks.reload();
+            approvals.reload();
+            files.reload();
+          },
+          15000,
+        );
       } catch (error) {
         setPhaseError(live.errorMessage(error));
         setRunningAgent(false);
