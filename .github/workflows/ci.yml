@@ -1,9 +1,18 @@
 name: CI
 
 on:
+  # Cost policy: a private repo bills runners in minutes, and macOS bills at 10x.
+  # main / develop / fix are kept on the same commit, so a `branches: ["**"]`
+  # trigger used to verify the identical tree three times per push and exhausted
+  # the monthly allowance. Push now verifies on main only; pull requests still run
+  # the full matrix, and anything else can be started by hand.
+  #
+  # Consequence: a push to develop or to a fix branch is not gated by CI. Promote
+  # it to main (or open a pull request) to get a verdict.
   push:
-    branches: ["**"]
+    branches: [main]
   pull_request:
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -74,7 +83,9 @@ jobs:
       fail-fast: false
       matrix:
         # The shipped desktop target is Windows; Linux was the only CI platform before,
-        # so a Windows-only compile break used to reach users unverified.
+        # so a Windows-only compile break used to reach users unverified. macOS stays
+        # in the matrix because push only fires on main and pull requests already
+        # justify the 10x billing rate.
         os: [ubuntu-latest, windows-latest, macos-latest]
 
     steps:
