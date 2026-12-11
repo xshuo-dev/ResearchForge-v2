@@ -23,14 +23,14 @@
 | --- | --- | --- |
 | Codex Desktop | 运行中，PID 21176，`app-server` 模式 | `Get-Process` / `Win32_Process` |
 | Codex Agent Runtime | 活跃，正在执行 `run_sampling_request` | `logs_2.sqlite`（见 1.2） |
-| Model Provider | 配置为 `magpie`（**本地网关**，非直连） | `C:\Users\24866\.codex\config.toml` |
+| Model Provider | 配置为 `magpie`（**本地网关**，非直连） | `C:\Users\<user>\.codex\config.toml` |
 | HTTP Request（Codex 侧） | POST `http://127.0.0.1:3425/v1/responses`，**200 OK** | `logs_2.sqlite` `codex_http_client::client` |
 | MaaS Gateway | `magpie.exe` PID 21396 监听 `127.0.0.1:3425`，活跃转发 | `gateway.json` / `Get-NetTCPConnection` |
 | Spark-X2.6 | 上游为 `maas-api.cn-huabei-1.xf-yun.com`，持续返回 200 | `usage.jsonl`（见 1.3） |
 | HTTP Response（网关侧） | `x-magpie-model: maas/spark-x2.6`，`x-magpie-provider: maas` | `logs_2.sqlite` 响应头 |
 | 回到 Codex Runtime | 持续处理流式输出（reasoning / message / function_call） | `logs_2.sqlite` `stream_events_utils` |
 
-**关键配置事实**：`C:\Users\24866\.codex\config.toml` 中
+**关键配置事实**：`C:\Users\<user>\.codex\config.toml` 中
 
 - `model = "maas/spark-x2.6"`
 - `model_provider = "magpie"`
@@ -39,7 +39,7 @@
 
 即 **Codex 并不直连讯飞星辰 MaaS**，而是先发往本机 magpie 网关（127.0.0.1:3425），再由网关转发到上游 MaaS。
 
-### 1.2 Codex 侧 HTTP 请求日志（`C:\Users\24866\.codex\logs_2.sqlite`）
+### 1.2 Codex 侧 HTTP 请求日志（`C:\Users\<user>\.codex\logs_2.sqlite`）
 
 日志库共 39,525 行，其中模型调用请求 954 次，按目标地址分两类：
 
@@ -51,7 +51,7 @@
 - **最近 3 小时（16:13 ~ 19:12）内：152 次模型请求，100% 走 `127.0.0.1:3425`，100% HTTP 200，无超时、无重试失败、无取消。**
 - **路径切换点：13:44:29 是最后一次直连 MaaS；15:12:09 开始全部改走本地网关。** 这是本次诊断最重要的时间分界。
 
-### 1.3 网关侧请求日志（`C:\Users\24866\.config\magpie\usage.jsonl`）
+### 1.3 网关侧请求日志（`C:\Users\<user>\.config\magpie\usage.jsonl`）
 
 该文件为 magpie 网关对每一次上游调用的权威记录，字段含 `provider` / `host` / `model` / `status` / `ms` / `in` / `out` / `response_id`。
 
@@ -281,7 +281,7 @@ Codex 侧日志中存在两个目标地址，且存在明确的切换时间点�
 
 **辅助因素（待验证）**
 
-- **API Key 归属差异**：`C:\Users\24866\.config\magpie\providers.json` 中 MaaS 配置的 `key` 为 `ak-1f1f9cad54063e9228c634d4ac7b6f9c`，而网关实际使用的凭证标识为 `maas#94f6ee4c4e`（见 `served.json`）。**若 MaaS 后台按账户/Key 维度统计，可能因凭证标识不一致而统计不到这批流量。此为假设，需 MaaS 控制台侧核实。**
+- **API Key 归属差异**：`C:\Users\<user>\.config\magpie\providers.json` 中 MaaS 配置的 `key` 为 `ak-1f1f9cad54063e9228c634d4ac7b6f9c`，而网关实际使用的凭证标识为 `maas#94f6ee4c4e`（见 `served.json`）。**若 MaaS 后台按账户/Key 维度统计，可能因凭证标识不一致而统计不到这批流量。此为假设，需 MaaS 控制台侧核实。**
 - **模型标识差异**：请求模型名 `maas/spark-x2.6`（Codex 侧），网关实际服务名 `spark-x2.6`（MaaS 侧）。**若后台按 `maas/spark-x2.6` 精确匹配，将匹配不到。此为假设，需核实。**
 
 **次要发现（非本次故障根因，供参考）**
@@ -319,14 +319,14 @@ Codex 侧日志中存在两个目标地址，且存在明确的切换时间点�
 
 | 文件 / 数据源 | 用途 |
 | --- | --- |
-| `C:\Users\24866\.codex\config.toml` | 模型与供应商配置 |
-| `C:\Users\24866\.codex\logs_2.sqlite`（表 `logs`） | Codex 侧 HTTP 请求与流式事件 |
-| `C:\Users\24866\.config\magpie\usage.jsonl` | 网关侧上游请求权威记录 |
-| `C:\Users\24866\.config\magpie\providers.json` | MaaS 上游地址与凭证 |
-| `C:\Users\24866\.config\magpie\gateway.json` / `served.json` | 网关监听与生效凭证 |
-| `C:\Users\24866\.config\magpie\routing\2026-11-25.jsonl` | 网关路由选择明细 |
-| `C:\Users\24866\AppData\Local\magpie\logs\app.log` | 网关失败与取消记录 |
-| `C:\Users\24866\.codex\magpie-models.json` | 模型目录（含 `maas/spark-x2.6`） |
+| `C:\Users\<user>\.codex\config.toml` | 模型与供应商配置 |
+| `C:\Users\<user>\.codex\logs_2.sqlite`（表 `logs`） | Codex 侧 HTTP 请求与流式事件 |
+| `C:\Users\<user>\.config\magpie\usage.jsonl` | 网关侧上游请求权威记录 |
+| `C:\Users\<user>\.config\magpie\providers.json` | MaaS 上游地址与凭证 |
+| `C:\Users\<user>\.config\magpie\gateway.json` / `served.json` | 网关监听与生效凭证 |
+| `C:\Users\<user>\.config\magpie\routing\2026-11-25.jsonl` | 网关路由选择明细 |
+| `C:\Users\<user>\AppData\Local\magpie\logs\app.log` | 网关失败与取消记录 |
+| `C:\Users\<user>\.codex\magpie-models.json` | 模型目录（含 `maas/spark-x2.6`） |
 | `E:\ResearchForge\tmppfpsfb3i\state\researchforge.db` | ResearchForge DAG 运行状态 |
 | `E:\ResearchForge\tmppfpsfb3i\state\sidecar.log` | ResearchForge 侧车访问日志 |
 | `Get-NetTCPConnection` / `Get-Process` 快照 | 进程与网络连接佐证 |

@@ -27,7 +27,7 @@
 首次 `cargo check` 失败：
 
 ```
-LINK : fatal error LNK1104: 无法打开文件"C:\Users\24866\AppData\Local\Temp\lnk{...}.tmp"
+LINK : fatal error LNK1104: 无法打开文件"C:\Users\<user>\AppData\Local\Temp\lnk{...}.tmp"
 ```
 
 根因：宿主环境限制进程写入 `%LOCALAPPDATA%\Temp`。将 `TMP`/`TEMP` 指向工作区内

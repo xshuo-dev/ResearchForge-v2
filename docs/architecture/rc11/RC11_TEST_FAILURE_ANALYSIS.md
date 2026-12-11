@@ -10,8 +10,8 @@ All tests ran against real database files created in the temp mirrors. No static
 
 **Mirrors (isolated copies, no live data touched):**
 
-- Main: `C:\Users\24866\AppData\Local\Temp\rf_rc11_main_802672c3`
-- Side: `C:\Users\24866\AppData\Local\Temp\rf_rc11_side_e6dc4634`
+- Main: `C:\Users\<user>\AppData\Local\Temp\rf_rc11_main_802672c3`
+- Side: `C:\Users\<user>\AppData\Local\Temp\rf_rc11_side_e6dc4634`
 
 **Python:** 3.13
 

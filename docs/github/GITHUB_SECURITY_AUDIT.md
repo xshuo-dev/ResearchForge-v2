@@ -170,7 +170,7 @@ RF_COOKIE_SECURE=1
 
 ⚠️ **这是本次审计发现的主要暴露面。**
 
-**真实个人路径 `C:\Users\24866\…` 已存在于 Git 历史中**，涉及以下已跟踪文件：
+**真实个人路径 `C:\Users\<user>\…` 已存在于 Git 历史中**，涉及以下已跟踪文件：
 
 **文档类（含真实用户名路径）**：
 
@@ -200,8 +200,8 @@ RF_COOKIE_SECURE=1
 
 **实测确认的暴露内容**（已脱敏）：
 
-- SQLite `projects.root` 字段存储真实路径：`C:\Users\24866\AppData\Roaming\com.researchforge.desktop\projects\rc1-验收论文项目-df2c2e`
-- 文档与日志中出现真实用户名 `24866`。
+- SQLite `projects.root` 字段存储真实路径：`C:\Users\<user>\AppData\Roaming\com.researchforge.desktop\projects\rc1-验收论文项目-df2c2e`
+- 文档与日志中出现真实用户名 `<user>`。
 
 **源码安全性确认（重要）**：
 
@@ -320,8 +320,8 @@ RF_COOKIE_SECURE=1
 
 | 类型 | 已进入历史的具体内容 | 涉及文件数（约） |
 | --- | --- | --- |
-| 真实个人路径 | `C:\Users\24866\…` | 20+ |
-| 真实用户名 | `24866` | 20+ |
+| 真实个人路径 | `C:\Users\<user>\…` | 20+ |
+| 真实用户名 | `<user>` | 20+ |
 | 本机绝对路径 | `E:/ResearchForge/.venv/Lib/site-packages/pgserver/…`（pgdata） | 1 |
 | 用户科研内容 | SQLite 中论文章节、项目元数据；2 个 `thesis.docx` | 5+ |
 | 运行审计记录 | 真实操作日志（thesis_create 等） | 4+ |

@@ -25,8 +25,8 @@
 
 探针使用：
 
-- 主线镜像：`C:\Users\24866\AppData\Local\Temp\rf_main_complete_e4e68d14`
-- 侧线镜像：`C:\Users\24866\AppData\Local\Temp\rf_side_final_fab67008`
+- 主线镜像：`C:\Users\<user>\AppData\Local\Temp\rf_main_complete_e4e68d14`
+- 侧线镜像：`C:\Users\<user>\AppData\Local\Temp\rf_side_final_fab67008`
 
 主 v22 表数：50；侧 v23 表数：56。
 
@@ -118,7 +118,7 @@ external_effects
 
 ## 4. 真实数据库探针
 
-探针路径：`C:\Users\24866\AppData\Local\Temp\rf_schema_final_e57eea16`
+探针路径：`C:\Users\<user>\AppData\Local\Temp\rf_schema_final_e57eea16`
 
 ### 4.1 主 v22 创建 + 种子数据
 

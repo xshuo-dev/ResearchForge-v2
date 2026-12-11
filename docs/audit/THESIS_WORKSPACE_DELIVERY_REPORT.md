@@ -101,7 +101,7 @@ All You Need Is LSD                                         crossref · 921ms
 **DOCX 导出**：
 
 ```
-路径     = C:\Users\24866\AppData\Roaming\com.researchforge.desktop\projects\rc1-验收论文项目-163fb6\thesis\thesis.docx
+路径     = C:\Users\<user>\AppData\Roaming\com.researchforge.desktop\projects\rc1-验收论文项目-163fb6\thesis\thesis.docx
 字节数   = 37200
 SHA256   = 8575340b2bdfe4749c55c79d943ffb6ab3be03867f6bc69b002874dd6d044c27
 可打开    = true（python-docx 读回，15 段）

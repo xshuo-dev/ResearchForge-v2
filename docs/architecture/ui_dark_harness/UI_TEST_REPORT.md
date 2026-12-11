@@ -95,7 +95,7 @@ DESKTOP_BUILD_EXIT=0
 
 ```powershell
 $env:TMP='E:\ResearchForge\.work\tmp'; $env:TEMP=$env:TMP
-$env:CARGO_HOME='C:\Users\24866\.cargo'
+$env:CARGO_HOME='C:\Users\<user>\.cargo'
 $env:RUSTUP_HOME='E:\ResearchForge\.tools\rustup'
 $env:PATH='E:\ResearchForge\.tools\cargo\bin;'+$env:PATH
 cd E:\ResearchForge\apps\desktop\src-tauri

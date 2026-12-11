@@ -35,7 +35,7 @@ NSIS 安装程序在启动时需要向 `$TEMP` 目录写入解压文件（`is-*.
 ```
 
 该过滤器将进程的文件写入**限制在工作区根目录（`E:\ResearchForge`）之内**。
-NSIS 的默认 `$TEMP` 为 `C:\Users\24866\AppData\Local\Temp`，位于工作区之外，
+NSIS 的默认 `$TEMP` 为 `C:\Users\<user>\AppData\Local\Temp`，位于工作区之外，
 因此 NSIS 的临时文件写入被沙箱过滤器拦截，导致上述错误。
 
 安装程序本身的 NSIS 脚本（`installer.nsi`）、Tauri 打包配置、PE 结构均**无缺陷**——
@@ -45,9 +45,9 @@ NSIS 的默认 `$TEMP` 为 `C:\Users\24866\AppData\Local\Temp`，位于工作区
 
 | 排查项 | 结果 | 说明 |
 |---|---|---|
-| TEMP/TMP 环境变量 | 正常 | `C:\Users\24866\AppData\Local\Temp` |
+| TEMP/TMP 环境变量 | 正常 | `C:\Users\<user>\AppData\Local\Temp` |
 | TEMP 目录存在性 | 存在 | 目录存在 |
-| TEMP 目录 ACL | 正常 | `XUSHUO\24866` 拥有 FullControl |
+| TEMP 目录 ACL | 正常 | `<host>\<user>` 拥有 FullControl |
 | 系统盘剩余空间 | 充足 | C: 约 104 GB 空闲 |
 | Windows Defender | 已启用 | RealTimeProtectionEnabled=True；未关闭 |
 | 磁盘配额 | 无配额 | `Win32_QuotaSetting` 无记录 |
@@ -115,7 +115,7 @@ New-Item -ItemType Directory -Force -Path $env:TEMP | Out-Null
 ```
 命令：echo $env:TEMP; Test-Path $env:TEMP; (Get-Acl $env:TEMP).AccessToString
 退出码：0
-结果：TEMP=C:\Users\24866\AppData\Local\Temp，目录存在，ACL 授予 24866 FullControl
+结果：TEMP=C:\Users\<user>\AppData\Local\Temp，目录存在，ACL 授予 <user> FullControl
 ```
 
 ```

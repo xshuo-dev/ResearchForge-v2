@@ -157,7 +157,7 @@ runtime/ops (release, backup/restore)
 ### 3.1 本机安装事实
 
 ```text
-path:    C:\Users\24866\AppData\Roaming\npm\node_modules\@deepseek-ai\dsh
+path:    C:\Users\<user>\AppData\Roaming\npm\node_modules\@deepseek-ai\dsh
 version: 0.1.5-rc.1
 CLI:     dsh 0.1.5-rc.1
 Node:    v24.15.0

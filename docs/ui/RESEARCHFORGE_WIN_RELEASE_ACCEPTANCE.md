@@ -37,14 +37,14 @@
 | 工具 | 版本 / 路径 | 状态 |
 | --- | --- | --- |
 | Node | `C:\Program Files\nodejs\node.exe` | v24.15.0 |
-| Cargo / Rust | `C:\Users\24866\.cargo\bin\cargo.exe` | cargo 1.100.0 |
+| Cargo / Rust | `C:\Users\<user>\.cargo\bin\cargo.exe` | cargo 1.100.0 |
 | NSIS | `C:\Program Files (x86)\NSIS\makensis.exe` | 已安装 |
 | Tauri CLI | `E:\ResearchForge\node_modules\.bin\tauri.cmd` | 已安装（`@tauri-apps/cli@^2.12.6`） |
 
 构建命令（在 `apps/desktop/src-tauri` 执行）：
 
 ```powershell
-$env:PATH='C:\Program Files\nodejs;C:\Users\24866\.cargo\bin;C:\Program Files (x86)\NSIS;'+$env:PATH
+$env:PATH='C:\Program Files\nodejs;C:\Users\<user>\.cargo\bin;C:\Program Files (x86)\NSIS;'+$env:PATH
 & 'E:\ResearchForge\node_modules\.bin\tauri.cmd' build --bundles nsis
 ```
 

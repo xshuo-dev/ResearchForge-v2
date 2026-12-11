@@ -3,7 +3,7 @@
   "toolchain": {
     "node": "v24.15.0",
     "python": "3.12.14",
-    "cargo": "error: could not create home directory: 'C:\\Users\\24866\\.rustup': 拒绝访问。 (os error 5)"
+    "cargo": "error: could not create home directory: 'C:\\Users\\<user>\\.rustup': 拒绝访问。 (os error 5)"
   },
   "apps": {
     "apps/web": {

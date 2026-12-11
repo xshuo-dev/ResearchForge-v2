@@ -11,7 +11,7 @@
 
 **根因（已证实）**：
 - 修复前 `magpie codex compact_model` 返回 **"Codex compaction model default"**。
-- 该默认值解析为 **`gpt-6-luna`**，而此模型 **不在 Magpie 模型目录**（`C:\Users\24866\.codex\magpie-models.json`）中。
+- 该默认值解析为 **`gpt-6-luna`**，而此模型 **不在 Magpie 模型目录**（`C:\Users\<user>\.codex\magpie-models.json`）中。
 - 实测：向网关请求 `gpt-6-luna` → **HTTP 404**，响应体明确：
   `magpie knows no model "gpt-6-luna"; did you mean maas/spark-x2.6? Name a model as provider/model...`
 - 目录中真实模型仅 7 个：`maas/spark-x2.6`、`cloudbase/hy4-flash`、`cloudbase/hy4`、`cloudbase/hy4-preview`、`cloudbase/hy3`、`cloudbase/deepseek-v4.1-flash`、`cloudbase/deepseek-v4.1-flash-1017`。
@@ -34,7 +34,7 @@ magpie codex compact_model maas/spark-x2.6
 
 ## 3. 配置差异（修改前 → 修改后）
 
-存储位置：`C:\Users\24866\.config\magpie\applied.json`（Magpie 持久化 Codex 字段）。
+存储位置：`C:\Users\<user>\.config\magpie\applied.json`（Magpie 持久化 Codex 字段）。
 
 | 字段 | 修改前 | 修改后 |
 |------|--------|--------|

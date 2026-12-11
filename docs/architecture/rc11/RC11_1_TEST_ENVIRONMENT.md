@@ -5,7 +5,7 @@
 
 ## 1. Problem
 
-The previous RC11.0 audit found that the system Python (`C:\Users\24866\AppData\Local\Programs\Python\Python313\python.exe`, Python 3.13.0) could not import four packages, causing ~150 test failures/errors:
+The previous RC11.0 audit found that the system Python (`C:\Users\<user>\AppData\Local\Programs\Python\Python313\python.exe`, Python 3.13.0) could not import four packages, causing ~150 test failures/errors:
 
 | Package | Import error | Tests affected |
 |---|---|---|
@@ -48,10 +48,10 @@ Also declared and important for RC11.3:
 `.venv\pyvenv.cfg`:
 
 ```
-home = C:\Users\24866\AppData\Roaming\uv\python\cpython-3.12.14-windows-x86_64-none
+home = C:\Users\<user>\AppData\Roaming\uv\python\cpython-3.12.14-windows-x86_64-none
 include-system-site-packages = false
 version = 3.12.14
-executable = C:\Users\24866\AppData\Roaming\uv\python\cpython-3.12.14-windows-x86_64-none\python.exe
+executable = C:\Users\<user>\AppData\Roaming\uv\python\cpython-3.12.14-windows-x86_64-none\python.exe
 command = ...python.exe -m venv E:\ResearchForge\.venv
 ```
 

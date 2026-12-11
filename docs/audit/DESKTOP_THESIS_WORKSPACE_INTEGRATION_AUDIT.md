@@ -94,7 +94,7 @@ P3 论文工作区的**代码是真实的**（前端 561 行面板、15 个已�
 `%APPDATA%\com.researchforge.desktop\audit.jsonl`（两次真实启动，21:22 与 21:26）：
 
 ```json
-{"action":"sidecar_start_failed","detail":{"error":"sidecar did not become ready within 25s; stderr: C:\\Users\\24866\\AppData\\Local\\Programs\\Python\\Python313\\python.exe: Error while finding module specification for 'runtime.sidecar' (ModuleNotFoundError: No module named 'runtime')"}}
+{"action":"sidecar_start_failed","detail":{"error":"sidecar did not become ready within 25s; stderr: C:\\Users\\<user>\\AppData\\Local\\Programs\\Python\\Python313\\python.exe: Error while finding module specification for 'runtime.sidecar' (ModuleNotFoundError: No module named 'runtime')"}}
 ```
 
 `bootstrap` 实际返回值（`ui-probe-live.json`）：
@@ -102,7 +102,7 @@ P3 论文工作区的**代码是真实的**（前端 561 行面板、15 个已�
 ```json
 {"app": {"mode": "replay", "modeLabel": "历史事件回放", "liveRuntime": false},
  "root": "E:\\rf-diag-run",
- "store": {"dir": "C:\\Users\\24866\\AppData\\Roaming\\com.researchforge.desktop"},
+ "store": {"dir": "C:\\Users\\<user>\\AppData\\Roaming\\com.researchforge.desktop"},
  "sidecar": null,
  "sidecarError": "sidecar did not become ready within 25s; stderr: ...No module named 'runtime'",
  "runs": 0}

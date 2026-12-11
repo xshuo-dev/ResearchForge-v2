@@ -122,7 +122,7 @@ $ git ls-tree -r -l origin/develop -- evidence
 | `.../projects/rc1-验收论文项目-da4580/thesis/thesis.docx` | 37,200 B | — | 是（同上） | 否 | 是 | 移出版本管理 |
 | `evidence/p7_restore_drill/backup.rfbak` | — | 备份包 | 可能 | 否 | 是 | 排除 |
 | `evidence/p7_restore_drill/source|target/pgdata/**` | 2,227 | 是（PostgreSQL 集群：`PG_VERSION`、`base/1`、`base/5`、`pg_wal`） | 可能（恢复演练源库） | 仅演练时 | 是 | 排除 |
-| `evidence/test-appdata-backup-*/.../audit.jsonl` ×3 | 1.1–3.0 KB | 否 | **是（含 `C:\Users\24866\...`）** | 否 | 是 | 脱敏或排除 |
+| `evidence/test-appdata-backup-*/.../audit.jsonl` ×3 | 1.1–3.0 KB | 否 | **是（含 `C:\Users\<user>\...`）** | 否 | 是 | 脱敏或排除 |
 | `evidence/p0a_environment.json` | — | 否 | **是（主机名/CPU/内存/Python 路径）** | 否 | 是（main 亦有） | 脱敏 |
 
 ### SQLite 内容实证（只读解析，未输出个人内容）
@@ -168,7 +168,7 @@ row counts: projects=1, thesis_projects=1, thesis_chapters=10, thesis_documents=
 ### 5.2 个人数据 / 本机环境信息（文本）
 
 ```
-$ git grep -I -l -F '24866' origin/develop
+$ git grep -I -l -F '<user>' origin/develop
 24 个文件
 $ git grep -I -l -F 'C:\Users\' origin/develop
 12 个文件
@@ -180,7 +180,7 @@ $ git grep -I -l -F 'C:\Users\' origin/develop
 - 证据：`evidence/logs/p0b_s1.log`、`p0b_s2.log`、`evidence/p0a_environment.json`、`p0b_alternative_routes.json`、`p0b_llm_via_sdk.json`、`p0b_run.json`、`p7_reproducible_build.json`、`rc1_acceptance.json`、`rc2_acceptance.json`、`evidence/test-appdata-backup-.../audit.jsonl`
 - 运行目录：`workspaces/p0b-approval-approve/execution.log`、`workspaces/p0b-experiment/execution.log`
 
-泄露内容为：Windows 用户名 `24866`、`C:\Users\24866\AppData\Local\Programs\Python\Python313\python.exe`、`E:\rf-rc1-accept\...` 等本机路径，以及 `p0a_environment.json` 中的 CPU 型号、内存容量、系统 build 号。
+泄露内容为：Windows 用户名 `<user>`、`C:\Users\<user>\AppData\Local\Programs\Python\Python313\python.exe`、`E:\rf-rc1-accept\...` 等本机路径，以及 `p0a_environment.json` 中的 CPU 型号、内存容量、系统 build 号。
 
 ### 5.3 密钥类扫描
 
@@ -336,7 +336,7 @@ pending invitations:
 **可见且敏感：**
 
 - 2,397 个 evidence 文件（88.8 MB），含 3 份 SQLite 库（1 个项目 / 10 章节 / 5 文档）、2 份 `thesis.docx`、2,227 个 PostgreSQL 集群文件、`backup.rfbak`
-- 24 个含 `C:\Users\24866` 的文件、12 个含完整本机路径的文件、主机 CPU/内存/系统版本快照
+- 24 个含 `C:\Users\<user>` 的文件、12 个含完整本机路径的文件、主机 CPU/内存/系统版本快照
 - 27 份运行日志与 3 份 `audit.jsonl`
 
 **可见但不敏感：**

@@ -2,7 +2,7 @@
 
 - 实施时间：2026-11-25 22:50（Asia/Shanghai）
 - 执行者：`/root`（Codex 审计 Agent）
-- 环境：Magpie v0.1.4779（网关 PID 21396，`127.0.0.1:3425`）；DSH profile `C:\Users\24866\.dsh\profiles\desktop\`
+- 环境：Magpie v0.1.4779（网关 PID 21396，`127.0.0.1:3425`）；DSH profile `C:\Users\<user>\.dsh\profiles\desktop\`
 - 顺序：**先审计兼容性 → 再实施 → 再测试**
 
 ## 0. 执行约束遵循声明
@@ -54,7 +54,7 @@ magpie group add "dsh-fallback" \
 - 语义：先试 CloudBase；CloudBase 429/502/超时无法应答时，自动切到 MaaS。
 
 ### 2.2 绑定 DSH 子 Agent 到路由组
-`C:\Users\24866\.dsh\profiles\desktop\cordis.patch.yml`：
+`C:\Users\<user>\.dsh\profiles\desktop\cordis.patch.yml`：
 ```diff
  - id: agent-default-model # magpie
    config:

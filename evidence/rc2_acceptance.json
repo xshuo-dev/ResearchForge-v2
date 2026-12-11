@@ -11,7 +11,7 @@
     "Sidecar": "已就绪 pid 35260 · 127.0.0.1:49499 · 3119 ms",
     "API 健康": "loopback 接口已应答（每启动令牌）",
     "工作区根": "E:\\rf-rc2-accept\\ResearchForge-0.1.2-rc1-win-x64\\workspaces",
-    "历史存储": "C:\\Users\\24866\\AppData\\Roaming\\com.researchforge.desktop",
+    "历史存储": "C:\\Users\\<user>\\AppData\\Roaming\\com.researchforge.desktop",
     "最近采集": "—",
     "DEEPSEEK_API_KEY": "未设置：Agent 回合不可用",
     "Shell 版本": "v0.1.2-rc1 · tauri2"
@@ -40,7 +40,7 @@
     "Sidecar": "已就绪 pid 35260 · 127.0.0.1:49499 · 3119 ms",
     "API 健康": "loopback 接口已应答（每启动令牌）",
     "工作区根": "E:\\rf-rc2-accept\\ResearchForge-0.1.2-rc1-win-x64\\workspaces",
-    "历史存储": "C:\\Users\\24866\\AppData\\Roaming\\com.researchforge.desktop",
+    "历史存储": "C:\\Users\\<user>\\AppData\\Roaming\\com.researchforge.desktop",
     "最近采集": "—",
     "DEEPSEEK_API_KEY": "未设置：Agent 回合不可用",
     "Shell 版本": "v0.1.2-rc1 · tauri2"
@@ -72,20 +72,20 @@
   ],
   "export": {
     "head": "docx · 36.3 KB · 原生 docx",
-    "path": "C:\\Users\\24866\\AppData\\Roaming\\com.researchforge.desktop\\projects\\rc2-验收论文项目-872afe\\thesis\\thesis.docx",
+    "path": "C:\\Users\\<user>\\AppData\\Roaming\\com.researchforge.desktop\\projects\\rc2-验收论文项目-872afe\\thesis\\thesis.docx",
     "sha": "sha256 668ae03bbfecbbe340076cebd219442f40660d4249b4dbf878876276821d8b88"
   },
   "docx_exists": true,
   "docx_bytes": 37200,
   "docx_sha256": "668ae03bbfecbbe340076cebd219442f40660d4249b4dbf878876276821d8b88",
-  "docx_path": "C:\\Users\\24866\\AppData\\Roaming\\com.researchforge.desktop\\projects\\rc2-验收论文项目-872afe\\thesis\\thesis.docx",
+  "docx_path": "C:\\Users\\<user>\\AppData\\Roaming\\com.researchforge.desktop\\projects\\rc2-验收论文项目-872afe\\thesis\\thesis.docx",
   "docx_opens": true,
   "docx_paragraphs": 15,
   "chapters_after_restart": 10,
   "body_after_restart": "# 引言\n\n深度学习的注意力机制改变了序列建模的方式。本文检查它在小样本场景下的表现。\n\n如图 9 所示，训练曲线在第三轮出现拐点。\n\n图 1: 训练损失随轮次的变化\n\n我们还需要说明设备条件与随机种子，避免把未运行的结果当成结论。\n",
   "body_persisted": true,
   "db": {
-    "path": "C:\\Users\\24866\\AppData\\Roaming\\com.researchforge.desktop\\sidecar\\researchforge.db",
+    "path": "C:\\Users\\<user>\\AppData\\Roaming\\com.researchforge.desktop\\sidecar\\researchforge.db",
     "present": true,
     "thesis_projects": 2,
     "thesis_chapters": 20,

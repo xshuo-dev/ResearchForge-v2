@@ -30,7 +30,7 @@ execution remain **NOT VERIFIED** (see §7) and are not claimed as PASS.
 
 ## 3. Schema Migration Verification (v22 → v23, isolated DB)
 
-Probe script: `C:\Users\24866\AppData\Local\Temp\rf_rc11_probe\rc11_6_mig.py`
+Probe script: `C:\Users\<user>\AppData\Local\Temp\rf_rc11_probe\rc11_6_mig.py`
 Database under test: `E:\ResearchForge\_rc11_probe_t\rc11_6_mig.db` (isolated scratch, no live data).
 Full output saved to `RC11_6_migration_probe.txt`.
 

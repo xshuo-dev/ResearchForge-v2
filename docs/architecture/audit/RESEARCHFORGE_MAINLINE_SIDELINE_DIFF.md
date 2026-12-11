@@ -52,7 +52,7 @@
 
 ### 2.2 最终侧线代码快照
 
-最终测试镜像：`C:\Users\24866\AppData\Local\Temp\rf_side_final_fab67008`
+最终测试镜像：`C:\Users\<user>\AppData\Local\Temp\rf_side_final_fab67008`
 
 | 文件 | 长度 | SHA-256 |
 | --- | ---: | --- |
@@ -110,7 +110,7 @@
 3. 事件只映射 `session` / `status` / `text` / `final`；未知事件降级为
    `runtime.log` 并带 `unmapped: true`（同文件 `:494,760,802`）。
 4. 已安装 DSH `0.1.5-rc.1` 明确支持 `dsh --profile acp`
-   （`C:\Users\24866\AppData\Roaming\npm\node_modules\@deepseek-ai\dsh\README.md`），
+   （`C:\Users\<user>\AppData\Roaming\npm\node_modules\@deepseek-ai\dsh\README.md`），
    ACP 方法包含 `session/new`、`session/resume`、`session/prompt`、`session/cancel`；
    但侧线 Adapter 没有调用这些方法。
 
@@ -120,7 +120,7 @@
 
 ### 6.1 历史 v22 快照
 
-历史完整镜像 `C:\Users\24866\AppData\Local\Temp\rf_side_complete_e71b26c8`：
+历史完整镜像 `C:\Users\<user>\AppData\Local\Temp\rf_side_complete_e71b26c8`：
 
 | 套件 | 结果 |
 | --- | --- |

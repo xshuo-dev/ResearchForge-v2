@@ -12,13 +12,13 @@
       "env": "ARK_API_KEY",
       "base_url": "https://ark.cn-beijing.volces.com/api/v3",
       "model": "doubao-seed-2.1-pro",
-      "skipped": "credential ARK_API_KEY not found in environment or C:\\Users\\24866\\.dsh\\.credentials.yaml"
+      "skipped": "credential ARK_API_KEY not found in environment or C:\\Users\\<user>\\.dsh\\.credentials.yaml"
     },
     {
       "env": "ARK_API_KEY",
       "base_url": "https://ark.cn-beijing.volces.com/api/coding/v3",
       "model": "doubao-seed-2.1-pro",
-      "skipped": "credential ARK_API_KEY not found in environment or C:\\Users\\24866\\.dsh\\.credentials.yaml"
+      "skipped": "credential ARK_API_KEY not found in environment or C:\\Users\\<user>\\.dsh\\.credentials.yaml"
     },
     {
       "env": "QWEN_TOKEN_PLAN_API_KEY",

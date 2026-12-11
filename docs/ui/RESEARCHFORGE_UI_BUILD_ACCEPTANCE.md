@@ -11,7 +11,7 @@ full Windows NSIS installer build **NOT EXECUTED** (blocked, see §6).
 | --- | --- |
 | Node | `C:\Program Files\nodejs\node.exe` |
 | TypeScript | `.\node_modules\.bin\tsc.cmd` (5.6.x) |
-| Rust / Cargo | `C:\Users\24866\.cargo\bin\cargo.exe` (offline) |
+| Rust / Cargo | `C:\Users\<user>\.cargo\bin\cargo.exe` (offline) |
 | Tauri CLI | **not installed** on PATH |
 
 ## 2. Type check

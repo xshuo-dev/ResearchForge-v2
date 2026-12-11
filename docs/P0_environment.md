@@ -1,6 +1,6 @@
 # P0-A — Environment Baseline
 
-- **Machine:** `XUSHUO`, Windows 11 (kernel 10.0, **build 26200**), AMD64 / Intel64 Family 6 Model 183
+- **Machine:** `<host>`, Windows 11 (kernel 10.0, **build 26200**), AMD64 / Intel64 Family 6 Model 183
 - **Probed at:** 2026-11-06T18:07:48+08:00
 - **Raw evidence:** [`evidence/p0a_environment.json`](../evidence/p0a_environment.json), [`evidence/p0a_probe_context_pwsh.json`](../evidence/p0a_probe_context_pwsh.json), [`evidence/p0a_licenses.json`](../evidence/p0a_licenses.json)
 - **Probe script:** [`scripts/p0a_probe.py`](../scripts/p0a_probe.py)
@@ -38,16 +38,16 @@ not an incompatibility.
 
 | Runtime | Version | Path | Verdict |
 |---|---|---|---|
-| Python (default, `python`) | **3.13.0** | `C:\Users\24866\AppData\Local\Programs\Python\Python313\python.exe` | works, **but not usable for Agent SDK** (`requires_python >=3.12` is satisfied, yet the wheel tag set we can resolve is cp312; see §3) |
-| Python (`py -0p`) | **3.12.14** (Astral/uv build) | `C:\Users\24866\AppData\Roaming\uv\python\cpython-3.12.14-windows-x86_64-none\python.exe` | **the runtime for P0-B** |
+| Python (default, `python`) | **3.13.0** | `C:\Users\<user>\AppData\Local\Programs\Python\Python313\python.exe` | works, **but not usable for Agent SDK** (`requires_python >=3.12` is satisfied, yet the wheel tag set we can resolve is cp312; see §3) |
+| Python (`py -0p`) | **3.12.14** (Astral/uv build) | `C:\Users\<user>\AppData\Roaming\uv\python\cpython-3.12.14-windows-x86_64-none\python.exe` | **the runtime for P0-B** |
 | Python (`py -0p`) | 3.10.21 | `...\uv\python\cpython-3.10.21-windows-x86_64-none\python.exe` | too old for `openhands-sdk` |
 | `python3` shim | Windows Store alias | `...\WindowsApps\python3.EXE` | **exits 9009** (not a real interpreter) |
 | Node.js | **v24.15.0** | `C:\Program Files\nodejs\node.EXE` | works |
 | npm | **11.12.1** | `C:\Program Files\nodejs\npm.CMD` | works; emits a cosmetic `npm-prefix.js` stderr line |
-| pnpm | **12.4.1** | `C:\Users\24866\AppData\Roaming\npm\pnpm.CMD` | works |
+| pnpm | **12.4.1** | `C:\Users\<user>\AppData\Roaming\npm\pnpm.CMD` | works |
 | git | **2.56.0.windows.2** | DSH-bundled MSYS2 git | works |
 | curl | 8.22.0 (Schannel) | DSH-bundled | binary works; **TLS handshake fails in this shell** (§6) |
-| uv | 0.12.7 | `C:\Users\24866\.local\bin\uv.EXE` | **unusable here** — see §5 |
+| uv | 0.12.7 | `C:\Users\<user>\.local\bin\uv.EXE` | **unusable here** — see §5 |
 
 ### Rust / Tauri — **absent**
 
@@ -138,7 +138,7 @@ The model API itself was probed separately and is covered in
 
 | Tool | Verdict | Evidence |
 |---|---|---|
-| `uv` | **unusable in this shell** | `uv venv` → `Failed to initialize cache at C:\Users\24866\AppData\Local\uv\cache …: 拒绝访问`; with `UV_CACHE_DIR` set it fails on `…\uv\python\.lock: 拒绝访问`; with `UV_PYTHON_INSTALL_DIR` set it downloads an interpreter and then fails at `Failed to query Python interpreter …: 拒绝访问` (uv queries interpreters through pipes). |
+| `uv` | **unusable in this shell** | `uv venv` → `Failed to initialize cache at C:\Users\<user>\AppData\Local\uv\cache …: 拒绝访问`; with `UV_CACHE_DIR` set it fails on `…\uv\python\.lock: 拒绝访问`; with `UV_PYTHON_INSTALL_DIR` set it downloads an interpreter and then fails at `Failed to query Python interpreter …: 拒绝访问` (uv queries interpreters through pipes). |
 | `pip` (network) | **fails** | PEP 658 metadata unpack directory is unwritable (see §3). |
 | `pip` (offline, `--no-index --find-links`) | **works** | this is the supported path for this machine profile. |
 | `npm` / `pnpm` | works | not exercised further in P0-A/P0-B. |
@@ -156,7 +156,7 @@ explicitly. Do not rely on the machine's configured index.
 ```
 Everyone:(CI)(DENY)(DC)
 S-1-4-392657423-725235154:(OI)(CI)(W,D,DC)      <- harness capability SID
-XUSHUO\24866:(WO,S)
+<host>\<user>:(WO,S)
 Mandatory Label\Low Mandatory Level:(OI)(CI)(NW)
 ```
 

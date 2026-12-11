@@ -67,7 +67,7 @@
 > 说明：`rest-cap` / `quota-rest` 为 Magpie **内置的指数退避机制**，路由日志已可见 `again`: 1000→2000→4000→8000ms 的重试间隔，无需额外配置即生效。本轮保留其默认值，即构成 **429 指数退避与错误恢复**。
 
 ### 回滚方式
-将 `E:\ResearchForge\.rf-p1-backup-20261125_2115\providers.json` 复制回 `C:\Users\24866\.config\magpie\providers.json` 即可完整回滚（或用以下命令清零：
+将 `E:\ResearchForge\.rf-p1-backup-20261125_2115\providers.json` 复制回 `C:\Users\<user>\.config\magpie\providers.json` 即可完整回滚（或用以下命令清零：
 `magpie provider account-concurrency cloudbase off`、`magpie provider rpm cloudbase off`、`magpie provider queue cloudbase`）。
 
 ## 4. 独立测试（P1 验证）

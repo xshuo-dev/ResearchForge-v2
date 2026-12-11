@@ -136,8 +136,8 @@ Side also changes `model_override = str(model or saved.get("model") or "")`; mai
 All tests ran in isolated temp mirrors. No live DB or user data was touched.
 
 **Mirrors used:**
-- Main: `C:\Users\24866\AppData\Local\Temp\rf_rc11_main_802672c3`
-- Side: `C:\Users\24866\AppData\Local\Temp\rf_rc11_side_e6dc4634`
+- Main: `C:\Users\<user>\AppData\Local\Temp\rf_rc11_main_802672c3`
+- Side: `C:\Users\<user>\AppData\Local\Temp\rf_rc11_side_e6dc4634`
 
 **Mirror completeness note:** The initial mirrors omitted `third_party/licences`, `deploy/`, `apps/`, `docs/`, `scripts/`, and `workspaces/`. Those omissions caused apparent failures that were **mirror artifacts, not code defects**. After completing the mirror, those tests passed. This is documented in `RC11_TEST_FAILURE_ANALYSIS.md`.
 

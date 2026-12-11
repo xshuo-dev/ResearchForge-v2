@@ -55,7 +55,7 @@
 
 ## 5. 本地观测的调用统计（当日 2026-11-25，路由日志）
 
-路由日志：`C:\Users\24866\.config\magpie\routing\2026-11-25.jsonl`（1282 条顶层记录）。
+路由日志：`C:\Users\<user>\.config\magpie\routing\2026-11-25.jsonl`（1282 条顶层记录）。
 
 ### 5.1 顶层请求（按 Provider）
 | Provider | 顶层请求数 |

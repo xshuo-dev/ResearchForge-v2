@@ -5,7 +5,7 @@
     "sys_platform": "win32",
     "machine": "AMD64",
     "processor": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
-    "python_executable": "C:\\Users\\24866\\AppData\\Local\\Programs\\Python\\Python313\\python.exe",
+    "python_executable": "C:\\Users\\<user>\\AppData\\Local\\Programs\\Python\\Python313\\python.exe",
     "python_version": "3.13.0 (tags/v3.13.0:60403a5, Oct  7 2024, 09:38:07) [MSC v.1941 64 bit (AMD64)]",
     "python_version_info": [
       3,
@@ -61,7 +61,7 @@
       "found": true,
       "resolved": "C:\\Windows\\py.EXE",
       "returncode": 0,
-      "stdout": "-V:3.13 *        C:\\Users\\24866\\AppData\\Local\\Programs\\Python\\Python313\\python.exe\n -V:Astral/CPython3.12.14 C:\\Users\\24866\\AppData\\Roaming\\uv\\python\\cpython-3.12.14-windows-x86_64-none\\python.exe\n -V:Astral/CPython3.10.21 C:\\Users\\24866\\AppData\\Roaming\\uv\\python\\cpython-3.10.21-windows-x86_64-none\\python.exe",
+      "stdout": "-V:3.13 *        C:\\Users\\<user>\\AppData\\Local\\Programs\\Python\\Python313\\python.exe\n -V:Astral/CPython3.12.14 C:\\Users\\<user>\\AppData\\Roaming\\uv\\python\\cpython-3.12.14-windows-x86_64-none\\python.exe\n -V:Astral/CPython3.10.21 C:\\Users\\<user>\\AppData\\Roaming\\uv\\python\\cpython-3.10.21-windows-x86_64-none\\python.exe",
       "stderr": ""
     },
     "python_default": {
@@ -70,7 +70,7 @@
         "--version"
       ],
       "found": true,
-      "resolved": "C:\\Users\\24866\\AppData\\Local\\Programs\\Python\\Python313\\python.EXE",
+      "resolved": "C:\\Users\\<user>\\AppData\\Local\\Programs\\Python\\Python313\\python.EXE",
       "returncode": 0,
       "stdout": "Python 3.13.0",
       "stderr": ""
@@ -81,7 +81,7 @@
         "--version"
       ],
       "found": true,
-      "resolved": "C:\\Users\\24866\\AppData\\Local\\Microsoft\\WindowsApps\\python3.EXE",
+      "resolved": "C:\\Users\\<user>\\AppData\\Local\\Microsoft\\WindowsApps\\python3.EXE",
       "returncode": 9009,
       "stdout": "",
       "stderr": ""
@@ -92,7 +92,7 @@
         "--version"
       ],
       "found": true,
-      "resolved": "C:\\Users\\24866\\.local\\bin\\uv.EXE",
+      "resolved": "C:\\Users\\<user>\\.local\\bin\\uv.EXE",
       "returncode": 0,
       "stdout": "uv 0.12.7 (61291a8ca 2026-08-27 x86_64-pc-windows-msvc)",
       "stderr": ""
@@ -125,7 +125,7 @@
         "--version"
       ],
       "found": true,
-      "resolved": "C:\\Users\\24866\\AppData\\Roaming\\npm\\pnpm.CMD",
+      "resolved": "C:\\Users\\<user>\\AppData\\Roaming\\npm\\pnpm.CMD",
       "returncode": 0,
       "stdout": "12.4.1",
       "stderr": ""
@@ -136,7 +136,7 @@
         "--version"
       ],
       "found": true,
-      "resolved": "C:\\Users\\24866\\.dsh\\dsh-ops\\bash-ipc\\142e2cd43caa8fb1d35510a2\\ucrt64\\bin\\git.EXE",
+      "resolved": "C:\\Users\\<user>\\.dsh\\dsh-ops\\bash-ipc\\142e2cd43caa8fb1d35510a2\\ucrt64\\bin\\git.EXE",
       "returncode": 0,
       "stdout": "git version 2.56.0.windows.2",
       "stderr": ""
@@ -188,7 +188,7 @@
         "--version"
       ],
       "found": true,
-      "resolved": "C:\\Users\\24866\\.dsh\\dsh-ops\\bash-ipc\\142e2cd43caa8fb1d35510a2\\ucrt64\\bin\\curl.EXE",
+      "resolved": "C:\\Users\\<user>\\.dsh\\dsh-ops\\bash-ipc\\142e2cd43caa8fb1d35510a2\\ucrt64\\bin\\curl.EXE",
       "returncode": 0,
       "stdout": "curl 8.22.0 (x86_64-w64-mingw32) libcurl/8.22.0 Schannel zlib/1.3.2 brotli/1.2.0 zstd/1.5.7 libidn2/2.3.8 libpsl/0.21.5 libssh2/1.11.1 WinLDAP\nRelease-Date: 2026-09-02\nProtocols: dict file ftp ftps gopher gophers http https imap imaps ipfs ipns ldap ldaps mqtt mqtts pop3 pop3s rtsp scp sftp smtp smtps telnet tftp ws wss\nFeatures: alt-svc AsynchDNS brotli Debug HSTS HTTPS-proxy IDN IPv6 Kerberos Largefile libz NTLM PSL SPNEGO SSL SSPI threadsafe UnixSockets zstd",
       "stderr": "WARNING: this libcurl is Debug-enabled, do not use in production"
@@ -234,10 +234,10 @@
         "/all"
       ],
       "found": true,
-      "resolved": "C:\\Users\\24866\\.dsh\\dsh-ops\\bash-ipc\\142e2cd43caa8fb1d35510a2\\usr\\bin\\whoami.EXE",
+      "resolved": "C:\\Users\\<user>\\.dsh\\dsh-ops\\bash-ipc\\142e2cd43caa8fb1d35510a2\\usr\\bin\\whoami.EXE",
       "returncode": 256,
       "stdout": "",
-      "stderr": "0 [main] whoami (13536) cygheap_user::init: NtSetInformationToken (TokenDefaultDacl), 0xC0000022\n   2875 [main] whoami (13536) C:\\Users\\24866\\.dsh\\dsh-ops\\bash-ipc\\142e2cd43caa8fb1d35510a2\\usr\\bin\\whoami.EXE: *** fatal error - CreateFileMapping S-1-5-21-3485343505-80172143-1547358395-1001.1, Win32 error 5.  Terminating."
+      "stderr": "0 [main] whoami (13536) cygheap_user::init: NtSetInformationToken (TokenDefaultDacl), 0xC0000022\n   2875 [main] whoami (13536) C:\\Users\\<user>\\.dsh\\dsh-ops\\bash-ipc\\142e2cd43caa8fb1d35510a2\\usr\\bin\\whoami.EXE: *** fatal error - CreateFileMapping S-1-5-21-3485343505-80172143-1547358395-1001.1, Win32 error 5.  Terminating."
     },
     "whoami_user": {
       "cmd": [
@@ -245,10 +245,10 @@
         "/user"
       ],
       "found": true,
-      "resolved": "C:\\Users\\24866\\.dsh\\dsh-ops\\bash-ipc\\142e2cd43caa8fb1d35510a2\\usr\\bin\\whoami.EXE",
+      "resolved": "C:\\Users\\<user>\\.dsh\\dsh-ops\\bash-ipc\\142e2cd43caa8fb1d35510a2\\usr\\bin\\whoami.EXE",
       "returncode": 256,
       "stdout": "",
-      "stderr": "0 [main] whoami (25144) cygheap_user::init: NtSetInformationToken (TokenDefaultDacl), 0xC0000022\n   5353 [main] whoami (25144) C:\\Users\\24866\\.dsh\\dsh-ops\\bash-ipc\\142e2cd43caa8fb1d35510a2\\usr\\bin\\whoami.EXE: *** fatal error - CreateFileMapping S-1-5-21-3485343505-80172143-1547358395-1001.1, Win32 error 5.  Terminating."
+      "stderr": "0 [main] whoami (25144) cygheap_user::init: NtSetInformationToken (TokenDefaultDacl), 0xC0000022\n   5353 [main] whoami (25144) C:\\Users\\<user>\\.dsh\\dsh-ops\\bash-ipc\\142e2cd43caa8fb1d35510a2\\usr\\bin\\whoami.EXE: *** fatal error - CreateFileMapping S-1-5-21-3485343505-80172143-1547358395-1001.1, Win32 error 5.  Terminating."
     }
   }
 }

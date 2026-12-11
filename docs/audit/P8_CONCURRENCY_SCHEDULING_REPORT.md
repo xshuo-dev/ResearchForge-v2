@@ -100,7 +100,7 @@ MaaS `providers.json` 无任何 patience/queue/rpm 字段，主循环能力未�
 
 - 回滚备份：`E:\ResearchForge\.rf-p8-backup-20261125_2226\providers.json`。
 - 一键回滚：`E:\magpie\magpie.exe provider set cloudbase patience=1m` 并 `magpie provider queue cloudbase 4 120`（恢复 P1 状态）。
-- 或直接用备份覆盖 `C:\Users\24866\.config\magpie\providers.json` 后重启/刷新网关。
+- 或直接用备份覆盖 `C:\Users\<user>\.config\magpie\providers.json` 后重启/刷新网关。
 
 ## 7. 对 P9 的输入
 

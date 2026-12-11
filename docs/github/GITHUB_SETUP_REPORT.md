@@ -65,7 +65,7 @@
 - **未发现任何真实密钥**（AWS / GitHub / OpenAI / Slack / Stripe / Google / JWT / 私钥 / 数据库连接串，在工作区、已跟踪、未跟踪、全部历史中**全部零命中**）。**无需轮换密钥。**
 - **8 处 `SECRET_ASSIGNMENT` 命中经逐行核验均为测试桩占位符**（`sk-test`、`stub-key` 等），非真实凭据。
 - **高危阻断项**：`_rf_live_token.txt`（50 字符实时 Token）——已通过 P2 的 `.gitignore` 阻断。
-- **个人数据已入历史**：真实路径 `C:\Users\24866\…`、用户名、SQLite 论文章节内容、2 个 `thesis.docx`。
+- **个人数据已入历史**：真实路径 `C:\Users\<user>\…`、用户名、SQLite 论文章节内容、2 个 `thesis.docx`。
 - **工具说明**：`gitleaks`/`trufflehog`/`detect-secrets` **未安装**，采用自建 13 类正则替代（已在报告中标注为工具级 NOT VERIFIED）。
 
 ### P2 Git 配置 — PASS
@@ -77,7 +77,7 @@
 
 ### P3 GitHub 仓库准备 — PASS
 
-- 环境中 `gh` CLI 未安装，但凭据管理器中**已缓存有效的 GitHub 凭据**（用户 `xushuo1229`）。
+- 环境中 `gh` CLI 未安装，但凭据管理器中**已缓存有效的 GitHub 凭据**（用户 `<github-user>`）。
 - 通过该凭据经 GitHub API 验证登录，确认账号 **`xshuo-dev`**。
 - 检查确认**无同名仓库**（用户仓库列表中无 `ResearchForge`），**未覆盖任何已有仓库**。
 - **已创建私有仓库**：`xshuo-dev/ResearchForge`，`visibility=private`，描述

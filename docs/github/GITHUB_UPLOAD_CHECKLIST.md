@@ -167,7 +167,7 @@ runtime/thesis/literature.py
 | --- | --- | --- |
 | **真实 API Key / Token / 私钥** | **否** | 全历史 13 类密钥规则**零命中**；无需轮换 |
 | **数据库连接字符串（含口令）** | **否** | 零命中 |
-| **个人机器路径 / 用户名** | **是** | `C:\Users\24866\…` 已固化在历史中（docs、evidence、pgdata） |
+| **个人机器路径 / 用户名** | **是** | `C:\Users\<user>\…` 已固化在历史中（docs、evidence、pgdata） |
 | **用户科研内容** | **是** | SQLite 论文章节、2 个 `thesis.docx` 已跟踪 |
 | **本机绝对路径** | **是** | `postmaster.opts` 等含 `E:/ResearchForge/…` |
 | **测试桩假密钥** | 是（**无风险**） | 均明确为占位符 |

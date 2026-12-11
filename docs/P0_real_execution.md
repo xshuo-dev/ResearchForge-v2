@@ -96,7 +96,7 @@ which is why `matplotlib` was importable.
 ```json
 {"type":"tool.error","source":{"raw_event_type":"AgentErrorEvent"},
  "payload":{"tool_name":"file_editor","tool_call_id":"call_2212435a55ce4ec091082033",
- "error":"Error executing tool 'file_editor': [Errno 13] Permission denied: 'C:\\Users\\24866\\AppData\\Local\\Temp\\dsh-7hKXHx\\oh_editor_history_fbmzcsnj\\2d6ffb...json'"}}
+ "error":"Error executing tool 'file_editor': [Errno 13] Permission denied: 'C:\\Users\\<user>\\AppData\\Local\\Temp\\dsh-7hKXHx\\oh_editor_history_fbmzcsnj\\2d6ffb...json'"}}
 ```
 
 The SDK's file editor persists a per-edit history blob under `%TEMP%`, and this
@@ -359,7 +359,7 @@ a funded, verified key, or the work stops exactly here.
 | 1 | `AttributeError: 'dict' object has no attribute 'to_chat_dict'` | `LLM.completion()` needs `Message(role=…, content=[TextContent(…)])`, not a dict | probe code corrected; documented |
 | 2 | `LLMResponse` has no `.choices` | SDK wraps the provider response; text lives in `response.message.content`, usage in `response.raw_response.usage` | corrected accessors |
 | 3 | `LLMBadRequestError: LLM Provider NOT provided` | model must be `openai/<model>` for OpenAI-compatible endpoints | `openai/` prefix applied |
-| 4 | `PermissionError: [WinError 5] … C:\Users\24866\.openhands` | SDK defaults `profile_store_dir` to a frozen `~/.openhands` constant, ignoring `OH_PERSISTENCE_DIR` | adapter passes `profile_store_dir=<state>/profiles` explicitly; `prepare_runtime_env` runs before the first import |
+| 4 | `PermissionError: [WinError 5] … C:\Users\<user>\.openhands` | SDK defaults `profile_store_dir` to a frozen `~/.openhands` constant, ignoring `OH_PERSISTENCE_DIR` | adapter passes `profile_store_dir=<state>/profiles` explicitly; `prepare_runtime_env` runs before the first import |
 | 5 | `tool.error … oh_editor_history_<rand>` | SDK file editor writes history under `%TEMP%`, unwritable here | runtime redirects `TEMP`/`TMP`/`TMPDIR` into the run state dir |
 | 6 | `RuntimeError: PowerShell is not available on this system` | *audit-shell artefact*, not a product bug: the MSYS2 Low-integrity shell cannot create pipes, and `factory.py` swallows `PermissionError` while probing | not a product fix — runs are executed in the normal-integrity `pwsh` context; documented in `P0_environment.md` §6 |
 | 7 | Artifact scan flooded with `.runtime/**` internal files | scanner had no exclusions | `known_files(..., excludes=(".runtime",".git",".venv","__pycache__","execution.log"))` |
@@ -419,7 +419,7 @@ cd E:\ResearchForge
 .\.venv\Scripts\python.exe -m pytest -q
 ```
 
-Credentials are read by name from `C:\Users\24866\.dsh\.credentials.yaml` at
+Credentials are read by name from `C:\Users\<user>\.dsh\.credentials.yaml` at
 run time and injected into the SDK; they are never written to disk, never
 logged, and the evidence files record only key *length* and the first four
 characters.

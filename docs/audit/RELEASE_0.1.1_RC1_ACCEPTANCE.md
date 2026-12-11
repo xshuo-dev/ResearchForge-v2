@@ -92,7 +92,7 @@
 | 重新打开 | 可重开 | **PASS** | — |
 | 验证内容仍然存在 | 持久化 | **PASS**（重启后章节仍为 10，正文 `body_after_restart` 与写入一致，`body_persisted: true`） | `rc1-06-restart-content.png` |
 
-数据库落盘证据：`C:\Users\24866\AppData\Roaming\com.researchforge.desktop\sidecar\researchforge.db` 中
+数据库落盘证据：`C:\Users\<user>\AppData\Roaming\com.researchforge.desktop\sidecar\researchforge.db` 中
 `thesis_projects=1`、`thesis_chapters=10`、`thesis_documents=5`。
 
 > 论文工作区为**真实 ThesisPanel**，**未使用静态假页面**；新建工作区的章节正文来自静态骨架模板（`ThesisProfile.create()`），这是**模板内容**而非 AI 写作，**不记为 AI 写作**（见 §D）。
@@ -114,7 +114,7 @@
 | 项 | 值 |
 | --- | --- |
 | 导出方式 | 原生 docx（`python-docx`） |
-| 生成路径 | `C:\Users\24866\AppData\Roaming\com.researchforge.desktop\projects\rc1-验收论文项目-163fb6\thesis\thesis.docx` |
+| 生成路径 | `C:\Users\<user>\AppData\Roaming\com.researchforge.desktop\projects\rc1-验收论文项目-163fb6\thesis\thesis.docx` |
 | 文件大小 | **37200 B**（36.3 KB） |
 | SHA256 | `8575340b2bdfe4749c55c79d943ffb6ab3be03867f6bc69b002874dd6d044c27` |
 | 是否可打开 | **是**（`docx_opens: true`，解析出 15 个段落） |

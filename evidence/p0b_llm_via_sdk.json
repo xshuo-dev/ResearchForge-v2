@@ -5,7 +5,7 @@
   "key_fingerprint": {
     "len": 117,
     "prefix": "sk-w",
-    "source": "C:\\Users\\24866\\.dsh\\.credentials.yaml"
+    "source": "C:\\Users\\<user>\\.dsh\\.credentials.yaml"
   },
   "attempts": [
     {

@@ -17,7 +17,7 @@ Every probe below ran in this session, on this machine.
 | `whoami /groups` → integrity level | **Medium Mandatory Level** (normal user token, not elevated) |
 | `whoami /groups` → administrators group | `BUILTIN\Administrators` is "Group used for deny only" |
 | Python child process token | integrity **Low** (`S-1-16-4096`) — the session lowers child processes |
-| `Get-Acl 'HKCU:\Software'` | `XUSHUO\24866` FullControl Allow, `NT AUTHORITY\RESTRICTED` ReadKey, **no Deny ACE** |
+| `Get-Acl 'HKCU:\Software'` | `<host>\<user>` FullControl Allow, `NT AUTHORITY\RESTRICTED` ReadKey, **no Deny ACE** |
 | `Get-Acl 'HKCU:\...\CurrentVersion\Uninstall'` | same shape: full control for the user, no Deny |
 | `winreg.CreateKeyEx(HKEY_CURRENT_USER, ...\Uninstall\ResearchForgeProbe, KEY_WRITE)` | `WRITE_REFUSED PermissionError [WinError 5] 拒绝访问。` |
 | writing `HKCU\Environment`, `HKCU\Volatile Environment`, `HKCU\Software\Classes` | same `WinError 5` |

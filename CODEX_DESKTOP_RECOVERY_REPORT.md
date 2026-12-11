@@ -1,7 +1,7 @@
 # Codex 桌面客户端启动故障 — 修复报告
 
 - 报告生成时间：2026-11-23 15:58 (Asia/Shanghai)
-- 目标机器：Windows 11 家庭中文版 10.0.26200 x64，用户 `xushuo\24866`（`C:\Users\24866`）
+- 目标机器：Windows 11 家庭中文版 10.0.26200 x64，用户 `<user>`（`C:\Users\<user>`）
 - 处理方式：直接接管本机执行诊断与修复（同会话非管理员，全部操作均在普通用户权限内完成）
 - 结论：**已修复并实测通过**。故障不在 Codex 客户端本体，而在**用户唯一的启动入口被"主题注入"脚本劫持后失效**。
 
@@ -63,7 +63,7 @@
 
 备份优先、最小改动、只碰快捷方式与启动入口，**未修改任何 Codex 配置、未删除任何用户数据、未改动系统代理/网络安全设置**。
 
-1. **建立备份目录** `C:\Users\24866\Codex-Recovery-20261123\`，先按字节原样复制将被触碰的全部 `.lnk`：
+1. **建立备份目录** `C:\Users\<user>\Codex-Recovery-20261123\`，先按字节原样复制将被触碰的全部 `.lnk`：
    - `lnk-originals\taskbar-Codex.lnk`
    - `lnk-originals\desktop-OneDrive-Codex.lnk`
    - `lnk-originals\desktop-Codex-Dream-Skin.lnk`
@@ -71,18 +71,18 @@
    - 同时快照 `config.toml.before-fix`（4050 B）与计划任务 XML `task-Codex-Dream-Skin-Loopback-Fix.xml` 作为取证基线。
 2. **把两个 Codex 快捷方式改回应用本体**（使用系统 AppX 执行别名，与 Store 更新解耦、不会因版本号变化失效）：
    ```
-   Target : C:\Users\24866\AppData\Local\Microsoft\WindowsApps\chatgpt-desktop.exe
+   Target : C:\Users\<user>\AppData\Local\Microsoft\WindowsApps\chatgpt-desktop.exe
    Args   : (空)
-   WorkDir: C:\Users\24866\AppData\Local\Microsoft\WindowsApps
-   Icon   : C:\Users\24866\AppData\Local\OpenAI\Codex\ShortcutIcons\codex-desktop.ico,0
+   WorkDir: C:\Users\<user>\AppData\Local\Microsoft\WindowsApps
+   Icon   : C:\Users\<user>\AppData\Local\OpenAI\Codex\ShortcutIcons\codex-desktop.ico,0
    ```
    共改写 3 处：任务栏 `Codex.lnk`、桌面 `OneDrive\Desktop\Codex.lnk`、并**重建**开始菜单 `ChatGPT.lnk`（原文件已在 10-16 被改名，重建而不是覆盖）。
 3. **退役（不删除）两个皮肤快捷方式** —— `Codex Dream Skin.lnk`、`Codex Dream Skin - Restore.lnk` 目标脚本已不存在，移入 `lnk-retired\` 保留原件。
-4. 全程执行的脚本存档：`C:\Users\24866\Codex-Recovery-20261123\fix-launchers.ps1`（可审计、可重放）。
+4. 全程执行的脚本存档：`C:\Users\<user>\Codex-Recovery-20261123\fix-launchers.ps1`（可审计、可重放）。
 
 ### 未改动的项目（明确声明）
 
-- `C:\Users\24866\.codex\config.toml`：**未编辑**。仅由应用自身在每次启动时重写一个运行时管道名（见 §5 的 diff 证据）。
+- `C:\Users\<user>\.codex\config.toml`：**未编辑**。仅由应用自身在每次启动时重写一个运行时管道名（见 §5 的 diff 证据）。
 - `.codex` 下全部 sqlite（`thread_history_1.sqlite` 238 MB、`logs_2.sqlite` 66 MB、`state_5.sqlite` 11 MB 等）：未移动、未删除、未重建。
 - 登录凭据存储：未清除、未触碰。
 - 项目目录 / Git 仓库：未触碰（`E:\ResearchForge` 的 `git status` 仍是修复前的既有状态）。
@@ -142,16 +142,16 @@ Compare-Object config.toml.before-fix  .codex\config.toml
 
 | 文件 | 变更 | 原件备份 |
 |---|---|---|
-| `%APPDATA%\Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar\Codex.lnk` | 目标改为 `chatgpt-desktop.exe` | `C:\Users\24866\Codex-Recovery-20261123\lnk-originals\taskbar-Codex.lnk` |
-| `C:\Users\24866\OneDrive\Desktop\Codex.lnk` | 目标改为 `chatgpt-desktop.exe` | `…\lnk-originals\desktop-OneDrive-Codex.lnk` |
+| `%APPDATA%\Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar\Codex.lnk` | 目标改为 `chatgpt-desktop.exe` | `C:\Users\<user>\Codex-Recovery-20261123\lnk-originals\taskbar-Codex.lnk` |
+| `C:\Users\<user>\OneDrive\Desktop\Codex.lnk` | 目标改为 `chatgpt-desktop.exe` | `…\lnk-originals\desktop-OneDrive-Codex.lnk` |
 | `%APPDATA%\Microsoft\Windows\Start Menu\Programs\ChatGPT.lnk` | **新建**（原文件 10-16 已被改名，未覆盖） | 原 `.disabled_20261016_2235` 保持原样未动 |
-| `C:\Users\24866\OneDrive\Desktop\Codex Dream Skin.lnk` | 移入退役目录（未删除） | `…\lnk-retired\Codex Dream Skin.lnk` |
-| `C:\Users\24866\OneDrive\Desktop\Codex Dream Skin - Restore.lnk` | 移入退役目录（未删除） | `…\lnk-retired\Codex Dream Skin - Restore.lnk` |
-| `C:\Users\24866\.codex\config.toml` | **未改**（仅被应用自身重写运行时管道名） | `…\config.toml.before-fix` |
+| `C:\Users\<user>\OneDrive\Desktop\Codex Dream Skin.lnk` | 移入退役目录（未删除） | `…\lnk-retired\Codex Dream Skin.lnk` |
+| `C:\Users\<user>\OneDrive\Desktop\Codex Dream Skin - Restore.lnk` | 移入退役目录（未删除） | `…\lnk-retired\Codex Dream Skin - Restore.lnk` |
+| `C:\Users\<user>\.codex\config.toml` | **未改**（仅被应用自身重写运行时管道名） | `…\config.toml.before-fix` |
 | 计划任务 `Codex Dream Skin Loopback Fix` | **未改** | `…\task-Codex-Dream-Skin-Loopback-Fix.xml` |
 
-- 备份根目录：`C:\Users\24866\Codex-Recovery-20261123\`
-- 截图证据：`C:\Users\24866\Codex-Recovery-20261123\evidence\`
+- 备份根目录：`C:\Users\<user>\Codex-Recovery-20261123\`
+- 截图证据：`C:\Users\<user>\Codex-Recovery-20261123\evidence\`
   - `01-first-activation-1548.png`（首次激活，UI 完整）
   - `02-window-render-1554.png`（PrintWindow 直取窗口位图）
   - `03-coldstart-cycle1-1556.png`
@@ -160,12 +160,12 @@ Compare-Object config.toml.before-fix  .codex\config.toml
 ### 回滚方法（如需）
 
 ```powershell
-$b='C:\Users\24866\Codex-Recovery-20261123\lnk-originals'
+$b='C:\Users\<user>\Codex-Recovery-20261123\lnk-originals'
 Copy-Item "$b\taskbar-Codex.lnk" "$env:APPDATA\Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar\Codex.lnk" -Force
-Copy-Item "$b\desktop-OneDrive-Codex.lnk" 'C:\Users\24866\OneDrive\Desktop\Codex.lnk' -Force
+Copy-Item "$b\desktop-OneDrive-Codex.lnk" 'C:\Users\<user>\OneDrive\Desktop\Codex.lnk' -Force
 # 皮肤快捷方式原样放回：
-Copy-Item "$b\desktop-Codex-Dream-Skin.lnk" 'C:\Users\24866\OneDrive\Desktop\Codex Dream Skin.lnk' -Force
-Copy-Item "$b\desktop-Codex-Dream-Skin-Restore.lnk" 'C:\Users\24866\OneDrive\Desktop\Codex Dream Skin - Restore.lnk' -Force
+Copy-Item "$b\desktop-Codex-Dream-Skin.lnk" 'C:\Users\<user>\OneDrive\Desktop\Codex Dream Skin.lnk' -Force
+Copy-Item "$b\desktop-Codex-Dream-Skin-Restore.lnk" 'C:\Users\<user>\OneDrive\Desktop\Codex Dream Skin - Restore.lnk' -Force
 ```
 （回滚会恢复到"点击图标无反应"的状态，仅在需要重新做皮肤注入实验时使用。）
 

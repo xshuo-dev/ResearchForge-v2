@@ -20,8 +20,8 @@
 
 Executed on isolated temp DBs. Live databases were not touched.
 
-**Probe:** `C:\Users\24866\AppData\Local\Temp\rf_rc11_probe\rf_mig.py`
-**DB under test:** `C:\Users\24866\AppData\Local\Temp\rf_rc11_probe\p_final_e1.db`
+**Probe:** `C:\Users\<user>\AppData\Local\Temp\rf_rc11_probe\rf_mig.py`
+**DB under test:** `C:\Users\<user>\AppData\Local\Temp\rf_rc11_probe\p_final_e1.db`
 
 ### Step 1 — Main line creates a v22 database
 
@@ -29,7 +29,7 @@ Executed on isolated temp DBs. Live databases were not touched.
 CREATE_CONST_SCHEMA_VERSION=22
 CREATE_SEEDED_ROWS=25
 CREATE_TABLES=50
-CREATE_BACKUP_PATH=C:\Users\24866\AppData\Local\Temp\tmpx227t_vw\backup.db
+CREATE_BACKUP_PATH=C:\Users\<user>\AppData\Local\Temp\tmpx227t_vw\backup.db
 ```
 
 Seeded real data: 1 project, 1 task, 1 event.
