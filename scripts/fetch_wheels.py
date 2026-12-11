@@ -115,7 +115,7 @@ def _cached_get(url: str, cache_file: Path) -> dict | None:
     except urllib.error.HTTPError as exc:
         FAIL.append(f"{url} -> HTTP {exc.code}")
         return None
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:  # noqa: BLE001  # noqa: BLE001 - one-off probe: a failed step must not abort the run
         FAIL.append(f"{url} -> {type(exc).__name__}: {exc}")
         return None
     cache_file.write_text(json.dumps(data), encoding="utf-8")
@@ -160,7 +160,7 @@ def pick_version(data: dict, spec: SpecifierSet) -> str | None:
         try:
             if not spec.contains(ver, prereleases=True):
                 continue
-        except Exception:  # noqa: BLE001
+        except Exception:  # noqa: BLE001  # noqa: BLE001 - one-off probe: a failed step must not abort the run
             continue
         candidates.append(ver)
     if not candidates:
@@ -182,13 +182,13 @@ def parse_children(raw_requires, extra: str) -> list[Requirement]:
     for raw in raw_requires or []:
         try:
             req = Requirement(raw)
-        except Exception:  # noqa: BLE001
+        except Exception:  # noqa: BLE001  # noqa: BLE001 - one-off probe: a failed step must not abort the run
             continue
         if req.marker is not None:
             try:
                 if not req.marker.evaluate(env):
                     continue
-            except Exception:  # noqa: BLE001
+            except Exception:  # noqa: BLE001  # noqa: BLE001 - one-off probe: a failed step must not abort the run
                 continue
         out.append(req)
     return out
@@ -340,7 +340,7 @@ class Resolver:
             else:
                 try:
                     sha = download(chosen["url"], dest)
-                except Exception as exc:  # noqa: BLE001
+                except Exception as exc:  # noqa: BLE001  # noqa: BLE001 - one-off probe: a failed step must not abort the run
                     FAIL.append(f"{key}=={version} -> download failed: {exc}")
                     continue
             packages[key] = {

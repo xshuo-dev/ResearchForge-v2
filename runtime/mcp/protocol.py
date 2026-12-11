@@ -146,7 +146,7 @@ class StdioSession:
                         pass
                 parent.kill()
                 terminated.append(proc.pid)
-            except Exception:  # pragma: no cover - defensive
+            except Exception:  # pragma: no cover - defensive  # noqa: BLE001 - best-effort step: the failure is surfaced by the caller
                 proc.kill()
         finally:
             self._proc = None

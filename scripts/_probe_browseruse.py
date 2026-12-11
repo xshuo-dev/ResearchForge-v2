@@ -13,7 +13,7 @@ for raw, files in data["releases"].items():
         continue
     try:
         v = Version(raw)
-    except Exception:
+    except Exception:  # noqa: BLE001 - one-off probe: a failed step must not abort the run
         continue
     if v.is_prerelease:
         continue
@@ -27,7 +27,7 @@ for v, raw in versions:
         meta = json.load(
             urllib.request.urlopen(f"https://pypi.org/pypi/browser-use/{raw}/json", timeout=60)
         )
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 - one-off probe: a failed step must not abort the run
         print(raw, "ERR", exc)
         continue
     rd = meta["info"].get("requires_dist") or []

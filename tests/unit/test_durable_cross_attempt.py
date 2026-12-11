@@ -257,7 +257,7 @@ def test_concurrent_attempt_two_cannot_bypass_unknown_guard(
             )
             with lock:
                 outcomes.append(bool(result["execute"]))
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:  # noqa: BLE001  # noqa: BLE001 - best-effort step: the failure is surfaced by the caller
             with lock:
                 errors.append(f"{type(exc).__name__}: {exc}")
 

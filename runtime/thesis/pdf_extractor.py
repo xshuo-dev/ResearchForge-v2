@@ -272,7 +272,7 @@ def _page_has_image(raw_page: Any) -> bool:
                     return True
             except Exception:  # noqa: BLE001 - a broken object just means "not an image"
                 continue
-    except Exception:  # noqa: BLE001
+    except Exception:  # noqa: BLE001  # noqa: BLE001 - document/format boundary: report the failure, keep the workspace
         return False
     return False
 
@@ -300,7 +300,7 @@ def analyze_document(path: Path, *, document: ParsedDocument | None = None) -> D
         page_number = index + 1
         try:
             page_text = raw_page.extract_text() or ""
-        except Exception as error:  # a single broken page must not kill the analysis
+        except Exception as error:  # a single broken page must not kill the analysis  # noqa: BLE001 - document/format boundary: report the failure, keep the workspace
             page_text = ""
             page_note = f"page {page_number} could not be read: {type(error).__name__}"
         else:

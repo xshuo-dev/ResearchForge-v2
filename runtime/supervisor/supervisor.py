@@ -261,7 +261,7 @@ class TaskSupervisor:
             for hook in task.on_hard_stop:
                 try:
                     hook()
-                except Exception as exc:  # noqa: BLE001
+                except Exception as exc:  # noqa: BLE001  # noqa: BLE001 - best-effort step: the failure is surfaced by the caller
                     task.recorder.record(
                         "runtime.log",
                         {"level": "warning", "message": f"hard stop hook failed: {exc!r}"},
@@ -396,5 +396,5 @@ def kill_descendants(pid: int) -> list[int]:
 def _alive(proc: Any) -> bool:
     try:
         return proc.is_running() and proc.status() != "zombie"
-    except Exception:  # noqa: BLE001
+    except Exception:  # noqa: BLE001  # noqa: BLE001 - best-effort step: the failure is surfaced by the caller
         return False

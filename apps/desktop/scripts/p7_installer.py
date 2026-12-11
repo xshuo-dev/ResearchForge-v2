@@ -27,7 +27,7 @@ def _version() -> str:
     config = ROOT / "apps" / "desktop" / "src-tauri" / "tauri.conf.json"
     try:
         return str(json.loads(config.read_text(encoding="utf-8"))["version"])
-    except Exception:
+    except Exception:  # noqa: BLE001 - one-off probe: a failed step must not abort the run
         return "0.0.0-unknown"
 
 

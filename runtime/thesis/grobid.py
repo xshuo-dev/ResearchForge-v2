@@ -102,7 +102,7 @@ def _post_pdf(base_url: str, endpoint: str, pdf_bytes: bytes, *, timeout: float)
     try:
         with urllib.request.urlopen(request, timeout=timeout) as response:  # noqa: S310 - operator-configured host
             return response.read(16 * 1024 * 1024).decode("utf-8", errors="replace")
-    except Exception as error:
+    except Exception as error:  # noqa: BLE001 - document/format boundary: report the failure, keep the workspace
         raise GrobidError(f"GROBID request failed ({endpoint}): {error}") from error
 
 

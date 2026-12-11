@@ -73,7 +73,7 @@ def project_root(store: Any, project_id: str) -> Path:
         raise ProjectPathError("invalid project id")
     try:
         project = store.get_project(project_id)
-    except Exception as error:  # StoreError or KeyError: no such project
+    except Exception as error:  # StoreError or KeyError: no such project  # noqa: BLE001 - long-running loop: telemetry or one node must not stop the run
         raise ProjectPathError(f"unknown project: {project_id}") from error
     root = Path(str(project["root"]))
     if not root.exists():

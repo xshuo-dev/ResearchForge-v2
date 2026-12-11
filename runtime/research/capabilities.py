@@ -50,7 +50,7 @@ def _require_project(ctx: Context, project_id: str) -> dict[str, Any]:
         raise CapabilityError("project_id is required")
     try:
         return ctx.store.get_project(project_id)
-    except Exception as error:  # StoreError for an unknown project
+    except Exception as error:  # StoreError for an unknown project  # noqa: BLE001 - best-effort step: the failure is surfaced by the caller
         raise CapabilityError(f"no project with id {project_id!r}: {error}") from error
 
 

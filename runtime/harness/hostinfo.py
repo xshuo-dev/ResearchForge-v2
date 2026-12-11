@@ -30,7 +30,7 @@ def _cpu_name() -> str | None:
         )
         value = out.stdout.strip()
         return value.splitlines()[0] if value else None
-    except Exception:
+    except Exception:  # noqa: BLE001 - long-running loop: telemetry or one node must not stop the run
         return None
 
 
@@ -65,7 +65,7 @@ def _gpu() -> list[dict[str, Any]]:
             }
             for row in rows
         ]
-    except Exception:
+    except Exception:  # noqa: BLE001 - long-running loop: telemetry or one node must not stop the run
         return []
 
 
@@ -75,7 +75,7 @@ def describe() -> dict[str, Any]:
     try:
         usage = psutil.disk_usage(os.getcwd())
         disk = {"totalBytes": usage.total, "freeBytes": usage.free}
-    except Exception:
+    except Exception:  # noqa: BLE001 - long-running loop: telemetry or one node must not stop the run
         disk = None
     gpus = _gpu()
     return {

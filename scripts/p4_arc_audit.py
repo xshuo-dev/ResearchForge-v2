@@ -61,7 +61,7 @@ def github(slug: str) -> dict[str, Any]:
             status = response.status
     except urllib.error.HTTPError as exc:
         return {"slug": slug, "url": url, "status": exc.code, "found": False}
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:  # noqa: BLE001  # noqa: BLE001 - one-off probe: a failed step must not abort the run
         return {"slug": slug, "url": url, "error": f"{type(exc).__name__}: {exc}", "found": False}
     return {
         "slug": slug,

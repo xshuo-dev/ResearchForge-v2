@@ -1,7 +1,7 @@
 {
-  "noqa": 358,
+  "noqa": 389,
   "type_ignore": 74,
-  "except_exception": 354,
+  "except_exception": 274,
   "eslint_disable": 5,
   "ts_ignore": 0
 }

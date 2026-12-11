@@ -318,7 +318,7 @@ class DocumentImportService:
         try:
             pdf_path = _pdf_from_bytes(data)
             analysis = analyze_document(pdf_path)
-        except Exception as error:  # noqa: BLE001
+        except Exception as error:  # noqa: BLE001  # noqa: BLE001 - document/format boundary: report the failure, keep the workspace
             raise DocumentImportError(f"could not parse PDF: {error}") from error
         pages = [
             {
@@ -347,7 +347,7 @@ class DocumentImportService:
             raise DocumentImportError("python-docx is required to parse DOCX files") from error
         try:
             document = Document(io.BytesIO(data))
-        except Exception as error:  # noqa: BLE001
+        except Exception as error:  # noqa: BLE001  # noqa: BLE001 - document/format boundary: report the failure, keep the workspace
             raise DocumentImportError(f"could not parse DOCX: {error}") from error
         pages = [{"number": 1, "text": "\n".join(p.text for p in document.paragraphs), "printed": None}]
         tables = [

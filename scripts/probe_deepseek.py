@@ -48,7 +48,7 @@ def call(key: str, path: str, body: dict | None = None) -> dict:
     except urllib.error.HTTPError as error:
         return {"status": error.code, "elapsed_s": round(time.time() - started, 2),
                 "body": error.read().decode("utf-8", "replace")[:800]}
-    except Exception as error:  # noqa: BLE001
+    except Exception as error:  # noqa: BLE001  # noqa: BLE001 - one-off probe: a failed step must not abort the run
         return {"status": None, "elapsed_s": round(time.time() - started, 2), "error": f"{type(error).__name__}: {error}"}
 
 

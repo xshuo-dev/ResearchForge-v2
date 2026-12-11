@@ -168,14 +168,14 @@ def main() -> int:
         extensions = sidecar.call("GET", "/v1/extensions")[1]["registry"]
         report["registry"] = extensions
         report["ok"] = True
-    except Exception as error:  # noqa: BLE001
+    except Exception as error:  # noqa: BLE001  # noqa: BLE001 - one-off probe: a failed step must not abort the run
         report.setdefault("failures", []).append(f"{type(error).__name__}: {error}")
         report["ok"] = False
         raise
     finally:
         try:
             sidecar.stop()
-        except Exception:  # noqa: BLE001
+        except Exception:  # noqa: BLE001  # noqa: BLE001 - one-off probe: a failed step must not abort the run
             pass
         EVIDENCE.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
         print(json.dumps({"ok": report.get("ok"), "evidence": str(EVIDENCE), "sha16": sha16(EVIDENCE)}))

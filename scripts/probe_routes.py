@@ -55,7 +55,7 @@ def probe(key: str, base: str, model: str) -> dict:
             }
     except urllib.error.HTTPError as exc:
         return {"ok": False, "http_status": exc.code, "error_body": exc.read().decode("utf-8", "replace")[:220]}
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:  # noqa: BLE001  # noqa: BLE001 - one-off probe: a failed step must not abort the run
         return {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
 
 
@@ -67,7 +67,7 @@ def main() -> int:
     for env_name, base, model in CANDIDATES:
         try:
             ref = load_ref(env_name)
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:  # noqa: BLE001  # noqa: BLE001 - one-off probe: a failed step must not abort the run
             print(f"[SKIP] {env_name}: {type(exc).__name__}: {exc}")
             results.append({"env": env_name, "base_url": base, "model": model, "skipped": str(exc)})
             continue

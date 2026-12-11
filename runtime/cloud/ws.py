@@ -128,7 +128,7 @@ def register(container, app) -> NonceCache:
             await socket.send_json({"type": "error", "message": str(exc)})
             await socket.close(code=4400)
             return
-        except Exception as exc:  # pragma: no cover - unexpected transport failure
+        except Exception as exc:  # pragma: no cover - unexpected transport failure  # noqa: BLE001 - best-effort step: the failure is surfaced by the caller
             await socket.send_json({"type": "error", "message": f"{type(exc).__name__}: {exc}"})
             await socket.close(code=1011)
             return

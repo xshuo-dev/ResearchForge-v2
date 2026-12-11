@@ -35,7 +35,7 @@ def handle_research(sidecar: Any, method: str, parts: list[str], query: dict[str
             import json
 
             payload = json.loads(body.decode("utf-8"))
-        except Exception:  # noqa: BLE001
+        except Exception:  # noqa: BLE001  # noqa: BLE001 - sidecar boundary: an unexpected failure answers 500 and keeps serving
             return HTTPStatus.BAD_REQUEST, {"error": "body must be JSON"}
         if not isinstance(payload, dict):
             return HTTPStatus.BAD_REQUEST, {"error": "body must be a JSON object"}

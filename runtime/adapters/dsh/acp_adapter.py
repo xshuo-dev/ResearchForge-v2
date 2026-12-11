@@ -156,7 +156,7 @@ class DshAcpAgentRuntime:
             if loop.is_running():
                 return asyncio.run_coroutine_threadsafe(coro, loop).result(timeout=120.0)
             return loop.run_until_complete(coro)
-        except Exception as error:
+        except Exception as error:  # noqa: BLE001 - external process/format: a failure is reported, not fatal
             raise RuntimeError_(f"DSH ACP call failed: {type(error).__name__}: {error}") from error
 
     async def _aconnect(self) -> None:
@@ -206,7 +206,7 @@ class DshAcpAgentRuntime:
         """Run the long-lived ACP connection, recording any startup failure."""
         try:
             await self._aconnect()
-        except Exception as error:  # noqa: BLE001
+        except Exception as error:  # noqa: BLE001  # noqa: BLE001 - external process/format: a failure is reported, not fatal
             self._startup_error = error
 
     def _start_connection_thread(self) -> None:
@@ -361,9 +361,9 @@ class DshAcpAgentRuntime:
             if future is not None:
                 try:
                     future.result(timeout=20.0)
-                except Exception:  # noqa: BLE001
+                except Exception:  # noqa: BLE001  # noqa: BLE001 - external process/format: a failure is reported, not fatal
                     pass
-        except Exception:  # noqa: BLE001
+        except Exception:  # noqa: BLE001  # noqa: BLE001 - external process/format: a failure is reported, not fatal
             pass
         finally:
             # Mark the loop dead so _ensure_loop never hands this loop out again:
@@ -372,7 +372,7 @@ class DshAcpAgentRuntime:
                 self._loop_stopped = True
             try:
                 loop.call_soon_threadsafe(loop.stop)
-            except Exception:  # noqa: BLE001
+            except Exception:  # noqa: BLE001  # noqa: BLE001 - external process/format: a failure is reported, not fatal
                 pass
 
     # ------------------------------------------------------------------ helpers

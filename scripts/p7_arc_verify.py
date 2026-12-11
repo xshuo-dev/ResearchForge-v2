@@ -86,7 +86,7 @@ def run() -> dict:
 
     try:
         meta = json.loads(_get(API))
-    except Exception as error:  # network failure is reported, not hidden
+    except Exception as error:  # network failure is reported, not hidden  # noqa: BLE001 - one-off probe: a failed step must not abort the run
         return {"ok": False, "checks": {}, "detail": {"error": f"{type(error).__name__}: {error}"}}
 
     licence = meta.get("license") or {}
@@ -108,7 +108,7 @@ def run() -> dict:
 
     try:
         stages_source = _get(f"{RAW}/researchclaw/pipeline/stages.py").decode("utf-8", "replace")
-    except Exception as error:
+    except Exception as error:  # noqa: BLE001 - one-off probe: a failed step must not abort the run
         stages_source = ""
         detail["stagesError"] = f"{type(error).__name__}: {error}"
     names = re.findall(r"^\s{0,8}([A-Z][A-Z_0-9]{3,})\s*=\s*(\d+)", stages_source, re.M)
@@ -120,7 +120,7 @@ def run() -> dict:
 
     try:
         pyproject = _get(f"{RAW}/pyproject.toml").decode("utf-8", "replace")
-    except Exception as error:
+    except Exception as error:  # noqa: BLE001 - one-off probe: a failed step must not abort the run
         pyproject = ""
         detail["pyprojectError"] = f"{type(error).__name__}: {error}"
     checks["the_upstream_exposes_a_cli_entry_point"] = 'researchclaw = "researchclaw.cli:main"' in pyproject

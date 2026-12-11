@@ -15,6 +15,8 @@ Threat model for P0-C (and the rules that keep it honest):
 """
 from __future__ import annotations
 
+from .boundary import BOUNDARY_EXCEPTIONS
+
 import argparse
 import hmac
 import json
@@ -223,7 +225,7 @@ class Sidecar:
         # Reconcile DAGs orphaned by a previous sidecar process (honest state).
         try:
             self.dag.reconcile_orphaned_runs()
-        except Exception as error:  # noqa: BLE001 - startup must not depend on reconciliation
+        except BOUNDARY_EXCEPTIONS as error:  # boundary - startup must not depend on reconciliation
             sys.stderr.write("dag reconciliation skipped: " + type(error).__name__ + ": " + str(error) + "\n")
         self.pricing = PricingRegistry(store)
         self.director = ResearchDirector(
@@ -444,7 +446,7 @@ class Sidecar:
                     pages.append(page.extract_text() or "")
                 if page_count > 20:
                     note = f"only the first 20 of {page_count} pages were extracted"
-            except Exception as error:  # noqa: BLE001 - a broken PDF must not crash the sidecar
+            except BOUNDARY_EXCEPTIONS as error:  # boundary - a broken PDF must not crash the sidecar
                 note = f"could not read the PDF: {type(error).__name__}: {error}"
             text = "\n\n".join(pages)[:262144]
             return {"kind": "pdf", "rel": rel, "bytes": path.stat().st_size, "pages": page_count,
@@ -474,7 +476,7 @@ class Sidecar:
     def apply_approval(self, approval_id: str, decision: str, note: str) -> tuple[int, dict[str, Any]]:
         try:
             current = self.store.get_approval(approval_id)
-        except Exception:
+        except BOUNDARY_EXCEPTIONS:  # boundary - policy: runtime/sidecar/boundary.py
             return HTTPStatus.NOT_FOUND, {"error": f"unknown approval {approval_id}"}
         if current["decision"] != "pending":
             return HTTPStatus.OK, {"approval": current, "applied": False, "reason": "already decided"}
@@ -563,7 +565,7 @@ class Sidecar:
         if len(parts) == 3 and parts[1] == "conversations" and method == "GET":
             try:
                 conversation = self.store.get_conversation(parts[2])
-            except Exception:
+            except BOUNDARY_EXCEPTIONS:  # boundary - policy: runtime/sidecar/boundary.py
                 return HTTPStatus.NOT_FOUND, {"error": f"unknown conversation {parts[2]}"}
             conversation["messages"] = self.store.list_conversation_messages(parts[2])
             return HTTPStatus.OK, {"conversation": conversation}
@@ -619,7 +621,7 @@ class Sidecar:
                 )
             except (AgentError, RuntimeError_) as error:
                 return HTTPStatus.BAD_REQUEST, {"error": str(error)}
-            except Exception as error:  # noqa: BLE001 - report, never crash the sidecar
+            except BOUNDARY_EXCEPTIONS as error:  # boundary - report, never crash the sidecar
                 return HTTPStatus.INTERNAL_SERVER_ERROR, {"error": f"{type(error).__name__}: {error}"}
             started["agent"] = agent.describe()
             return HTTPStatus.OK, started
@@ -681,14 +683,14 @@ class Sidecar:
         if family == "tasks" and len(parts) > 2:
             try:
                 return str(self.store.get_task(parts[2])["project_id"])
-            except Exception:  # noqa: BLE001 - unknown task; the route answers 404
+            except BOUNDARY_EXCEPTIONS:  # boundary - unknown task; the route answers 404
                 return None
         if family == "dag" and len(parts) > 3 and parts[2] == "runs":
             try:
                 row = self.store.get_dag_run(parts[3])
                 if row is not None:
                     return str(row["project_id"])
-            except Exception:  # noqa: BLE001 - unknown run; the route answers 404
+            except BOUNDARY_EXCEPTIONS:  # boundary - unknown run; the route answers 404
                 return None
             return None
         if family == "approvals" and len(parts) > 2:
@@ -696,7 +698,7 @@ class Sidecar:
                 row = self.store.get_approval(parts[2])
                 if row is not None:
                     return str(self.store.get_task(row["task_id"])["project_id"])
-            except Exception:  # noqa: BLE001 - unknown approval; the route answers 404
+            except BOUNDARY_EXCEPTIONS:  # boundary - unknown approval; the route answers 404
                 return None
             return None
         if family == "runs" and parts[1:] == ["runs"] and body:
@@ -713,7 +715,7 @@ class Sidecar:
         """Read the durable shell-capability setting (default: off)."""
         try:
             return str(self.store.get_setting("harness.allow_shell", "0") or "0") == "1"
-        except Exception:  # noqa: BLE001 - unknown state must mean "not enabled"
+        except BOUNDARY_EXCEPTIONS:  # boundary - unknown state must mean "not enabled"
             return False
 
     def handle(
@@ -857,7 +859,7 @@ class Handler(BaseHTTPRequestHandler):
         task_id = (query.get("task") or [""])[0]
         try:
             task = self.sidecar.store.get_task(task_id)
-        except Exception:
+        except BOUNDARY_EXCEPTIONS:  # boundary - policy: runtime/sidecar/boundary.py
             self._send(HTTPStatus.NOT_FOUND, {"error": "unknown task"})
             return
         principal = self.headers.get("X-RF-User", "")
@@ -918,7 +920,7 @@ class Handler(BaseHTTPRequestHandler):
                 task = None
                 try:
                     task = self.sidecar.store.get_task(task_id)
-                except Exception:
+                except BOUNDARY_EXCEPTIONS:  # boundary - policy: runtime/sidecar/boundary.py
                     task = None
                 if task and task.get("state") in {"completed", "failed", "cancelled", "failed_cancellation"}:
                     if not self.sidecar.runner.is_live_event(task_id):
@@ -948,7 +950,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         try:
             status, payload = self.sidecar.handle(method, self.path, body, principal)  # type: ignore[union-attr]
-        except Exception as error:  # pragma: no cover - defensive boundary
+        except BOUNDARY_EXCEPTIONS as error:  # boundary - policy: runtime/sidecar/boundary.py
             # Log the detail server-side; never echo exception types/messages
             # (which can carry SQL text or internal paths) to the client.
             sys.stderr.write(
@@ -1047,7 +1049,7 @@ def _rc13_literature_reader(config):
 
     try:
         config.require_key()
-    except Exception:  # noqa: BLE001 - no key means deterministic reader only
+    except BOUNDARY_EXCEPTIONS:  # boundary - no key means deterministic reader only
         return None
     return ModelLiteratureReader(config)
 
@@ -1103,7 +1105,7 @@ def _rc18_quality_gate(store):
             return QualityEvaluator(EvidenceGraphService(store)).evaluate(
                 project_id, paper_ref
             )
-        except Exception:  # noqa: BLE001 - scoring failure must not block the gate
+        except BOUNDARY_EXCEPTIONS:  # boundary - scoring failure must not block the gate
             return None
 
     try:
@@ -1264,7 +1266,7 @@ def serve(
         for runner in (Handler.sidecar.runner, Handler.sidecar.agent):
             try:
                 runner.shutdown("host process disappeared")
-            except Exception:  # noqa: BLE001
+            except BOUNDARY_EXCEPTIONS:  # boundary - policy: runtime/sidecar/boundary.py
                 pass
         server.shutdown()
 

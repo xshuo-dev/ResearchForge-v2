@@ -5,6 +5,8 @@ Returns (status, payload) when it owns the path, None otherwise.
 
 from __future__ import annotations
 
+from .boundary import BOUNDARY_EXCEPTIONS
+
 from typing import Any
 
 from . import server as _server
@@ -130,7 +132,7 @@ def handle(server: Any, method: str, parts: list[str], query: dict[str, list[str
         value = str(payload.get("value") or "")
         try:
             server.secrets.put(parts[2], name, value)
-        except Exception as error:  # SecretError and friends
+        except BOUNDARY_EXCEPTIONS as error:  # boundary - policy: runtime/sidecar/boundary.py
             return HTTPStatus.BAD_REQUEST, {"error": str(error)}
         server.store.audit("mcp_secret_stored", {"server": parts[2], "name": name})
         return HTTPStatus.OK, {"server": parts[2], "stored": name, "names": server.secrets.names(parts[2])}

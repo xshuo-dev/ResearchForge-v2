@@ -194,7 +194,7 @@ class GuardedLLM:
         if total > 0:
             try:
                 self._resource_budget.charge_request(self._task_id, total)
-            except Exception:
+            except Exception:  # noqa: BLE001 - best-effort step: the failure is surfaced by the caller
                 # A resource-budget charge that trips is already covered by the
                 # guard's settlement; do not turn a spent budget into a crash.
                 pass
@@ -230,7 +230,7 @@ class GuardedLLM:
         started = time.monotonic()
         try:
             response = getattr(self._llm, method)(*args, **kwargs)
-        except Exception as error:
+        except Exception as error:  # noqa: BLE001 - best-effort step: the failure is surfaced by the caller
             # A failed call must not consume budget it never spent, and the
             # reservation is returned so the agent can report the real cause.
             self._guard.release(decision.request_id, task_id=self._task_id,
@@ -303,7 +303,7 @@ class GuardedLLM:
         started = time.monotonic()
         try:
             response = await getattr(self._llm, method)(*args, **kwargs)
-        except Exception as error:
+        except Exception as error:  # noqa: BLE001 - best-effort step: the failure is surfaced by the caller
             self._guard.release(decision.request_id, task_id=self._task_id,
                                 reason=f"call failed: {type(error).__name__}")
             self._auditor.record(

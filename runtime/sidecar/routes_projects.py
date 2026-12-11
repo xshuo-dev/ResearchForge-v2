@@ -6,6 +6,8 @@ the caller then continues with the branches that stayed in server.py.
 
 from __future__ import annotations
 
+from .boundary import BOUNDARY_EXCEPTIONS
+
 from typing import Any
 
 from . import server as _server
@@ -124,7 +126,7 @@ def handle(server: Any, method: str, parts: list[str], query: dict[str, list[str
             )
         except ProjectError as error:
             return HTTPStatus.BAD_REQUEST, {"error": str(error)}
-        except Exception:
+        except BOUNDARY_EXCEPTIONS:  # boundary - policy: runtime/sidecar/boundary.py
             return HTTPStatus.NOT_FOUND, {"error": f"unknown project {parts[2]}"}
         return HTTPStatus.OK, {"project": project}
 
@@ -151,14 +153,14 @@ def handle(server: Any, method: str, parts: list[str], query: dict[str, list[str
             )
         except ProjectError as error:
             return HTTPStatus.BAD_REQUEST, {"error": str(error)}
-        except Exception:
+        except BOUNDARY_EXCEPTIONS:  # boundary - policy: runtime/sidecar/boundary.py
             return HTTPStatus.NOT_FOUND, {"error": f"unknown project {parts[2]}"}
         return HTTPStatus.OK, {"project": project}
 
     if len(parts) == 4 and parts[1] == "projects" and parts[3] == "plan" and method == "GET":
         try:
             return HTTPStatus.OK, {"plan": server.projects_service.get_research_plan(parts[2])}
-        except Exception:
+        except BOUNDARY_EXCEPTIONS:  # boundary - policy: runtime/sidecar/boundary.py
             return HTTPStatus.NOT_FOUND, {"error": f"unknown project {parts[2]}"}
 
     if len(parts) == 4 and parts[1] == "projects" and parts[3] == "phases" and method == "GET":
@@ -166,7 +168,7 @@ def handle(server: Any, method: str, parts: list[str], query: dict[str, list[str
             return HTTPStatus.OK, {
                 "phases": server.projects_service.list_phases(parts[2])
             }
-        except Exception:
+        except BOUNDARY_EXCEPTIONS:  # boundary - policy: runtime/sidecar/boundary.py
             return HTTPStatus.NOT_FOUND, {"error": f"unknown project {parts[2]}"}
 
     if len(parts) == 4 and parts[1] == "projects" and parts[3] == "milestones" and method == "GET":
@@ -174,7 +176,7 @@ def handle(server: Any, method: str, parts: list[str], query: dict[str, list[str
             return HTTPStatus.OK, {
                 "milestones": server.projects_service.list_milestones(parts[2])
             }
-        except Exception:
+        except BOUNDARY_EXCEPTIONS:  # boundary - policy: runtime/sidecar/boundary.py
             return HTTPStatus.NOT_FOUND, {"error": f"unknown project {parts[2]}"}
 
     # RC9.3 knowledge base / literature collection routes.
@@ -183,7 +185,7 @@ def handle(server: Any, method: str, parts: list[str], query: dict[str, list[str
             return HTTPStatus.OK, {
                 "knowledgeBase": server.projects_service.get_knowledge_base(parts[2])
             }
-        except Exception:
+        except BOUNDARY_EXCEPTIONS:  # boundary - policy: runtime/sidecar/boundary.py
             return HTTPStatus.NOT_FOUND, {"error": f"unknown project {parts[2]}"}
 
     if len(parts) == 4 and parts[1] == "projects" and parts[3] == "collect" and method == "POST":
@@ -202,7 +204,7 @@ def handle(server: Any, method: str, parts: list[str], query: dict[str, list[str
             )
         except ProjectError as error:
             return HTTPStatus.BAD_REQUEST, {"error": str(error)}
-        except Exception:
+        except BOUNDARY_EXCEPTIONS:  # boundary - policy: runtime/sidecar/boundary.py
             return HTTPStatus.NOT_FOUND, {"error": f"unknown project {parts[2]}"}
         return HTTPStatus.OK, {"item": item}
 
@@ -211,7 +213,7 @@ def handle(server: Any, method: str, parts: list[str], query: dict[str, list[str
             server.projects_service.remove_from_collection(parts[2], parts[4])
         except ProjectError as error:
             return HTTPStatus.BAD_REQUEST, {"error": str(error)}
-        except Exception:
+        except BOUNDARY_EXCEPTIONS:  # boundary - policy: runtime/sidecar/boundary.py
             return HTTPStatus.NOT_FOUND, {"error": f"unknown collection item {parts[4]}"}
         return HTTPStatus.OK, {"removed": parts[4]}
 
@@ -223,7 +225,7 @@ def handle(server: Any, method: str, parts: list[str], query: dict[str, list[str
             )
         except ProjectError as error:
             return HTTPStatus.BAD_REQUEST, {"error": str(error)}
-        except Exception:
+        except BOUNDARY_EXCEPTIONS:  # boundary - policy: runtime/sidecar/boundary.py
             return HTTPStatus.NOT_FOUND, {"error": f"unknown collection item {parts[4]}"}
         return HTTPStatus.OK, {"item": item}
 
@@ -255,7 +257,7 @@ def handle(server: Any, method: str, parts: list[str], query: dict[str, list[str
                 ))
             server.store.audit("zotero_import", {"projectId": parts[2], "imported": len(added), "skipped": len(skipped)})
             return HTTPStatus.OK, {"imported": len(added), "skipped": skipped, "items": added}
-        except Exception as error:  # noqa: BLE001 - ZoteroError/ProjectError carry real reasons
+        except BOUNDARY_EXCEPTIONS as error:  # boundary - ZoteroError/ProjectError carry real reasons
             return HTTPStatus.BAD_REQUEST, {"error": str(error)}
 
     if len(parts) == 5 and parts[1] == "projects" and parts[3] == "zotero" and parts[4] == "export" and method == "GET":
@@ -263,14 +265,14 @@ def handle(server: Any, method: str, parts: list[str], query: dict[str, list[str
             from runtime.thesis.zotero import to_csl_json  # type: ignore
             rows = server.projects_service.list_collection(parts[2])
             return HTTPStatus.OK, {"format": "csl-json", "text": to_csl_json(rows), "records": len(rows)}
-        except Exception as error:  # noqa: BLE001
+        except BOUNDARY_EXCEPTIONS as error:  # boundary - policy: runtime/sidecar/boundary.py
             return HTTPStatus.BAD_REQUEST, {"error": str(error)}
 
     if len(parts) == 5 and parts[1] == "projects" and parts[3] == "grobid" and parts[4] == "status" and method == "GET":
         try:
             from runtime.thesis.grobid import available  # type: ignore
             return HTTPStatus.OK, {"available": available(), "configured": bool(os.environ.get("RF_GROBID_URL", "").strip())}
-        except Exception as error:  # noqa: BLE001
+        except BOUNDARY_EXCEPTIONS as error:  # boundary - policy: runtime/sidecar/boundary.py
             return HTTPStatus.BAD_REQUEST, {"error": str(error)}
 
     if len(parts) == 5 and parts[1] == "projects" and parts[3] == "retrieval" and parts[4] == "index" and method == "POST":
@@ -283,7 +285,7 @@ def handle(server: Any, method: str, parts: list[str], query: dict[str, list[str
             result = server.retrieval.index_many(parts[2], kind, chunks)
             server.store.audit("semantic_index", {"projectId": parts[2], "kind": kind, "count": len(chunks)})
             return HTTPStatus.OK, result
-        except Exception as error:  # noqa: BLE001
+        except BOUNDARY_EXCEPTIONS as error:  # boundary - policy: runtime/sidecar/boundary.py
             return HTTPStatus.BAD_REQUEST, {"error": str(error)}
 
     if len(parts) == 5 and parts[1] == "projects" and parts[3] == "retrieval" and parts[4] == "search" and method == "POST":
@@ -296,7 +298,7 @@ def handle(server: Any, method: str, parts: list[str], query: dict[str, list[str
         try:
             result = server.retrieval.search(parts[2], kind, query, limit=int(payload.get("limit", 8) or 8), texts=texts)
             return HTTPStatus.OK, result
-        except Exception as error:  # noqa: BLE001
+        except BOUNDARY_EXCEPTIONS as error:  # boundary - policy: runtime/sidecar/boundary.py
             return HTTPStatus.BAD_REQUEST, {"error": str(error)}
 
     # RC13 literature search / DOI / search-history routes.
@@ -314,7 +316,7 @@ def handle(server: Any, method: str, parts: list[str], query: dict[str, list[str
             )
         except ProjectError as error:
             return HTTPStatus.BAD_REQUEST, {"error": str(error)}
-        except Exception:
+        except BOUNDARY_EXCEPTIONS:  # boundary - policy: runtime/sidecar/boundary.py
             return HTTPStatus.NOT_FOUND, {"error": f"unknown project {parts[2]}"}
         return HTTPStatus.OK, {"search": result}
 
@@ -329,7 +331,7 @@ def handle(server: Any, method: str, parts: list[str], query: dict[str, list[str
             )
         except ProjectError as error:
             return HTTPStatus.BAD_REQUEST, {"error": str(error)}
-        except Exception:
+        except BOUNDARY_EXCEPTIONS:  # boundary - policy: runtime/sidecar/boundary.py
             return HTTPStatus.NOT_FOUND, {"error": f"unknown project {parts[2]}"}
         return HTTPStatus.OK, {"fetch": result}
 
@@ -337,7 +339,7 @@ def handle(server: Any, method: str, parts: list[str], query: dict[str, list[str
         try:
             history_limit = int(query.get("limit", ["100"])[0] or 100)
             history = server.projects_service.list_search_history(parts[2], limit=history_limit)
-        except Exception:
+        except BOUNDARY_EXCEPTIONS:  # boundary - policy: runtime/sidecar/boundary.py
             return HTTPStatus.NOT_FOUND, {"error": f"unknown project {parts[2]}"}
         return HTTPStatus.OK, {"history": history}
 
@@ -353,7 +355,7 @@ def handle(server: Any, method: str, parts: list[str], query: dict[str, list[str
         encoded = str(payload.get("data", ""))
         try:
             data = base64.b64decode(encoded, validate=True)
-        except Exception as error:
+        except BOUNDARY_EXCEPTIONS as error:  # boundary - policy: runtime/sidecar/boundary.py
             return HTTPStatus.BAD_REQUEST, {"error": f"invalid base64 document: {error}"}
         try:
             result = server.document_import.import_document(
@@ -366,7 +368,7 @@ def handle(server: Any, method: str, parts: list[str], query: dict[str, list[str
             )
         except ProjectError as error:
             return HTTPStatus.BAD_REQUEST, {"error": str(error)}
-        except Exception as error:
+        except BOUNDARY_EXCEPTIONS as error:  # boundary - policy: runtime/sidecar/boundary.py
             return HTTPStatus.BAD_REQUEST, {"error": f"{type(error).__name__}: {error}"}
         return HTTPStatus.OK, {"document": result.describe()}
 
@@ -381,7 +383,7 @@ def handle(server: Any, method: str, parts: list[str], query: dict[str, list[str
             )
         except ProjectError as error:
             return HTTPStatus.BAD_REQUEST, {"error": str(error)}
-        except Exception:
+        except BOUNDARY_EXCEPTIONS:  # boundary - policy: runtime/sidecar/boundary.py
             return HTTPStatus.NOT_FOUND, {"error": f"unknown collection item {parts[4]}"}
         return HTTPStatus.OK, {"reading": reading}
 
@@ -402,7 +404,7 @@ def handle(server: Any, method: str, parts: list[str], query: dict[str, list[str
                 return HTTPStatus.OK, {"note": entry}
         except ProjectError as error:
             return HTTPStatus.BAD_REQUEST, {"error": str(error)}
-        except Exception:
+        except BOUNDARY_EXCEPTIONS:  # boundary - policy: runtime/sidecar/boundary.py
             return HTTPStatus.NOT_FOUND, {"error": f"unknown collection item {parts[4]}"}
 
     if len(parts) == 7 and parts[1] == "projects" and parts[3] == "collect" and parts[5] == "notes":
@@ -420,7 +422,7 @@ def handle(server: Any, method: str, parts: list[str], query: dict[str, list[str
                 return HTTPStatus.OK, {"removed": parts[6]}
         except ProjectError as error:
             return HTTPStatus.BAD_REQUEST, {"error": str(error)}
-        except Exception:
+        except BOUNDARY_EXCEPTIONS:  # boundary - policy: runtime/sidecar/boundary.py
             return HTTPStatus.NOT_FOUND, {"error": f"unknown note {parts[6]}"}
 
     # RC16 data analysis routes: dataset import, isolated analysis, statistics, runs, artifacts.
@@ -428,7 +430,7 @@ def handle(server: Any, method: str, parts: list[str], query: dict[str, list[str
         if method == "GET":
             try:
                 items = server.data_analysis.list_datasets(parts[2])
-            except Exception:
+            except BOUNDARY_EXCEPTIONS:  # boundary - policy: runtime/sidecar/boundary.py
                 return HTTPStatus.NOT_FOUND, {"error": f"unknown project {parts[2]}"}
             return HTTPStatus.OK, {"datasets": items}
         if method == "POST":
@@ -437,7 +439,7 @@ def handle(server: Any, method: str, parts: list[str], query: dict[str, list[str
             encoded = str(payload.get("data", ""))
             try:
                 raw = base64.b64decode(encoded, validate=True)
-            except Exception as error:
+            except BOUNDARY_EXCEPTIONS as error:  # boundary - policy: runtime/sidecar/boundary.py
                 return HTTPStatus.BAD_REQUEST, {"error": f"invalid base64 dataset: {error}"}
             try:
                 record = server.data_analysis.import_dataset(
@@ -449,7 +451,7 @@ def handle(server: Any, method: str, parts: list[str], query: dict[str, list[str
                 )
             except ProjectError as error:
                 return HTTPStatus.BAD_REQUEST, {"error": str(error)}
-            except Exception as error:
+            except BOUNDARY_EXCEPTIONS as error:  # boundary - policy: runtime/sidecar/boundary.py
                 return HTTPStatus.BAD_REQUEST, {"error": f"{type(error).__name__}: {error}"}
             return HTTPStatus.OK, {"dataset": record}
 
@@ -465,7 +467,7 @@ def handle(server: Any, method: str, parts: list[str], query: dict[str, list[str
             )
         except ProjectError as error:
             return HTTPStatus.BAD_REQUEST, {"error": str(error)}
-        except Exception as error:
+        except BOUNDARY_EXCEPTIONS as error:  # boundary - policy: runtime/sidecar/boundary.py
             return HTTPStatus.BAD_REQUEST, {"error": f"{type(error).__name__}: {error}"}
         return HTTPStatus.OK, {"run": run}
 
@@ -498,7 +500,7 @@ def handle(server: Any, method: str, parts: list[str], query: dict[str, list[str
                 return HTTPStatus.BAD_REQUEST, {"error": f"unknown stats_kind: {stats_kind}"}
         except ProjectError as error:
             return HTTPStatus.BAD_REQUEST, {"error": str(error)}
-        except Exception as error:
+        except BOUNDARY_EXCEPTIONS as error:  # boundary - policy: runtime/sidecar/boundary.py
             return HTTPStatus.BAD_REQUEST, {"error": f"{type(error).__name__}: {error}"}
         return HTTPStatus.OK, {"run": run}
 
@@ -507,7 +509,7 @@ def handle(server: Any, method: str, parts: list[str], query: dict[str, list[str
             runs = server.data_analysis.list_runs(
                 parts[2], dataset_id=(query.get("dataset_id", [None])[0] or None)
             )
-        except Exception:
+        except BOUNDARY_EXCEPTIONS:  # boundary - policy: runtime/sidecar/boundary.py
             return HTTPStatus.NOT_FOUND, {"error": f"unknown project {parts[2]}"}
         return HTTPStatus.OK, {"runs": runs}
 
@@ -516,7 +518,7 @@ def handle(server: Any, method: str, parts: list[str], query: dict[str, list[str
             analysis_artifacts = server.data_analysis.list_artifacts(
                 parts[2], run_id=(query.get("run_id", [None])[0] or None)
             )
-        except Exception:
+        except BOUNDARY_EXCEPTIONS:  # boundary - policy: runtime/sidecar/boundary.py
             return HTTPStatus.NOT_FOUND, {"error": f"unknown project {parts[2]}"}
         return HTTPStatus.OK, {"artifacts": analysis_artifacts}
 
@@ -524,13 +526,13 @@ def handle(server: Any, method: str, parts: list[str], query: dict[str, list[str
     if len(parts) == 4 and parts[1] == "projects" and parts[3] == "progress" and method == "GET":
         try:
             return HTTPStatus.OK, {"progress": server.projects_service.get_progress(parts[2])}
-        except Exception:
+        except BOUNDARY_EXCEPTIONS:  # boundary - policy: runtime/sidecar/boundary.py
             return HTTPStatus.NOT_FOUND, {"error": f"unknown project {parts[2]}"}
 
     if len(parts) == 4 and parts[1] == "projects" and parts[3] == "logs" and method == "GET":
         try:
             return HTTPStatus.OK, {"logs": server.projects_service.list_logs(parts[2])}
-        except Exception:
+        except BOUNDARY_EXCEPTIONS:  # boundary - policy: runtime/sidecar/boundary.py
             return HTTPStatus.NOT_FOUND, {"error": f"unknown project {parts[2]}"}
 
     if len(parts) == 4 and parts[1] == "projects" and parts[3] == "log" and method == "POST":
@@ -544,7 +546,7 @@ def handle(server: Any, method: str, parts: list[str], query: dict[str, list[str
             )
         except ProjectError as error:
             return HTTPStatus.BAD_REQUEST, {"error": str(error)}
-        except Exception:
+        except BOUNDARY_EXCEPTIONS:  # boundary - policy: runtime/sidecar/boundary.py
             return HTTPStatus.NOT_FOUND, {"error": f"unknown project {parts[2]}"}
         return HTTPStatus.OK, {"entry": entry}
 
@@ -554,7 +556,7 @@ def handle(server: Any, method: str, parts: list[str], query: dict[str, list[str
             return HTTPStatus.OK, {"project": server.projects_service.export_project(parts[2])}
         except ProjectError as error:
             return HTTPStatus.BAD_REQUEST, {"error": str(error)}
-        except Exception:
+        except BOUNDARY_EXCEPTIONS:  # boundary - policy: runtime/sidecar/boundary.py
             return HTTPStatus.NOT_FOUND, {"error": f"unknown project {parts[2]}"}
 
     if len(parts) == 3 and parts[1] == "projects" and parts[2] == "import" and method == "POST":
@@ -581,7 +583,7 @@ def handle(server: Any, method: str, parts: list[str], query: dict[str, list[str
             )
         except ProjectError as error:
             return HTTPStatus.BAD_REQUEST, {"error": str(error)}
-        except Exception:
+        except BOUNDARY_EXCEPTIONS:  # boundary - policy: runtime/sidecar/boundary.py
             return HTTPStatus.NOT_FOUND, {"error": f"unknown project {parts[2]}"}
         return HTTPStatus.OK, {"project": project}
 
@@ -592,7 +594,7 @@ def handle(server: Any, method: str, parts: list[str], query: dict[str, list[str
             )
         except ProjectError as error:
             return HTTPStatus.BAD_REQUEST, {"error": str(error)}
-        except Exception:
+        except BOUNDARY_EXCEPTIONS:  # boundary - policy: runtime/sidecar/boundary.py
             return HTTPStatus.NOT_FOUND, {"error": f"unknown project {parts[2]}"}
         return HTTPStatus.OK, {"snapshot": snapshot}
 
@@ -601,7 +603,7 @@ def handle(server: Any, method: str, parts: list[str], query: dict[str, list[str
             return HTTPStatus.OK, {
                 "snapshots": server.projects_service.list_snapshots(parts[2])
             }
-        except Exception:
+        except BOUNDARY_EXCEPTIONS:  # boundary - policy: runtime/sidecar/boundary.py
             return HTTPStatus.NOT_FOUND, {"error": f"unknown project {parts[2]}"}
 
     if len(parts) == 6 and parts[1] == "projects" and parts[3] == "snapshot" and parts[5] == "restore" and method == "POST":
@@ -609,14 +611,14 @@ def handle(server: Any, method: str, parts: list[str], query: dict[str, list[str
             project = server.projects_service.restore_snapshot(parts[2], parts[4])
         except ProjectError as error:
             return HTTPStatus.BAD_REQUEST, {"error": str(error)}
-        except Exception:
+        except BOUNDARY_EXCEPTIONS:  # boundary - policy: runtime/sidecar/boundary.py
             return HTTPStatus.NOT_FOUND, {"error": f"unknown snapshot {parts[4]}"}
         return HTTPStatus.OK, {"project": project}
 
     if len(parts) == 4 and parts[1] == "projects" and parts[3] == "versions" and method == "GET":
         try:
             return HTTPStatus.OK, {"versions": server.projects_service.list_versions(parts[2])}
-        except Exception:
+        except BOUNDARY_EXCEPTIONS:  # boundary - policy: runtime/sidecar/boundary.py
             return HTTPStatus.NOT_FOUND, {"error": f"unknown project {parts[2]}"}
 
     if len(parts) == 4 and parts[1] == "projects" and parts[3] == "archive" and method == "POST":
@@ -625,7 +627,7 @@ def handle(server: Any, method: str, parts: list[str], query: dict[str, list[str
             project = server.projects_service.archive_project(parts[2])
         except ProjectError as error:
             return HTTPStatus.BAD_REQUEST, {"error": str(error)}
-        except Exception:
+        except BOUNDARY_EXCEPTIONS:  # boundary - policy: runtime/sidecar/boundary.py
             return HTTPStatus.NOT_FOUND, {"error": f"unknown project {parts[2]}"}
         return HTTPStatus.OK, {"project": project}
 
@@ -639,14 +641,14 @@ def handle(server: Any, method: str, parts: list[str], query: dict[str, list[str
             clone = server.projects_service.clone_project(source_id, name=str(payload.get("name", "")))
         except ProjectError as error:
             return HTTPStatus.BAD_REQUEST, {"error": str(error)}
-        except Exception:
+        except BOUNDARY_EXCEPTIONS:  # boundary - policy: runtime/sidecar/boundary.py
             return HTTPStatus.NOT_FOUND, {"error": f"unknown project {source_id}"}
         return HTTPStatus.OK, {"project": clone}
 
     if len(parts) == 4 and parts[1] == "projects" and parts[3] == "context" and method == "GET":
         try:
             return HTTPStatus.OK, {"context": server.projects_service.project_context(parts[2])}
-        except Exception:
+        except BOUNDARY_EXCEPTIONS:  # boundary - policy: runtime/sidecar/boundary.py
             return HTTPStatus.NOT_FOUND, {"error": f"unknown project {parts[2]}"}
 
     if len(parts) == 4 and parts[1] == "projects" and parts[3] == "memory" and method == "GET":
@@ -655,7 +657,7 @@ def handle(server: Any, method: str, parts: list[str], query: dict[str, list[str
             return HTTPStatus.OK, {
                 "memories": server.projects_service.list_memories(parts[2], kind=kind or None)
             }
-        except Exception:
+        except BOUNDARY_EXCEPTIONS:  # boundary - policy: runtime/sidecar/boundary.py
             return HTTPStatus.NOT_FOUND, {"error": f"unknown project {parts[2]}"}
 
     if len(parts) == 4 and parts[1] == "projects" and parts[3] == "memory" and method == "POST":
@@ -669,7 +671,7 @@ def handle(server: Any, method: str, parts: list[str], query: dict[str, list[str
             )
         except ProjectError as error:
             return HTTPStatus.BAD_REQUEST, {"error": str(error)}
-        except Exception:
+        except BOUNDARY_EXCEPTIONS:  # boundary - policy: runtime/sidecar/boundary.py
             return HTTPStatus.NOT_FOUND, {"error": f"unknown project {parts[2]}"}
         return HTTPStatus.OK, {"memory": memory}
 
@@ -682,7 +684,7 @@ def handle(server: Any, method: str, parts: list[str], query: dict[str, list[str
             )
         except ProjectError as error:
             return HTTPStatus.BAD_REQUEST, {"error": str(error)}
-        except Exception:
+        except BOUNDARY_EXCEPTIONS:  # boundary - policy: runtime/sidecar/boundary.py
             return HTTPStatus.NOT_FOUND, {"error": f"unknown project memory {parts[4]}"}
         return HTTPStatus.OK, {"memory": memory}
 
@@ -692,7 +694,7 @@ def handle(server: Any, method: str, parts: list[str], query: dict[str, list[str
             return HTTPStatus.OK, {
                 "risks": server.projects_service.list_risks(parts[2], status=status or None)
             }
-        except Exception:
+        except BOUNDARY_EXCEPTIONS:  # boundary - policy: runtime/sidecar/boundary.py
             return HTTPStatus.NOT_FOUND, {"error": f"unknown project {parts[2]}"}
 
     if len(parts) == 4 and parts[1] == "projects" and parts[3] == "risks" and method == "POST":
@@ -706,7 +708,7 @@ def handle(server: Any, method: str, parts: list[str], query: dict[str, list[str
             )
         except ProjectError as error:
             return HTTPStatus.BAD_REQUEST, {"error": str(error)}
-        except Exception:
+        except BOUNDARY_EXCEPTIONS:  # boundary - policy: runtime/sidecar/boundary.py
             return HTTPStatus.NOT_FOUND, {"error": f"unknown project {parts[2]}"}
         return HTTPStatus.OK, {"risk": risk}
 
@@ -718,7 +720,7 @@ def handle(server: Any, method: str, parts: list[str], query: dict[str, list[str
             )
         except ProjectError as error:
             return HTTPStatus.BAD_REQUEST, {"error": str(error)}
-        except Exception:
+        except BOUNDARY_EXCEPTIONS:  # boundary - policy: runtime/sidecar/boundary.py
             return HTTPStatus.NOT_FOUND, {"error": f"unknown project risk {parts[4]}"}
         return HTTPStatus.OK, {"risk": risk}
 
@@ -726,7 +728,7 @@ def handle(server: Any, method: str, parts: list[str], query: dict[str, list[str
         try:
             progress = server.projects_service.get_progress(parts[2])
             return HTTPStatus.OK, {"budget": progress["budget"]}
-        except Exception:
+        except BOUNDARY_EXCEPTIONS:  # boundary - policy: runtime/sidecar/boundary.py
             return HTTPStatus.NOT_FOUND, {"error": f"unknown project {parts[2]}"}
 
     if len(parts) == 4 and parts[1] == "projects" and parts[3] == "pdf" and method == "GET":

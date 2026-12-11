@@ -111,7 +111,7 @@ def load(source: pathlib.Path, *, master_key: bytes) -> dict:
         raise BackupError(f"backup file cannot be read: {type(exc).__name__}") from exc
     try:
         return json.loads(Sealer(key=master_key).open(sealed))
-    except Exception as exc:  # tampered or wrong key
+    except Exception as exc:  # tampered or wrong key  # noqa: BLE001 - best-effort step: the failure is surfaced by the caller
         raise BackupError(f"backup cannot be opened: {type(exc).__name__}") from exc
 
 

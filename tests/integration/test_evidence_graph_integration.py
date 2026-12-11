@@ -357,7 +357,7 @@ def test_concurrent_writes_keep_graph_consistent(store: Store):
                 graph.link_evidence_source(f"p{index}", ev["evidence_id"], src["source_id"])
                 graph.link_evidence_locator(f"p{index}", ev["evidence_id"], loc["locator_id"])
                 graph.link_claim_evidence(f"p{index}", claim["claim_id"], ev["evidence_id"], "support")
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:  # noqa: BLE001  # noqa: BLE001 - best-effort step: the failure is surfaced by the caller
             errors.append(exc)
 
     threads = [threading.Thread(target=worker, args=(i,)) for i in range(6)]

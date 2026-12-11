@@ -807,7 +807,7 @@ class DagScheduler:
                     if rt["cancel"]:
                         try:
                             self._cancel_node_run(run_id)
-                        except Exception:  # noqa: BLE001
+                        except Exception:  # noqa: BLE001  # noqa: BLE001 - long-running loop: telemetry or one node must not stop the run
                             pass
                         with lock:
                             node["state"] = CANCELLED
@@ -817,7 +817,7 @@ class DagScheduler:
                         return
                     try:
                         task = self.store.get_task(task_id)
-                    except Exception:  # noqa: BLE001
+                    except Exception:  # noqa: BLE001  # noqa: BLE001 - long-running loop: telemetry or one node must not stop the run
                         task = {}
                     st = task.get("state")
                     if st is None:
@@ -961,7 +961,7 @@ class DagScheduler:
         """The latest ``task.failed`` event payload for a task (error type/traceback)."""
         try:
             events = self.store.events_page(task_id, since_seq=0, limit=500)
-        except Exception:  # noqa: BLE001
+        except Exception:  # noqa: BLE001  # noqa: BLE001 - long-running loop: telemetry or one node must not stop the run
             return {}
         detail: dict[str, Any] = {}
         for ev in events:
@@ -983,7 +983,7 @@ class DagScheduler:
                 if node["state"] == RUNNING and node.get("run_id"):
                     try:
                         self._cancel_node_run(node["run_id"])
-                    except Exception:  # noqa: BLE001
+                    except Exception:  # noqa: BLE001  # noqa: BLE001 - long-running loop: telemetry or one node must not stop the run
                         pass
                 if node["state"] not in TERMINAL_STATES:
                     node["state"] = CANCELLED

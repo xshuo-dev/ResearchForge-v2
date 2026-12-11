@@ -160,7 +160,7 @@ def fetch_library_items(
     try:
         with opener(request, timeout=30) as response:  # noqa: S310 - fixed https host
             raw = response.read(8 * 1024 * 1024)
-    except Exception as error:
+    except Exception as error:  # noqa: BLE001 - document/format boundary: report the failure, keep the workspace
         raise ZoteroError(f"the Zotero API request failed: {error}") from error
     return parse_csl_json(raw)
 

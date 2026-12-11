@@ -1182,7 +1182,7 @@ class DurableTaskEngine:
                 worker_id=owner,
                 fencing_token=self._lease_tokens.get(task_id),
             )
-        except Exception:
+        except Exception:  # noqa: BLE001 - long-running loop: telemetry or one node must not stop the run
             self.release(task_id, worker_id=owner)
             raise
         return self.resume_plan(task_id, event_limit=event_limit)

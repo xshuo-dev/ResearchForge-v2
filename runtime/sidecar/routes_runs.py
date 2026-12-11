@@ -5,6 +5,8 @@ Returns (status, payload) when it owns the path, None otherwise.
 
 from __future__ import annotations
 
+from .boundary import BOUNDARY_EXCEPTIONS
+
 from typing import Any
 
 from . import server as _server
@@ -61,7 +63,7 @@ def handle(server: Any, method: str, parts: list[str], query: dict[str, list[str
             )
         except (AgentError, RuntimeError_) as error:
             return HTTPStatus.BAD_REQUEST, {"error": str(error)}
-        except Exception as error:  # noqa: BLE001 - report, never crash the sidecar
+        except BOUNDARY_EXCEPTIONS as error:  # boundary - report, never crash the sidecar
             return HTTPStatus.INTERNAL_SERVER_ERROR, {"error": f"{type(error).__name__}: {error}"}
         return HTTPStatus.OK, started
 
@@ -224,7 +226,7 @@ def handle(server: Any, method: str, parts: list[str], query: dict[str, list[str
             return HTTPStatus.BAD_REQUEST, {"error": str(error)}
         except KeyError as error:
             return HTTPStatus.BAD_REQUEST, {"error": str(error)}
-        except Exception as error:  # noqa: BLE001 - report, never crash the sidecar
+        except BOUNDARY_EXCEPTIONS as error:  # boundary - report, never crash the sidecar
             return HTTPStatus.INTERNAL_SERVER_ERROR, {"error": f"{type(error).__name__}: {error}"}
         return HTTPStatus.OK, result
 
@@ -235,14 +237,14 @@ def handle(server: Any, method: str, parts: list[str], query: dict[str, list[str
     if len(parts) == 4 and parts[1] == "dag" and parts[2] == "runs" and method == "GET":
         try:
             run = server.dag.get_run(parts[3])
-        except Exception:
+        except BOUNDARY_EXCEPTIONS:  # boundary - policy: runtime/sidecar/boundary.py
             return HTTPStatus.NOT_FOUND, {"error": f"unknown dag run {parts[3]}"}
         return HTTPStatus.OK, run
 
     if len(parts) == 5 and parts[1] == "dag" and parts[2] == "runs" and parts[4] == "cancel" and method == "POST":
         try:
             return HTTPStatus.OK, server.dag.cancel(parts[3])
-        except Exception as error:  # noqa: BLE001
+        except BOUNDARY_EXCEPTIONS as error:  # boundary - policy: runtime/sidecar/boundary.py
             return HTTPStatus.BAD_REQUEST, {"error": str(error)}
 
     if len(parts) == 5 and parts[1] == "dag" and parts[2] == "runs" and parts[4] == "pause" and method == "POST":
@@ -250,7 +252,7 @@ def handle(server: Any, method: str, parts: list[str], query: dict[str, list[str
             return HTTPStatus.OK, server.dag.pause(parts[3])
         except StoreError as error:
             return HTTPStatus.BAD_REQUEST, {"error": str(error)}
-        except Exception as error:  # noqa: BLE001
+        except BOUNDARY_EXCEPTIONS as error:  # boundary - policy: runtime/sidecar/boundary.py
             return HTTPStatus.BAD_REQUEST, {"error": str(error)}
 
     if len(parts) == 5 and parts[1] == "dag" and parts[2] == "runs" and parts[4] == "resume" and method == "POST":
@@ -258,7 +260,7 @@ def handle(server: Any, method: str, parts: list[str], query: dict[str, list[str
             return HTTPStatus.OK, server.dag.resume(parts[3])
         except StoreError as error:
             return HTTPStatus.BAD_REQUEST, {"error": str(error)}
-        except Exception as error:  # noqa: BLE001
+        except BOUNDARY_EXCEPTIONS as error:  # boundary - policy: runtime/sidecar/boundary.py
             return HTTPStatus.BAD_REQUEST, {"error": str(error)}
 
     if len(parts) == 7 and parts[1] == "dag" and parts[2] == "runs" and parts[4] == "nodes" and parts[6] == "approve" and method == "POST":
@@ -273,7 +275,7 @@ def handle(server: Any, method: str, parts: list[str], query: dict[str, list[str
             return HTTPStatus.BAD_REQUEST, {"error": str(error)}
         except KeyError as error:
             return HTTPStatus.NOT_FOUND, {"error": str(error)}
-        except Exception as error:  # noqa: BLE001
+        except BOUNDARY_EXCEPTIONS as error:  # boundary - policy: runtime/sidecar/boundary.py
             return HTTPStatus.BAD_REQUEST, {"error": str(error)}
         return HTTPStatus.OK, {"node": node}
 
@@ -294,14 +296,14 @@ def handle(server: Any, method: str, parts: list[str], query: dict[str, list[str
             )
         except StoreError as error:
             return HTTPStatus.BAD_REQUEST, {"error": str(error)}
-        except Exception:
+        except BOUNDARY_EXCEPTIONS:  # boundary - policy: runtime/sidecar/boundary.py
             return HTTPStatus.NOT_FOUND, {"error": f"unknown dag node {parts[5]}"}
         return HTTPStatus.OK, {"node": node}
 
     if len(parts) == 5 and parts[1] == "dag" and parts[2] == "runs" and parts[4] == "events" and method == "GET":
         try:
             run = server.dag.get_run(parts[3])
-        except Exception:
+        except BOUNDARY_EXCEPTIONS:  # boundary - policy: runtime/sidecar/boundary.py
             return HTTPStatus.NOT_FOUND, {"error": f"unknown dag run {parts[3]}"}
         dag = run["dag"]
         coord = dag.get("coord_task_id")
@@ -313,7 +315,7 @@ def handle(server: Any, method: str, parts: list[str], query: dict[str, list[str
             try:
                 events = server.store.events_page(coord, since_seq=since, limit=limit)
                 last_seq = server.store.last_seq(coord)
-            except Exception:
+            except BOUNDARY_EXCEPTIONS:  # boundary - policy: runtime/sidecar/boundary.py
                 events = []
         return HTTPStatus.OK, {
             "dagId": parts[3],

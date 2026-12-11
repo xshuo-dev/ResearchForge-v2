@@ -70,7 +70,7 @@ def verify_password(password: str, stored: str) -> bool:
             p=int(p),
             maxmem=SCRYPT_MAXMEM,
         )
-    except Exception:
+    except Exception:  # noqa: BLE001 - best-effort step: the failure is surfaced by the caller
         return False
     return hmac.compare_digest(actual, expected)
 
@@ -123,7 +123,7 @@ class Sealer:
                 base64.urlsafe_b64decode(ct_b64),
                 b"rf-cloud",
             )
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - best-effort step: the failure is surfaced by the caller
             # A wrong key or a flipped byte must look the same to the caller.
             raise SecurityError("sealed value failed authentication") from exc
         try:
@@ -184,7 +184,7 @@ def verify(public_key_b64: str, message: bytes, signature_b64: str) -> bool:
         public = Ed25519PublicKey.from_public_bytes(base64.b64decode(public_key_b64))
         public.verify(base64.b64decode(signature_b64), message)
         return True
-    except Exception:
+    except Exception:  # noqa: BLE001 - best-effort step: the failure is surfaced by the caller
         return False
 
 

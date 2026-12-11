@@ -230,7 +230,7 @@ class DeviceRegistry:
 
         try:
             raw = base64.b64decode(public_key, validate=True)
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - best-effort step: the failure is surfaced by the caller
             raise DeviceError("public key is not base64") from exc
         if len(raw) != PUBLIC_KEY_BYTES:
             raise DeviceError("public key must be a 32-byte Ed25519 key")

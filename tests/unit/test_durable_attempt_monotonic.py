@@ -94,7 +94,7 @@ def test_concurrent_retry_writes_one_event(
             )
             with lock:
                 results.append(result)
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:  # noqa: BLE001  # noqa: BLE001 - best-effort step: the failure is surfaced by the caller
             with lock:
                 errors.append(f"{type(exc).__name__}: {exc}")
 

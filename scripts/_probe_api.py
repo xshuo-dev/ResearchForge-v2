@@ -32,7 +32,7 @@ for name, obj in TARGETS.items():
     print(name)
     try:
         print("  init:", str(inspect.signature(obj.__init__))[:600])
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:  # noqa: BLE001  # noqa: BLE001 - one-off probe: a failed step must not abort the run
         print("  init: <unavailable>", exc)
     fields = getattr(obj, "model_fields", None)
     if fields:
@@ -41,12 +41,12 @@ for name, obj in TARGETS.items():
         if hasattr(obj, meth):
             try:
                 print(f"  .{meth}:", str(inspect.signature(getattr(obj, meth)))[:300])
-            except Exception:  # noqa: BLE001
+            except Exception:  # noqa: BLE001  # noqa: BLE001 - one-off probe: a failed step must not abort the run
                 pass
     if hasattr(obj, "create"):
         try:
             print("  .create:", str(inspect.signature(obj.create))[:300])
-        except Exception:  # noqa: BLE001
+        except Exception:  # noqa: BLE001  # noqa: BLE001 - one-off probe: a failed step must not abort the run
             pass
 
 print("=" * 70)

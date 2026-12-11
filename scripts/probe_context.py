@@ -59,14 +59,14 @@ def pipe_probe() -> dict:
         os.close(r)
         os.close(w)
         out["os_pipe"] = "ok"
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:  # noqa: BLE001  # noqa: BLE001 - one-off probe: a failed step must not abort the run
         out["os_pipe"] = f"{type(exc).__name__}: {exc}"
     try:
         res = subprocess.run(
             ["cmd", "/c", "echo PROBE"], capture_output=True, text=True, timeout=30
         )
         out["subprocess_capture"] = f"rc={res.returncode} stdout={res.stdout.strip()!r}"
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:  # noqa: BLE001  # noqa: BLE001 - one-off probe: a failed step must not abort the run
         out["subprocess_pipe_error"] = f"{type(exc).__name__}: {exc}"
     return out
 

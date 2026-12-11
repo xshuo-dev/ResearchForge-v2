@@ -63,7 +63,7 @@ def plan_stream(
                 pass
     except OrchestratorError:
         raise
-    except Exception as error:
+    except Exception as error:  # noqa: BLE001 - long-running loop: telemetry or one node must not stop the run
         raise OrchestratorError(f"the model call failed: {type(error).__name__}: {error}") from error
 
     text = "".join(chunks).strip()

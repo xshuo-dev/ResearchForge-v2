@@ -215,7 +215,7 @@ def _total_memory() -> int:
         status.length = ctypes.sizeof(MemoryStatus)
         ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(status))
         return int(status.totalPhys)
-    except Exception:
+    except Exception:  # noqa: BLE001 - one-off probe: a failed step must not abort the run
         return 0
 
 

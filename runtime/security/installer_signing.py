@@ -37,7 +37,7 @@ def _raw_public(public_key: str) -> bytes:
 def _raw_private(private_key: str) -> bytes:
     try:
         raw = base64.b64decode(private_key, validate=True)
-    except Exception as error:  # noqa: BLE001
+    except Exception as error:  # noqa: BLE001  # noqa: BLE001 - best-effort step: the failure is surfaced by the caller
         raise SigningError("the private key is not valid base64") from error
     if len(raw) != 32:
         raise SigningError("an Ed25519 private key is 32 bytes")
@@ -80,7 +80,7 @@ def sign_payload(private_key: str, payload: bytes) -> str:
 def signature_matches(public_key: str, payload: bytes, signature: str) -> bool:
     try:
         signature_bytes = base64.b64decode(signature, validate=True)
-    except Exception:  # noqa: BLE001
+    except Exception:  # noqa: BLE001  # noqa: BLE001 - best-effort step: the failure is surfaced by the caller
         return False
     try:
         key = Ed25519PublicKey.from_public_bytes(_raw_public(public_key))

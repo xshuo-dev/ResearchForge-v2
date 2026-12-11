@@ -236,7 +236,7 @@ def lock_packages(names: Iterable[str]) -> str:
     for name in sorted(set(names)):
         try:
             module = __import__(name)
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:  # noqa: BLE001  # noqa: BLE001 - best-effort step: the failure is surfaced by the caller
             lines.append(f"# {name}: not importable ({type(exc).__name__})")
             continue
         lines.append(f"{name}=={getattr(module, '__version__', 'unknown')}")

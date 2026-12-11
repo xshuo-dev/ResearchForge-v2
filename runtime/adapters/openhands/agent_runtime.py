@@ -212,13 +212,13 @@ class OpenHandsAgentRuntime:
         if store is not None:
             try:
                 run = dict(store.get_run(run_id))
-            except Exception:  # noqa: BLE001
+            except Exception:  # noqa: BLE001  # noqa: BLE001 - external process/format: a failure is reported, not fatal
                 run = {}
             task_id = str(run.get("task_id") or "")
             if task_id:
                 try:
                     task = dict(store.get_task(task_id))
-                except Exception:  # noqa: BLE001
+                except Exception:  # noqa: BLE001  # noqa: BLE001 - external process/format: a failure is reported, not fatal
                     task = {}
         state = str(task.get("state") or run.get("state") or "unknown")
         return RuntimeStatus(
@@ -299,7 +299,7 @@ class OpenHandsAgentRuntime:
             profile = self._runner.profile()
             available = bool(profile)
             detail = "agent runner ready" if available else "no agent profile configured"
-        except Exception as error:  # noqa: BLE001
+        except Exception as error:  # noqa: BLE001  # noqa: BLE001 - external process/format: a failure is reported, not fatal
             available = False
             detail = f"{type(error).__name__}: {error}"
         return RuntimeHealth(
@@ -334,7 +334,7 @@ class OpenHandsAgentRuntime:
             return ""
         try:
             run = dict(store.get_run(run_id))
-        except Exception:  # noqa: BLE001
+        except Exception:  # noqa: BLE001  # noqa: BLE001 - external process/format: a failure is reported, not fatal
             return ""
         for key in ("runtime_session_id", "session_id"):
             value = str(run.get(key) or "").strip()
@@ -349,7 +349,7 @@ class OpenHandsAgentRuntime:
             return int(fallback)
         try:
             run = dict(store.get_run(run_id))
-        except Exception:  # noqa: BLE001
+        except Exception:  # noqa: BLE001  # noqa: BLE001 - external process/format: a failure is reported, not fatal
             return int(fallback)
         for key in ("attempt", "attempts"):
             value = run.get(key)

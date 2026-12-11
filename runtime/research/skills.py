@@ -171,7 +171,7 @@ def plot_groups(
 
         matplotlib.use("Agg")
         import matplotlib.pyplot as plt
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:  # noqa: BLE001  # noqa: BLE001 - best-effort step: the failure is surfaced by the caller
         raise SkillError(f"matplotlib is unavailable: {type(exc).__name__}: {exc}") from exc
     groups: dict[str, dict[str, list[float]]] = {}
     for row in data:

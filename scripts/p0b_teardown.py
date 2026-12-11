@@ -62,7 +62,7 @@ def pid_alive(pid: int) -> bool:
 
         proc = psutil.Process(pid)
         return proc.is_running() and proc.status() != psutil.STATUS_ZOMBIE
-    except Exception:  # noqa: BLE001
+    except Exception:  # noqa: BLE001  # noqa: BLE001 - one-off probe: a failed step must not abort the run
         return False
 
 
@@ -94,7 +94,7 @@ def main() -> int:
                 "exit_code": getattr(obs, "exit_code", None),
                 "text_tail": str(getattr(obs, "text", ""))[-400:],
             }
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:  # noqa: BLE001  # noqa: BLE001 - one-off probe: a failed step must not abort the run
             observation_holder["error"] = f"{type(exc).__name__}: {exc}"
             observation_holder["trace"] = traceback.format_exc()[-800:]
         finally:
@@ -152,7 +152,7 @@ def main() -> int:
                     child.kill()
                 proc.kill()
                 leftovers.append(pid)
-            except Exception:  # noqa: BLE001
+            except Exception:  # noqa: BLE001  # noqa: BLE001 - one-off probe: a failed step must not abort the run
                 pass
     time.sleep(0.5)
     result["alive_final"] = alive_map(watched)

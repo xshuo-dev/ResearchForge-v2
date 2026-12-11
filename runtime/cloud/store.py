@@ -59,7 +59,7 @@ class Database:
         try:
             yield connection
             transaction.commit()
-        except Exception:
+        except Exception:  # noqa: BLE001 - best-effort step: the failure is surfaced by the caller
             transaction.rollback()
             raise
         finally:

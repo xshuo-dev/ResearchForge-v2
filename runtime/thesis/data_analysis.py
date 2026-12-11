@@ -136,7 +136,7 @@ class DataAnalysisService:
                 frame = pd.read_excel(path)
             else:
                 frame = pd.read_csv(path)
-        except Exception as error:
+        except Exception as error:  # noqa: BLE001 - document/format boundary: report the failure, keep the workspace
             path.unlink(missing_ok=True)
             raise DataAnalysisError(f"cannot parse dataset: {error}") from error
 

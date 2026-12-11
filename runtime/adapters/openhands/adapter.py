@@ -216,7 +216,7 @@ class OpenHandsRuntimeAdapter:
             import openhands.sdk as sdk
 
             return getattr(sdk, "__version__", "unknown")
-        except Exception:  # noqa: BLE001
+        except Exception:  # noqa: BLE001  # noqa: BLE001 - external process/format: a failure is reported, not fatal
             return "unknown"
 
     # ------------------------------------------------------------- lifecycle
@@ -344,7 +344,7 @@ class OpenHandsRuntimeAdapter:
             if self.conversation is not None:
                 self.conversation.close()
                 info["conversation_closed"] = True
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:  # noqa: BLE001  # noqa: BLE001 - external process/format: a failure is reported, not fatal
             info["conversation_close_error"] = f"{type(exc).__name__}: {exc}"
         info["raw_event_counts"] = dict(self._raw_counts)
         return info

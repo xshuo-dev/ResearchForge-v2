@@ -127,7 +127,7 @@ def chat(base_url: str, key: str, model: str, prompt: str, timeout: int = 120) -
         elapsed = round(time.time() - started, 2)
         detail = exc.read().decode("utf-8", errors="replace")[:1500]
         return {"ok": False, "http_status": exc.code, "elapsed_s": elapsed, "error_body": detail}
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:  # noqa: BLE001  # noqa: BLE001 - one-off probe: a failed step must not abort the run
         return {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
 
 

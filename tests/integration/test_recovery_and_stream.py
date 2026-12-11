@@ -117,7 +117,7 @@ def test_events_stay_ordered_and_gapless_under_concurrency(scratch) -> None:
                 for n in range(25)
             ]
             store.append_events(rows)
-        except Exception as error:  # pragma: no cover - surfaced through errors
+        except Exception as error:  # pragma: no cover - surfaced through errors  # noqa: BLE001 - best-effort step: the failure is surfaced by the caller
             errors.append(f"{type(error).__name__}: {error}")
 
     threads = [threading.Thread(target=worker, args=(i,)) for i in range(8)]

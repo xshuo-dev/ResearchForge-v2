@@ -188,7 +188,7 @@ def from_spdx(licence: str, record: dict) -> list[dict]:
         return []
     try:
         blob = _get(url, timeout=30.0)
-    except Exception:  # noqa: BLE001
+    except Exception:  # noqa: BLE001  # noqa: BLE001 - one-off probe: a failed step must not abort the run
         return []
     record["sources"].append({"url": url, "note": "SPDX canonical text"})
     entry = _entry(licence.split(" OR ")[0].strip().upper() + ".txt", blob, "spdx-license-list-data", sha256(blob))
@@ -223,7 +223,7 @@ def collect(name: str, version: str, licence: str, repository: str) -> dict:
     for candidate in ordered:
         try:
             blob = _get(candidate["url"])
-        except Exception as error:  # noqa: BLE001
+        except Exception as error:  # noqa: BLE001  # noqa: BLE001 - one-off probe: a failed step must not abort the run
             record["sources"].append({"url": candidate["url"], "error": str(error)})
             continue
         digest = sha256(blob)

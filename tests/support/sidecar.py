@@ -68,7 +68,7 @@ class Sidecar:
             stderr = ""
             try:
                 stderr = (self.proc.stderr.read() or "")[-2000:] if self.proc.stderr else ""
-            except Exception:  # noqa: BLE001
+            except Exception:  # noqa: BLE001  # noqa: BLE001 - best-effort step: the failure is surfaced by the caller
                 pass
             raise RuntimeError(f"sidecar did not start: {line!r} stderr={stderr!r}")
 

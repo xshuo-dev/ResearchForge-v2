@@ -263,11 +263,11 @@ def main() -> int:
         evidence["checks"] = checks
         evidence["ok"] = all(checks.values())
         return 0 if evidence["ok"] else 1
-    except Exception as error:  # noqa: BLE001
+    except Exception as error:  # noqa: BLE001  # noqa: BLE001 - one-off probe: a failed step must not abort the run
         evidence["error"] = f"{type(error).__name__}: {error}"
         try:
             evidence["steps"]["panel"] = panel_state(page)  # type: ignore[possibly-undefined]
-        except Exception:  # noqa: BLE001
+        except Exception:  # noqa: BLE001  # noqa: BLE001 - one-off probe: a failed step must not abort the run
             pass
         return 1
     finally:
@@ -276,7 +276,7 @@ def main() -> int:
         try:
             app.terminate()
             app.wait(timeout=15)
-        except Exception:  # noqa: BLE001
+        except Exception:  # noqa: BLE001  # noqa: BLE001 - one-off probe: a failed step must not abort the run
             app.kill()
         for pid_file in ():
             pass

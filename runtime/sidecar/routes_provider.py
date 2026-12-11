@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from .boundary import BOUNDARY_EXCEPTIONS
+
 from typing import Any
 
 from . import server as _server
@@ -40,7 +42,7 @@ def handle(server: Any, method: Any, parts: Any, query: Any, body: Any):
         if api_key:
             try:
                 server.secrets.put("llm", "api_key", api_key)
-            except Exception as error:  # noqa: BLE001
+            except BOUNDARY_EXCEPTIONS as error:  # boundary - policy: runtime/sidecar/boundary.py
                 return HTTPStatus.BAD_REQUEST, {"error": f"could not store key: {error}"}
             # Recorded here, not in the UI, so the age of a key is a fact the
             # backend owns: rotation reminders cannot drift from what was stored.
@@ -95,7 +97,7 @@ def handle(server: Any, method: Any, parts: Any, query: Any, body: Any):
         if env_key:
             try:
                 server.secrets.put("llm", "api_key", env_key)
-            except Exception as error:  # noqa: BLE001
+            except BOUNDARY_EXCEPTIONS as error:  # boundary - policy: runtime/sidecar/boundary.py
                 return HTTPStatus.BAD_REQUEST, {"error": f"could not store key: {error}"}
             imported["keyStored"] = True
             server.store.set_setting("llm.key_rotated_at", time.strftime("%Y-%m-%dT%H:%M:%S%z"))
@@ -138,7 +140,7 @@ def handle(server: Any, method: Any, parts: Any, query: Any, body: Any):
                 "reply": content[:64],
                 "provider": config.describe(),
             }
-        except Exception as error:  # noqa: BLE001
+        except BOUNDARY_EXCEPTIONS as error:  # boundary - policy: runtime/sidecar/boundary.py
             return HTTPStatus.OK, {
                 "ok": False,
                 "error": f"{type(error).__name__}: {error}",

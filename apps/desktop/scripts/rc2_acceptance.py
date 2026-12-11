@@ -57,7 +57,7 @@ def load_evidence() -> dict:
     if EVIDENCE.exists():
         try:
             return json.loads(EVIDENCE.read_text(encoding="utf-8"))
-        except Exception:  # noqa: BLE001
+        except Exception:  # noqa: BLE001  # noqa: BLE001 - one-off probe: a failed step must not abort the run
             pass
     return {"ok": False, "steps": {}}
 
@@ -205,7 +205,7 @@ def drive_phase1(page: Page, evidence: dict, t0: float) -> None:
             early = read_runtime_grid(page)
         page.shot(SHOTS / "rc2-01-diagnostics.png")
         close_diagnostics(page)
-    except Exception as error:  # noqa: BLE001
+    except Exception as error:  # noqa: BLE001  # noqa: BLE001 - one-off probe: a failed step must not abort the run
         evidence["diagnostics_error"] = f"{type(error).__name__}: {error}"
     evidence["runtime_grid_early"] = early
 
@@ -219,7 +219,7 @@ def drive_phase1(page: Page, evidence: dict, t0: float) -> None:
         evidence["runtime_grid"] = wait_runtime_grid(page)
         page.shot(SHOTS / "rc2-01-diagnostics-live.png")
         close_diagnostics(page)
-    except Exception as error:  # noqa: BLE001
+    except Exception as error:  # noqa: BLE001  # noqa: BLE001 - one-off probe: a failed step must not abort the run
         evidence["diagnostics_error_live"] = f"{type(error).__name__}: {error}"
     if not evidence.get("runtime_grid"):
         evidence["runtime_grid"] = early
@@ -311,7 +311,7 @@ def verify_docx(evidence: dict) -> None:
             document = docx.Document(str(docx_file))
             evidence["docx_opens"] = True
             evidence["docx_paragraphs"] = len(document.paragraphs)
-        except Exception as error:  # noqa: BLE001
+        except Exception as error:  # noqa: BLE001  # noqa: BLE001 - one-off probe: a failed step must not abort the run
             evidence["docx_opens"] = False
             evidence["docx_open_error"] = f"{type(error).__name__}: {error}"
     else:
@@ -418,7 +418,7 @@ def main() -> int:
         try:
             page = connect(args.port)
             drive_phase1(page, evidence, args.t0)
-        except Exception as error:  # noqa: BLE001
+        except Exception as error:  # noqa: BLE001  # noqa: BLE001 - one-off probe: a failed step must not abort the run
             evidence["error_phase1"] = f"{type(error).__name__}: {error}"
         verify_docx(evidence)
         save_evidence(evidence)
@@ -430,7 +430,7 @@ def main() -> int:
         try:
             page = connect(args.port)
             drive_phase2(page, evidence)
-        except Exception as error:  # noqa: BLE001
+        except Exception as error:  # noqa: BLE001  # noqa: BLE001 - one-off probe: a failed step must not abort the run
             evidence["error_phase2"] = f"{type(error).__name__}: {error}"
         save_evidence(evidence)
         print(json.dumps({"phase": 2, "ok": "error_phase2" not in evidence,

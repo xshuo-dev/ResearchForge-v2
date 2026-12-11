@@ -52,7 +52,7 @@ def main() -> int:
     result = namespace.get("result")
     try:
         payload = json.dumps(result, ensure_ascii=False, default=str)
-    except Exception as error:  # pragma: no cover - defensive
+    except Exception as error:  # pragma: no cover - defensive  # noqa: BLE001 - document/format boundary: report the failure, keep the workspace
         payload = json.dumps({"unserializable": str(result), "error":str(error)})
     (cwd / "result.json").write_text(payload, encoding="utf-8")
 

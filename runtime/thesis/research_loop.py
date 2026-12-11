@@ -372,7 +372,7 @@ class ResearchLoopService:
     def _require_workspace(self, project_id: str) -> None:
         try:
             self.store.get_project(project_id)
-        except Exception as error:  # noqa: BLE001
+        except Exception as error:  # noqa: BLE001  # noqa: BLE001 - document/format boundary: report the failure, keep the workspace
             raise ResearchLoopError(f"unknown project {project_id}") from error
         if self.store.get_thesis_project(project_id) is None:
             raise ResearchLoopError(f"no thesis workspace for project {project_id}")

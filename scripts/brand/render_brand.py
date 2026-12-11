@@ -199,7 +199,7 @@ def _check_svg(path: Path) -> None:
 def _check_png(path: Path, expect: tuple[int, int]) -> None:
     try:
         im = Image.open(path)
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:  # noqa: BLE001  # noqa: BLE001 - one-off probe: a failed step must not abort the run
         raise SystemExit(f"FAIL png {path.name}: {exc}")
     if im.mode != "RGBA":
         raise SystemExit(f"FAIL png {path.name}: mode {im.mode} (expected RGBA)")

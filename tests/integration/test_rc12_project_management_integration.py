@@ -39,7 +39,7 @@ def sidecar(store: Store, scratch: Path) -> Sidecar:
             if run.get("state") in ("running", "created", "cancelling", "paused"):
                 try:
                     sidecar.dag.cancel(run["dag_id"])
-                except Exception:
+                except Exception:  # noqa: BLE001 - best-effort step: the failure is surfaced by the caller
                     pass
         deadline = time.time() + 10.0
         while time.time() < deadline:

@@ -5,6 +5,8 @@ Returns (status, payload) when it owns the path, None otherwise.
 
 from __future__ import annotations
 
+from .boundary import BOUNDARY_EXCEPTIONS
+
 from typing import Any
 
 from . import server as _server
@@ -22,7 +24,7 @@ def handle(server: Any, method: str, parts: list[str], query: dict[str, list[str
     if len(parts) == 3 and parts[1] == "tasks" and method == "GET":
         try:
             task = server.store.get_task(parts[2])
-        except Exception:
+        except BOUNDARY_EXCEPTIONS:  # boundary - policy: runtime/sidecar/boundary.py
             return HTTPStatus.NOT_FOUND, {"error": f"unknown task {parts[2]}"}
         task["runs"] = server.store.runs_for_task(parts[2])
         task["events"] = server.store.events_page(parts[2], limit=500)
@@ -34,7 +36,7 @@ def handle(server: Any, method: str, parts: list[str], query: dict[str, list[str
         limit = max(1, min(int(query.get("limit", ["500"])[0]), 1000))
         try:
             events = server.store.events_page(parts[2], since_seq=since, limit=limit)
-        except Exception:
+        except BOUNDARY_EXCEPTIONS:  # boundary - policy: runtime/sidecar/boundary.py
             return HTTPStatus.NOT_FOUND, {"error": f"unknown task {parts[2]}"}
         return HTTPStatus.OK, {
             "events": events,
@@ -44,7 +46,7 @@ def handle(server: Any, method: str, parts: list[str], query: dict[str, list[str
     if len(parts) == 4 and parts[1] == "tasks" and parts[3] == "artifacts" and method == "GET":
         try:
             task = server.store.get_task(parts[2])
-        except Exception:
+        except BOUNDARY_EXCEPTIONS:  # boundary - policy: runtime/sidecar/boundary.py
             return HTTPStatus.NOT_FOUND, {"error": f"unknown task {parts[2]}"}
         return HTTPStatus.OK, {"artifacts": server.store.list_artifacts(task["project_id"])}
     return None

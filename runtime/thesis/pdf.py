@@ -236,7 +236,7 @@ def parse_pdf(path: Path, *, name: str | None = None) -> ParsedDocument:
 
     try:
         reader = PdfReader(io.BytesIO(data))
-    except Exception as error:  # pypdf raises many types
+    except Exception as error:  # pypdf raises many types  # noqa: BLE001 - document/format boundary: report the failure, keep the workspace
         raise PdfError(f"could not read the PDF: {type(error).__name__}: {error}") from error
     if reader.is_encrypted:
         raise PdfError("the PDF is encrypted; decrypt it before importing")
@@ -251,7 +251,7 @@ def parse_pdf(path: Path, *, name: str | None = None) -> ParsedDocument:
     for number, page in enumerate(reader.pages, start=1):
         try:
             text = page.extract_text() or ""
-        except Exception as error:  # a single broken page must not kill the import
+        except Exception as error:  # a single broken page must not kill the import  # noqa: BLE001 - document/format boundary: report the failure, keep the workspace
             notes.append(f"page {number} could not be read: {type(error).__name__}")
             text = ""
         if len(text) > MAX_CHARS_PER_PAGE:
@@ -262,7 +262,7 @@ def parse_pdf(path: Path, *, name: str | None = None) -> ParsedDocument:
         if len(tables) < MAX_TABLES:
             try:
                 tables.extend(_detect_tables(_group_lines(_runs(page)), number))
-            except Exception as error:  # pragma: no cover - defensive
+            except Exception as error:  # pragma: no cover - defensive  # noqa: BLE001 - document/format boundary: report the failure, keep the workspace
                 notes.append(f"table detection failed on page {number}: {type(error).__name__}")
     if not paragraphs:
         notes.append("no extractable text: this is probably a scanned PDF")

@@ -111,7 +111,7 @@ def test_shutdown_then_close_does_not_crash_or_lose_data(scratch):
         runner.shutdown("test shutdown")
         # Closing the store right after shutdown is what used to crash the process.
         store.close()
-    except Exception as exc:  # pragma: no cover - a crash surfaces as a fatal abort, not here
+    except Exception as exc:  # pragma: no cover - a crash surfaces as a fatal abort, not here  # noqa: BLE001 - best-effort step: the failure is surfaced by the caller
         pytest.fail(f"shutdown/close raised: {type(exc).__name__}: {exc}")
 
     # Reopen and confirm the database is integral and the real writes were kept.

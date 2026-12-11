@@ -150,7 +150,7 @@ def _json_safe(value: Any, _depth: int = 0) -> Any:
                     return _json_safe(dump(), _depth + 1)
                 except Exception:  # noqa: BLE001 - never let telemetry break a run
                     break
-            except Exception:  # noqa: BLE001
+            except Exception:  # noqa: BLE001  # noqa: BLE001 - external process/format: a failure is reported, not fatal
                 break
     return repr(value)
 

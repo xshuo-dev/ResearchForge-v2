@@ -371,7 +371,7 @@ def main() -> int:
         try:
             if ws is not None:
                 ws.close()
-        except Exception:  # noqa: BLE001
+        except Exception:  # noqa: BLE001  # noqa: BLE001 - one-off probe: a failed step must not abort the run
             pass
         app.terminate()
         try:

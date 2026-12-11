@@ -48,7 +48,7 @@ def public(obj) -> list[str]:
 def describe_module(name: str) -> dict:
     try:
         mod = importlib.import_module(name)
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:  # noqa: BLE001  # noqa: BLE001 - one-off probe: a failed step must not abort the run
         return {"import": "FAILED", "error": f"{type(exc).__name__}: {exc}"}
     info = {
         "import": "ok",
@@ -63,7 +63,7 @@ def describe_module(name: str) -> dict:
             try:
                 sig = str(inspect.signature(obj.__init__))
                 entry["init_signature"] = sig
-            except Exception:  # noqa: BLE001
+            except Exception:  # noqa: BLE001  # noqa: BLE001 - one-off probe: a failed step must not abort the run
                 pass
             fields = getattr(obj, "model_fields", None)
             if fields:
@@ -110,7 +110,7 @@ def main() -> int:
             from importlib.metadata import version
 
             report["versions"][dist] = version(dist)
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:  # noqa: BLE001  # noqa: BLE001 - one-off probe: a failed step must not abort the run
             report["versions"][dist] = f"<not installed: {exc}>"
 
     # Event types are what the RuntimeAdapter has to translate.
@@ -129,7 +129,7 @@ def main() -> int:
                     "bases": [b.__name__ for b in obj.__bases__],
                 }
         report["event_classes"] = kinds
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:  # noqa: BLE001  # noqa: BLE001 - one-off probe: a failed step must not abort the run
         report["event_classes_error"] = f"{type(exc).__name__}: {exc}"
 
     # Which concrete tools ship, and how do they run commands on Windows?
@@ -137,7 +137,7 @@ def main() -> int:
         import openhands.tools as tools_pkg
 
         report["tools_package_exports"] = public(tools_pkg)
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:  # noqa: BLE001  # noqa: BLE001 - one-off probe: a failed step must not abort the run
         report["tools_package_error"] = f"{type(exc).__name__}: {exc}"
 
     for mod_name in ("openhands.tools.terminal.definition", "openhands.tools.terminal.impl"):
@@ -147,7 +147,7 @@ def main() -> int:
                 "file": mod.__file__,
                 "exports": public(mod),
             }
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:  # noqa: BLE001  # noqa: BLE001 - one-off probe: a failed step must not abort the run
             report.setdefault("terminal_files", {})[mod_name] = {
                 "error": f"{type(exc).__name__}: {exc}"
             }

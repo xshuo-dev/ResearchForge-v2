@@ -80,7 +80,7 @@ def main() -> int:
                     },
                 }
             )
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:  # noqa: BLE001  # noqa: BLE001 - one-off probe: a failed step must not abort the run
             entry.update(
                 {
                     "ok": False,

@@ -55,7 +55,7 @@ def test_eight_workers_claim_exactly_one_lease(
             won = engine.acquire("task_claim8", ttl_s=60)
             with lock:
                 outcomes.append((engine.worker_id, won))
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:  # noqa: BLE001  # noqa: BLE001 - best-effort step: the failure is surfaced by the caller
             with lock:
                 errors.append(f"{type(exc).__name__}: {exc}")
 

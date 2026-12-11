@@ -53,7 +53,7 @@ def main() -> int:
             "Use the terminal tool to run exactly: python -c \"print(6*7)\". "
             "Then reply with one short line containing that result."
         )
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:  # noqa: BLE001  # noqa: BLE001 - one-off probe: a failed step must not abort the run
         error = f"{type(exc).__name__}: {exc}"
     elapsed = round(time.time() - started, 2)
 

@@ -450,7 +450,7 @@ def create_app(settings: Settings, *, db: Database | None = None) -> FastAPI:
         container.tenants.require_workspace(identity["userId"], workspace_id)
         try:
             content = base64.b64decode(payload.get("content", ""), validate=True)
-        except Exception:
+        except Exception:  # noqa: BLE001 - best-effort step: the failure is surfaced by the caller
             return _error(400, "content must be base64")
         return container.sync.upload(
             workspace_id=workspace_id,

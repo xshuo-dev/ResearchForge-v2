@@ -52,7 +52,7 @@ def main() -> int:
         except urllib.error.HTTPError as exc:
             entry.update(ok=False, http_status=exc.code, error_body=exc.read().decode("utf-8", "replace")[:220])
             print(f"[FAIL] {model}: {exc.code} {entry['error_body'][:120]}")
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:  # noqa: BLE001  # noqa: BLE001 - one-off probe: a failed step must not abort the run
             entry.update(ok=False, error=f"{type(exc).__name__}: {exc}")
             print(f"[ERR]  {model}: {type(exc).__name__}: {exc}")
         results.append(entry)

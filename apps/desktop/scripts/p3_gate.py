@@ -230,10 +230,10 @@ def main() -> int:
         try:
             app.terminate()
             app.wait(timeout=10)
-        except Exception:  # noqa: BLE001
+        except Exception:  # noqa: BLE001  # noqa: BLE001 - one-off probe: a failed step must not abort the run
             try:
                 app.kill()
-            except Exception:  # noqa: BLE001
+            except Exception:  # noqa: BLE001  # noqa: BLE001 - one-off probe: a failed step must not abort the run
                 pass
         log.close()
 

@@ -94,7 +94,7 @@ def _torch_facts() -> dict[str, Any] | None:
 
     try:
         return json.loads(completed.stdout.strip().splitlines()[-1])
-    except Exception:  # noqa: BLE001
+    except Exception:  # noqa: BLE001  # noqa: BLE001 - best-effort step: the failure is surfaced by the caller
         return {"version": None, "cudaBuild": False, "devices": [], "error": "unparseable probe output"}
 
 
@@ -109,7 +109,7 @@ def _host_devices() -> list[dict[str, Any]]:
             from runtime.harness import hostinfo
 
             box["devices"] = list(hostinfo.describe().get("gpu") or ())
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:  # noqa: BLE001  # noqa: BLE001 - best-effort step: the failure is surfaced by the caller
             box["error"] = f"{type(exc).__name__}: {exc}"
 
     thread = threading.Thread(target=work, name="rf-gpu-probe", daemon=True)

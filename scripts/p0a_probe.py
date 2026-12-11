@@ -89,7 +89,7 @@ def windows_build() -> dict:
             "platform_id": info.dwPlatformId,
             "csd": info.szCSDVersion,
         }
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:  # noqa: BLE001  # noqa: BLE001 - one-off probe: a failed step must not abort the run
         return {"error": f"{type(exc).__name__}: {exc}"}
 
 
@@ -112,7 +112,7 @@ def memory_gb() -> dict:
     stat.dwLength = ctypes.sizeof(stat)
     try:
         ok = ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(stat))  # type: ignore[attr-defined]
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:  # noqa: BLE001  # noqa: BLE001 - one-off probe: a failed step must not abort the run
         return {"error": f"{type(exc).__name__}: {exc}"}
     if not ok:
         return {"error": "GlobalMemoryStatusEx returned 0"}
@@ -136,7 +136,7 @@ def disk_free() -> dict:
                     "free_gb": round(usage.free / 1024 ** 3, 2),
                     "used_pct": round(100 * usage.used / usage.total, 2),
                 }
-            except Exception as exc:  # noqa: BLE001
+            except Exception as exc:  # noqa: BLE001  # noqa: BLE001 - one-off probe: a failed step must not abort the run
                 out[drive] = {"error": f"{type(exc).__name__}: {exc}"}
     return out
 
@@ -164,7 +164,7 @@ def tls_probe() -> dict:
         except urllib.error.HTTPError as exc:
             # An HTTP error still proves TLS + DNS + routing worked.
             results[name] = {"url": url, "status": exc.code, "tls_ok": True, "note": "http error response received"}
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:  # noqa: BLE001  # noqa: BLE001 - one-off probe: a failed step must not abort the run
             results[name] = {"url": url, "error": f"{type(exc).__name__}: {exc}"}
     return results
 
@@ -188,7 +188,7 @@ def sandbox_probe() -> dict:
         os.close(r)
         os.close(w)
         probes["anonymous_pipe"] = {"ok": True}
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:  # noqa: BLE001  # noqa: BLE001 - one-off probe: a failed step must not abort the run
         probes["anonymous_pipe"] = {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
 
     # 2. subprocess.PIPE capture.
@@ -197,7 +197,7 @@ def sandbox_probe() -> dict:
 
         out = sp.run([sys.executable, "-c", "print(42)"], capture_output=True, text=True, timeout=60)
         probes["subprocess_pipe_capture"] = {"ok": True, "stdout": out.stdout.strip()}
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:  # noqa: BLE001  # noqa: BLE001 - one-off probe: a failed step must not abort the run
         probes["subprocess_pipe_capture"] = {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
 
     # 3. subprocess with file-redirection capture (the fallback channel).
@@ -211,7 +211,7 @@ def sandbox_probe() -> dict:
             rc = sp.run([sys.executable, "-c", "print(42)"], stdout=fh, stderr=sp.STDOUT, timeout=60).returncode
         probes["subprocess_file_redirect"] = {"ok": True, "returncode": rc, "stdout": tmp.read_text().strip()}
         tmp.unlink(missing_ok=True)
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:  # noqa: BLE001  # noqa: BLE001 - one-off probe: a failed step must not abort the run
         probes["subprocess_file_redirect"] = {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
 
     # 4. Integrity level / token facts via whoami (already shell-runnable).

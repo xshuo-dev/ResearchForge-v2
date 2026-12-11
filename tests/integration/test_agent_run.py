@@ -216,7 +216,7 @@ def test_agent_run_can_be_cancelled_before_the_command_ends(scratch):
             time.sleep(1.0)
             try:
                 events = _call(ready, token, "GET", f"/v1/tasks/{started['taskId']}/events")["events"]
-            except Exception:  # noqa: BLE001
+            except Exception:  # noqa: BLE001  # noqa: BLE001 - best-effort step: the failure is surfaced by the caller
                 continue
             kinds = [event["type"] for event in events]
             if kinds and kinds[-1] in {"task.cancelled", "task.cancellation_failed"}:

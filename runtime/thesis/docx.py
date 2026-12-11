@@ -105,7 +105,7 @@ def read_template(path: Path) -> SchoolTemplate:
     digest = hashlib.sha256(path.read_bytes()).hexdigest()
     try:
         document = Document(str(path))
-    except Exception as error:  # noqa: BLE001
+    except Exception as error:  # noqa: BLE001  # noqa: BLE001 - document/format boundary: report the failure, keep the workspace
         raise ThesisError(f"the template is not a readable .docx: {error}") from error
 
     notes: list[str] = []
@@ -220,7 +220,7 @@ def render_docx(
                 size = getattr(body.font, "size", None)
                 if size is not None:
                     document.styles["Normal"].font.size = size
-            except Exception:  # noqa: BLE001
+            except Exception:  # noqa: BLE001  # noqa: BLE001 - document/format boundary: report the failure, keep the workspace
                 pass
 
     title = document.add_paragraph()
@@ -246,7 +246,7 @@ def render_docx(
             {"{http://schemas.openxmlformats.org/wordprocessingml/2006/main}instr": 'TOC \\o "1-3" \\h \\z \\u'},
         )
         run._r.addnext(fld)  # noqa: SLF001
-    except Exception:  # noqa: BLE001
+    except Exception:  # noqa: BLE001  # noqa: BLE001 - document/format boundary: report the failure, keep the workspace
         field_paragraph.add_run("（在此处插入目录域）")
 
     chapters_written = 0

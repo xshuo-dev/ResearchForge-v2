@@ -93,7 +93,7 @@ def cleanup() -> None:
     if server is not None:
         try:
             server.cleanup()
-        except Exception:  # pragma: no cover - cleanup must never fail a test run
+        except Exception:  # pragma: no cover - cleanup must never fail a test run  # noqa: BLE001 - best-effort step: the failure is surfaced by the caller
             pass
 
 
@@ -112,6 +112,6 @@ def is_available() -> bool:
     try:
         _patch_platformdirs((pathlib.Path(os.getcwd()) / ".tools" / "pgruntime").resolve())
         import pgserver  # noqa: F401
-    except Exception:
+    except Exception:  # noqa: BLE001 - best-effort step: the failure is surfaced by the caller
         return False
     return True

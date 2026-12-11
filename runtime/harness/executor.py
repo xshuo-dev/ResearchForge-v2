@@ -179,7 +179,7 @@ class LocalExecutor:
         if on_spawn is not None:
             try:
                 on_spawn(proc.pid)
-            except Exception:  # pragma: no cover - observer must never break a run
+            except Exception:  # pragma: no cover - observer must never break a run  # noqa: BLE001 - long-running loop: telemetry or one node must not stop the run
                 pass
 
         timed_out = False

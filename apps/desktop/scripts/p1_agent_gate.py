@@ -313,7 +313,7 @@ def main() -> int:
         try:
             app.terminate()
             app.wait(timeout=20)
-        except Exception:  # noqa: BLE001
+        except Exception:  # noqa: BLE001  # noqa: BLE001 - one-off probe: a failed step must not abort the run
             app.kill()
 
 

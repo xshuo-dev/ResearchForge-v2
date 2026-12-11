@@ -31,7 +31,7 @@ def _dsh_ready() -> bool:
             shell=True,
         )
         return result.returncode == 0 and "dsh-acp-app" in result.stdout
-    except Exception:
+    except Exception:  # noqa: BLE001 - best-effort step: the failure is surfaced by the caller
         return False
 
 

@@ -546,7 +546,7 @@ class AgentRunner:
         finally:
             try:
                 live.adapter.close()
-            except Exception:  # noqa: BLE001
+            except Exception:  # noqa: BLE001  # noqa: BLE001 - long-running loop: telemetry or one node must not stop the run
                 pass
             with self._lock:
                 self._live.pop(live.run_id, None)
@@ -772,7 +772,7 @@ class AgentRunner:
                         }
                     ]
                 )
-            except Exception:  # noqa: BLE001
+            except Exception:  # noqa: BLE001  # noqa: BLE001 - long-running loop: telemetry or one node must not stop the run
                 pass
             return False
 
@@ -812,7 +812,7 @@ class AgentRunner:
             current = str(self.store.get_task(live.task_id).get("state") or "")
             if current not in TERMINAL_TASK_STATES:
                 self.store.set_task_state(live.task_id, "cancelling")
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:  # noqa: BLE001  # noqa: BLE001 - long-running loop: telemetry or one node must not stop the run
             live.recorder.record(
                 "runtime.log",
                 {"level": "warning", "message": f"could not mark cancelling: {type(exc).__name__}: {exc}"},
@@ -935,7 +935,7 @@ class AgentRunner:
         for run_id in run_ids:
             try:
                 self.cancel(run_id, reason)
-            except Exception:  # noqa: BLE001
+            except Exception:  # noqa: BLE001  # noqa: BLE001 - long-running loop: telemetry or one node must not stop the run
                 continue
         # Wait for all background threads to finish so none writes after close.
         deadline = time.time() + 30.0

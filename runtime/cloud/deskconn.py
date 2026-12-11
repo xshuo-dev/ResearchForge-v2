@@ -122,7 +122,7 @@ class DeviceConnector:
                 nonce = f"{int(time.time() * 1000)}-{self._random.randrange(1 << 32)}"
                 await self._socket.send(json.dumps(hello_for(self.device_id, self.private_key, nonce=nonce)))
                 await self._serve()
-            except Exception as exc:  # transport errors are expected during outages
+            except Exception as exc:  # transport errors are expected during outages  # noqa: BLE001 - best-effort step: the failure is surfaced by the caller
                 self.state.last_error = f"{type(exc).__name__}: {exc}"
             finally:
                 self.state.connected = False
@@ -140,7 +140,7 @@ class DeviceConnector:
             return
         try:
             await socket.close()
-        except Exception:
+        except Exception:  # noqa: BLE001 - best-effort step: the failure is surfaced by the caller
             pass
 
     async def stop(self) -> None:

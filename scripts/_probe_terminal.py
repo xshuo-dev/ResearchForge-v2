@@ -22,7 +22,7 @@ for terminal_type in (None, "subprocess", "powershell"):
     started = time.time()
     try:
         ex = TerminalExecutor(working_dir=str(workdir), terminal_type=terminal_type)
-    except Exception:
+    except Exception:  # noqa: BLE001 - one-off probe: a failed step must not abort the run
         traceback.print_exc()
         continue
     print(f"executor created in {time.time() - started:.2f}s: {type(ex).__name__}")
@@ -35,5 +35,5 @@ for terminal_type in (None, "subprocess", "powershell"):
         for attr in ("content", "text", "output", "exit_code", "command", "metadata"):
             if hasattr(obs, attr):
                 print(f"   {attr} = {repr(getattr(obs, attr))[:300]}")
-    except Exception:
+    except Exception:  # noqa: BLE001 - one-off probe: a failed step must not abort the run
         traceback.print_exc()

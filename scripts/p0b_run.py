@@ -82,7 +82,7 @@ def pid_alive(pid: int) -> bool:
 
         proc = psutil.Process(pid)
         return proc.is_running() and proc.status() != psutil.STATUS_ZOMBIE
-    except Exception:  # noqa: BLE001
+    except Exception:  # noqa: BLE001  # noqa: BLE001 - one-off probe: a failed step must not abort the run
         return False
 
 
@@ -97,7 +97,7 @@ def versions() -> dict[str, Any]:
     for mod in ("openhands.sdk", "openhands.tools", "litellm", "psutil", "numpy", "matplotlib", "pytest"):
         try:
             out[mod] = __import__(mod, fromlist=["__version__"]).__version__
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:  # noqa: BLE001  # noqa: BLE001 - one-off probe: a failed step must not abort the run
             out[mod] = f"unavailable: {type(exc).__name__}"
     return out
 
@@ -188,7 +188,7 @@ def scenario_s1(data: dict[str, Any]) -> dict[str, Any]:
     error = None
     try:
         adapter.run_prompt(S1_PROMPT)
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:  # noqa: BLE001  # noqa: BLE001 - one-off probe: a failed step must not abort the run
         error = f"{type(exc).__name__}: {exc}\n{traceback.format_exc()[-1200:]}"
 
     if error:
@@ -255,7 +255,7 @@ def scenario_s2(data: dict[str, Any]) -> dict[str, Any]:
     error = None
     try:
         adapter.run_prompt(S2_PROMPT)
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:  # noqa: BLE001  # noqa: BLE001 - one-off probe: a failed step must not abort the run
         error = f"{type(exc).__name__}: {exc}"
     waiting = adapter.is_waiting_for_confirmation()
     file_before = (workspace / "approval_probe.txt").exists()
@@ -265,7 +265,7 @@ def scenario_s2(data: dict[str, Any]) -> dict[str, Any]:
         try:
             adapter.approve_and_continue()
             approved_ok = True
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:  # noqa: BLE001  # noqa: BLE001 - one-off probe: a failed step must not abort the run
             approved_ok = f"{type(exc).__name__}: {exc}"
     file_after = (workspace / "approval_probe.txt").exists()
     supervisor.transition(task, TaskState.RUNNING)
@@ -292,7 +292,7 @@ def scenario_s2(data: dict[str, Any]) -> dict[str, Any]:
     error = None
     try:
         adapter.run_prompt(S2_REJECT_PROMPT)
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:  # noqa: BLE001  # noqa: BLE001 - one-off probe: a failed step must not abort the run
         error = f"{type(exc).__name__}: {exc}"
     waiting = adapter.is_waiting_for_confirmation()
     reject_ok = None
@@ -300,7 +300,7 @@ def scenario_s2(data: dict[str, Any]) -> dict[str, Any]:
         try:
             adapter.reject_pending("P0-B policy test: operator denied the action")
             reject_ok = True
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:  # noqa: BLE001  # noqa: BLE001 - one-off probe: a failed step must not abort the run
             reject_ok = f"{type(exc).__name__}: {exc}"
     file_after_reject = (workspace / "rejected_probe.txt").exists()
     supervisor.complete(task)
@@ -399,7 +399,7 @@ def scenario_s3(data: dict[str, Any]) -> dict[str, Any]:
         state["t_close"] = time.time()
         try:
             adapter.close()
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:  # noqa: BLE001  # noqa: BLE001 - one-off probe: a failed step must not abort the run
             state["close_error"] = f"{type(exc).__name__}: {exc}"
         state["close_returned_s"] = round(time.time() - state["t_close"], 2)
         state["run_returned_after_close"] = run_done.wait(timeout=45)
@@ -413,7 +413,7 @@ def scenario_s3(data: dict[str, Any]) -> dict[str, Any]:
     error = None
     try:
         adapter.run_prompt(S3_PROMPT)
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:  # noqa: BLE001  # noqa: BLE001 - one-off probe: a failed step must not abort the run
         error = f"{type(exc).__name__}: {exc}"
     run_done.set()
     run_returned = time.time()
@@ -431,7 +431,7 @@ def scenario_s3(data: dict[str, Any]) -> dict[str, Any]:
 
                 psutil.Process(pid).kill()
                 killed_by_supervisor.append(pid)
-            except Exception:  # noqa: BLE001
+            except Exception:  # noqa: BLE001  # noqa: BLE001 - one-off probe: a failed step must not abort the run
                 pass
     time.sleep(1.5)
     alive_final = {str(pid): pid_alive(pid) for pid in watched}
@@ -472,7 +472,7 @@ def scenario_s3(data: dict[str, Any]) -> dict[str, Any]:
     try:
         supervisor.cancel(task, reason="second cancel should be a no-op")
         result["double_cancel_was_noop"] = task.state.value == "cancelled"
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:  # noqa: BLE001  # noqa: BLE001 - one-off probe: a failed step must not abort the run
         result["double_cancel_was_noop"] = f"{type(exc).__name__}: {exc}"
 
     supervisor.write_snapshot(task, ROOT / "evidence" / f"p0b_{task.id}_snapshot.json")
@@ -628,7 +628,7 @@ def main() -> int:
                 print(f"{log}: records={check['records']} gapless={check['gapless_seq']} "
                       f"schema_ok={check['schema_ok']} unknown={check['unknown_event_types']}")
                 ok = ok and check["gapless_seq"] and check["schema_ok"] and check["unparseable_lines"] == 0
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:  # noqa: BLE001  # noqa: BLE001 - one-off probe: a failed step must not abort the run
         data.setdefault("errors", []).append(
             {"scenario": args.scenario, "error": f"{type(exc).__name__}: {exc}", "trace": traceback.format_exc()}
         )

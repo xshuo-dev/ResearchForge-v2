@@ -39,7 +39,7 @@ def symbol_check(dotted: str) -> dict[str, Any]:
         module_name, _, attribute = dotted.rpartition(".")
     try:
         module = importlib.import_module(module_name)
-    except Exception as error:  # pragma: no cover - reported, not raised
+    except Exception as error:  # pragma: no cover - reported, not raised  # noqa: BLE001 - one-off probe: a failed step must not abort the run
         return {"kind": "symbol", "target": dotted, "ok": False, "detail": f"{type(error).__name__}: {error}"}
     found = hasattr(module, attribute)
     return {"kind": "symbol", "target": dotted, "ok": found, "detail": "importable" if found else "attribute missing"}

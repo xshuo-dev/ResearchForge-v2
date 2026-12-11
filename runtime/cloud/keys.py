@@ -86,7 +86,7 @@ class RedactionFilter(logging.Filter):
     def filter(self, record: logging.LogRecord) -> bool:  # noqa: A003 - logging API
         try:
             message = record.getMessage()
-        except Exception:  # pragma: no cover - a broken format string is not our problem
+        except Exception:  # pragma: no cover - a broken format string is not our problem  # noqa: BLE001 - best-effort step: the failure is surfaced by the caller
             message = str(record.msg)
         cleaned = redact_text(message, extra=self.extra)
         if cleaned != message:

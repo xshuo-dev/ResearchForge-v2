@@ -150,7 +150,7 @@ class HarnessRunner:
     ) -> dict[str, Any]:
         try:
             project = self.store.get_project(project_id)
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - long-running loop: telemetry or one node must not stop the run
             raise RunError(f"unknown project: {project_id}") from exc
         root = Path(project["root"]).resolve()
         root.mkdir(parents=True, exist_ok=True)
@@ -324,7 +324,7 @@ class HarnessRunner:
         for run_id in list(self._live):
             try:
                 self.cancel(run_id, reason)
-            except Exception:  # pragma: no cover - best effort during teardown
+            except Exception:  # pragma: no cover - best effort during teardown  # noqa: BLE001 - long-running loop: telemetry or one node must not stop the run
                 pass
 
     def is_live(self, run_id: str) -> bool:
@@ -354,7 +354,7 @@ class HarnessRunner:
     def _scan_artifacts(self, task_id: str, run_id: str, project_id: str, root: Path) -> None:
         try:
             project = self.store.get_project(project_id)
-        except Exception:
+        except Exception:  # noqa: BLE001 - long-running loop: telemetry or one node must not stop the run
             return
         seen: set[str] = set()
         for path in sorted(root.rglob("*")):

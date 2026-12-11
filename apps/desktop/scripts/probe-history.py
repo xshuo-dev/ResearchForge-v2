@@ -37,7 +37,7 @@ def find_page(port: int) -> dict:
                 for candidate in json.loads(response.read().decode()):
                     if candidate.get("type") == "page":
                         return candidate
-        except Exception:  # noqa: BLE001
+        except Exception:  # noqa: BLE001  # noqa: BLE001 - one-off probe: a failed step must not abort the run
             pass
         time.sleep(0.5)
     raise SystemExit("no CDP page target")

@@ -264,7 +264,7 @@ class EvidenceGraphService:
             yield
             if not nested:
                 conn.commit()
-        except Exception:
+        except Exception:  # noqa: BLE001 - document/format boundary: report the failure, keep the workspace
             if not nested:
                 conn.rollback()
             raise

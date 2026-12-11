@@ -28,7 +28,7 @@ def verify_artifacts(store: Any, project_id: str, run_id: str | None = None) -> 
     mismatched: list[dict[str, Any]] = []
     try:
         root = Path(os.path.realpath(store.get_project(project_id)["root"]))
-    except Exception:  # unknown project
+    except Exception:  # unknown project  # noqa: BLE001 - long-running loop: telemetry or one node must not stop the run
         return {"projectId": project_id, "runId": run_id, "checked": 0, "missing": [],
                 "mismatched": [], "ok": False, "error": "unknown project"}
     # Only the newest row per rel_path is authoritative: an earlier hash is a

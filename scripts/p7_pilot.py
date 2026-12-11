@@ -237,7 +237,7 @@ def run() -> dict:
         finally:
             server.should_exit = True
             time.sleep(0.4)
-    except Exception as error:  # noqa: BLE001
+    except Exception as error:  # noqa: BLE001  # noqa: BLE001 - one-off probe: a failed step must not abort the run
         report["ok"] = False
         report["error"] = f"{type(error).__name__}: {error}"
     finally:

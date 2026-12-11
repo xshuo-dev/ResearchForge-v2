@@ -26,7 +26,7 @@ def call(url, payload, key, timeout=45):
                 "body": body, "headers": {k: v for k, v in exc.headers.items()
                                           if k.lower() in ("x-request-id", "www-authenticate",
                                                            "content-type", "server", "date")}}
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:  # noqa: BLE001  # noqa: BLE001 - one-off probe: a failed step must not abort the run
         return {"status": None, "error": f"{type(exc).__name__}: {exc}"}
 
 
