@@ -155,8 +155,13 @@ class OpenHandsRuntimeAdapter:
                 model=self.config.model,
             )
         tools = get_default_tools(enable_browser=self.config.enable_browser)
+        # OpenHands Agent is a Pydantic model whose `llm` field requires an actual
+        # `LLM` instance (not a proxy). Keep the guarded object for cost enforcement,
+        # but validate Agent with the real SDK LLM; the guarded instance remains the
+        # one every model request goes through.
+        agent_llm = getattr(self.llm, "_llm", self.llm)
         self.agent = Agent(
-            llm=self.llm,
+            llm=agent_llm,
             tools=tools,
             system_prompt=self.config.system_prompt,
         )

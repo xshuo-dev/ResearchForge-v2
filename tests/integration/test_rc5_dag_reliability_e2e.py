@@ -47,24 +47,32 @@ DEEPSEEK_KEY = _find_deepseek_key()
 pytestmark = pytest.mark.skipif(not DEEPSEEK_KEY, reason="no usable DeepSeek API key available")
 
 
-def _provider_usable() -> bool:
-    """True when the provider can actually serve a turn right now.
+def _runtime_provider():
+    """The same provider object AgentRunner will use for the DAG."""
+    from runtime.llm_provider import resolve_provider
 
-    The account can run out of credit mid-acceptance; that is an environment
-    limit, not a harness defect. A one-token probe distinguishes "the API works"
-    from "the API is out of balance", so the happy-path test skips instead of
-    reporting a false failure.
+    return resolve_provider()
+
+
+def _provider_usable() -> bool:
+    """True when the provider actually used by agents can serve a turn right now.
+
+    The account can run out of credit or hold a stale credential mid-acceptance; that
+    is an environment limit, not a harness defect. The probe MUST use the same key,
+    base URL and model as AgentRunner, otherwise a working spare key makes the test
+    run while the agent's real key is rejected (a false failure).
     """
-    if not DEEPSEEK_KEY:
+    provider = _runtime_provider()
+    if not provider.api_key:
         return False
     try:
         import litellm
 
         r = litellm.completion(
-            model="openai/deepseek-flash",
+            model=f"openai/{provider.model}",
             messages=[{"role": "user", "content": "Reply with exactly: OK"}],
-            api_key=DEEPSEEK_KEY,
-            api_base="https://api.deepseek.com",
+            api_key=provider.api_key,
+            api_base=provider.base_url,
             max_tokens=8,
         )
         return bool(r and r.choices)
