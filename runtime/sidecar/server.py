@@ -2571,14 +2571,12 @@ class Sidecar:
             self.store.audit("setting_changed", {"key": key, "value": str(payload.get("value", ""))[:120]})
             return HTTPStatus.OK, {"key": key, "value": self.store.get_setting(key)}
 
-        if parts[1:] == ["health"] and method == "GET":
-            return HTTPStatus.OK, {
-                "ok": True,
-                "version": VERSION,
-                "pid": os.getpid(),
-                "workspaces": str(self.root),
-                "schema": workspaces.SCHEMA,
-            }
+        # Health route extracted to routes_health.py.
+        from .routes_health import handle_health
+
+        answered = handle_health(self, method, parts, query, body)
+        if answered is not None:
+            return answered
 
         # RC10 productization/release: manifest, real health/metrics, preflight,
         # and verified SQLite backup/restore over the live store.
