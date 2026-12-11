@@ -67,9 +67,15 @@ jobs:
           retention-days: 7
 
   desktop-rust:
-    name: Desktop shell compiles
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
+    name: Desktop shell compiles (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        # The shipped desktop target is Windows; Linux was the only CI platform before,
+        # so a Windows-only compile break used to reach users unverified.
+        os: [ubuntu-latest, windows-latest, macos-latest]
 
     steps:
       - uses: actions/checkout@v4
@@ -83,9 +89,10 @@ jobs:
           node-version: "20"
           cache: pnpm
 
-      # Tauri v2 on Linux needs the webkit/gtk headers before the crate can
-      # even be checked. Windows/macOS targets are not exercised here.
+      # Tauri v2 needs platform system libraries: webkit/gtk on Linux, nothing extra
+      # on Windows (WebView2 ships with the runner) or macOS (WKWebView is built in).
       - name: Install Tauri system libraries
+        if: runner.os == 'Linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
@@ -101,7 +108,9 @@ jobs:
 
       # `tauri::generate_context!()` validates `frontendDist` at compile time and
       # panics when `apps/desktop/dist` is missing, so the bundle is built first.
+      # Windows needs the shell form (no `|` block, which is bash there).
       - name: Build desktop frontend bundle
+        shell: bash
         run: |
           pnpm install --frozen-lockfile
           node apps/desktop/scripts/build.mjs
