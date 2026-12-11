@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { NAV_GROUPS } from "../../packages/workbench-ui/src/lib/nav";
+import { LEGACY_PATHS } from "../../packages/workbench-ui/src/lib/routes";
 import { missingBaseline } from "./baseline";
 
 /**
@@ -16,7 +17,7 @@ import { missingBaseline } from "./baseline";
  */
 
 const THEME_KEY = "rf-workbench-theme.v3";
-const ROUTES = NAV_GROUPS.flatMap((group) => group.items.map((item) => item.path));
+const ROUTES = [...NAV_GROUPS.flatMap((group) => group.items.map((item) => item.path)), ...LEGACY_PATHS];
 
 const SNAPSHOT_ROUTES = ROUTES;
 

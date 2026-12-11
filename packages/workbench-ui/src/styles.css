@@ -5196,3 +5196,160 @@ button:disabled,
 .rf-read-explain > p { margin: 0; font-size: 12.5px; line-height: 1.7; color: var(--text); }
 .rf-read-explain ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
 .rf-read-explain li { font-size: 12px; color: var(--text-dim); line-height: 1.6; }
+
+/* =========================================================================
+   Layout v3 — workbench, hubs, editorial page head
+   The shell keeps sidebar + topbar; the *content* stops being a card wall.
+   ========================================================================= */
+
+/* Page head reads as an editorial title block: eyebrow-free, one strong line,
+   one quiet line, actions on the far right. */
+.rf-page-header {
+  align-items: flex-end;
+  padding: 20px 24px 14px;
+  border-bottom: 1px solid var(--line-faint);
+  margin-bottom: 18px;
+}
+.rf-page-header-main h2 {
+  font-size: var(--fs-xl);
+  letter-spacing: var(--ls-tight);
+  line-height: 1.15;
+}
+.rf-page-header-main p {
+  max-width: 78ch;
+  line-height: var(--lh-body);
+}
+
+/* --- overview: KPI strip + focus row + activity, with a rail ------------- */
+.rf-workbench {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 22px;
+  align-items: start;
+}
+.rf-workbench-main {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.rf-workbench-rail {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  position: sticky;
+  top: 8px;
+  min-width: 0;
+}
+
+.rf-kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+  overflow: hidden;
+}
+.rf-kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 14px 16px;
+  border-left: 1px solid var(--line-faint);
+  min-width: 0;
+}
+.rf-kpi:first-child { border-left: 0; }
+.rf-kpi-label { font-size: var(--fs-xs); color: var(--text-dim); }
+.rf-kpi-value {
+  font-size: var(--fs-2xl);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: var(--ls-tight);
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+.rf-kpi-value--text { font-size: var(--fs-lg); font-weight: 650; }
+.rf-kpi-hint { font-size: var(--fs-2xs); color: var(--text-mute); }
+
+.rf-focus-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.rf-focus {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 16px;
+  text-align: left;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+  color: var(--text);
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease),
+    transform var(--dur-fast) var(--ease);
+}
+.rf-focus:hover { border-color: var(--brand); background: var(--panel-2); transform: translateY(-1px); }
+.rf-focus-icon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-sm);
+  background: var(--brand-soft);
+  color: var(--brand);
+}
+.rf-focus strong { font-size: var(--fs-md); }
+.rf-focus-hint {
+  font-size: var(--fs-xs);
+  color: var(--text-dim);
+  line-height: 1.45;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.rf-rail-links { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.rf-rail-links button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 4px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-dim);
+  font: inherit;
+  font-size: var(--fs-sm);
+  text-align: left;
+  cursor: pointer;
+}
+.rf-rail-links button > span { flex: 1 1 auto; min-width: 0; }
+.rf-rail-links button:hover { background: var(--panel-2); color: var(--text); }
+.rf-rail-links button > svg:last-child { color: var(--text-mute); }
+
+/* --- hubs: one page, several surfaces as tabs ---------------------------- */
+.rf-hub { display: flex; flex-direction: column; gap: 0; padding: 0 24px 24px; }
+.rf-hub-tabs {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-sticky);
+  padding: 4px 0 10px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line-faint);
+}
+/* The tab body is a real page; its own page head is noise inside a hub, and its
+   page body must not re-add page padding or a full-height minimum. */
+.rf-hub-body > .rf-page-body { padding: 0; max-width: none; min-height: 0; }
+.rf-hub-body .rf-page-header { display: none; }
+.rf-hub-body > .rf-page-body.is-flush { min-height: 0; }
+.rf-hub-body { padding-top: 16px; }
+
+@media (max-width: 1180px) {
+  .rf-workbench { grid-template-columns: minmax(0, 1fr); }
+  .rf-workbench-rail { position: static; flex-direction: row; flex-wrap: wrap; }
+  .rf-workbench-rail > * { flex: 1 1 260px; }
+  .rf-kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rf-kpi:nth-child(3) { border-left: 0; }
+  .rf-focus-row { grid-template-columns: minmax(0, 1fr); }
+}

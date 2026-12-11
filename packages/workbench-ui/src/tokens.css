@@ -31,7 +31,7 @@
   --rf-text: #f2f2f2;
   --rf-text-dim: #bfbfbf;
   --rf-text-mute: #949494;
-  --rf-accent: #ededed;
+  --rf-accent: #a6abff;
   --rf-ok: #58b892;
   --rf-warn: #d9a441;
   --rf-bad: #f2705f;
@@ -45,12 +45,12 @@
   --rf-gray: #a6a6a6;
 
   --brand: var(--rf-accent);
-  --brand-2: #ffffff;
-  --brand-soft: rgba(255, 255, 255, 0.08);
-  --brand-soft-2: rgba(255, 255, 255, 0.14);
+  --brand-2: #c2c6ff;
+  --brand-soft: rgba(166, 171, 255, 0.12);
+  --brand-soft-2: rgba(166, 171, 255, 0.2);
   --brand-ink: #0a0a0a;
   --gold: var(--rf-accent);
-  --gold-soft: rgba(255, 255, 255, 0.09);
+  --gold-soft: rgba(166, 171, 255, 0.12);
   --ivory: var(--rf-ink-800);
 
   /* ---------------------------------------------------------------- surfaces */
@@ -79,9 +79,9 @@
   /* ------------------------------------------------------- accent + semantic */
   /* Accent is the highest-contrast neutral, not a hue. */
   --accent: var(--rf-accent);
-  --accent-hover: #ffffff;
-  --accent-soft: rgba(255, 255, 255, 0.1);
-  --accent-dim: rgba(255, 255, 255, 0.16);
+  --accent-hover: #c2c6ff;
+  --accent-soft: rgba(166, 171, 255, 0.12);
+  --accent-dim: rgba(166, 171, 255, 0.22);
 
   /* Status carries both a hue and a lightness step: ok (teal, quietest) →
      warn (amber) → bad (coral, loudest). */
@@ -133,11 +133,11 @@
   --fs-md: 14px;
   --fs-body: 14px;
   --fs-lg: 15.5px;
-  --fs-xl: 18px;
-  --fs-2xl: 22px;
-  --fs-3xl: 28px;
+  --fs-xl: 20px;
+  --fs-2xl: 24px;
+  --fs-3xl: 30px;
   --fs-code: 13px;
-  --lh-tight: 1.35;
+  --lh-tight: 1.28;
   --lh-body: 1.6;
   --ls-tight: -0.01em;
   --ls-wide: 0.04em;
@@ -188,7 +188,7 @@
   --surface-paper: #ffffff;
   --code-keyword: #d4d4d4;
   --code-string: #a6a6a6;
-  --accent-active: #ffffff;
+  --accent-active: #d0d3ff;
   --z-sticky: 20;
   --z-overlay: 50;
   --z-dialog: 60;
@@ -221,20 +221,20 @@
   --text-inverse: #ffffff;
   --text-on-solid: #ffffff;
 
-  --brand: #1a1a1a;
-  --brand-2: #000000;
-  --brand-soft: rgba(0, 0, 0, 0.05);
-  --brand-soft-2: rgba(0, 0, 0, 0.09);
+  --brand: #3f45a8;
+  --brand-2: #333a96;
+  --brand-soft: rgba(63, 69, 168, 0.07);
+  --brand-soft-2: rgba(63, 69, 168, 0.12);
   --brand-ink: #ffffff;
-  --gold: #1a1a1a;
-  --gold-soft: rgba(0, 0, 0, 0.05);
+  --gold: #3f45a8;
+  --gold-soft: rgba(63, 69, 168, 0.07);
   --ivory: #f6f6f6;
 
-  --accent: #1a1a1a;
-  --accent-hover: #000000;
-  --accent-soft: rgba(0, 0, 0, 0.06);
-  --accent-dim: rgba(0, 0, 0, 0.1);
-  --accent-active: #000000;
+  --accent: #3f45a8;
+  --accent-hover: #333a96;
+  --accent-soft: rgba(63, 69, 168, 0.08);
+  --accent-dim: rgba(63, 69, 168, 0.16);
+  --accent-active: #2a317d;
 
   --ok: #17795a;
   --ok-soft: rgba(23, 121, 90, 0.1);
@@ -266,7 +266,7 @@
   --rail-text-mute: #767676;
   --rail-hover: rgba(0, 0, 0, 0.04);
   --rail-active-bg: rgba(0, 0, 0, 0.07);
-  --rail-active-line: #141414;
+  --rail-active-line: #3f45a8;
   --rail-line: #e4e4e4;
 
   --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.06);

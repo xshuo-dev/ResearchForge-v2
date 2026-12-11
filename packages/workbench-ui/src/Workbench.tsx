@@ -22,12 +22,20 @@ import { findNav } from "./lib/nav";
 import { useT } from "./lib/i18n";
 import Sidebar from "./components/Sidebar";
 import ResearchPageShell from "./components/ResearchPageShell";
-import Topbar from "./components/Topbar";
+import {
+  EvidenceHub,
+  IntegrationsHub,
+  ResearchHub,
+  ReviewHub,
+  RuntimeHub,
+  ThesisHub,
+} from "./components/pages/Hub";import Topbar from "./components/Topbar";
 import { Toast } from "./components/ui/Overlay";
 import { ErrorBoundary } from "./components/ui/ErrorBoundary";
 import { LoadingState } from "./components/ui/Data";
 import { CommandPalette, type Command } from "./components/ui";
 import type { RuntimeMode } from "./components/ui/Harness";
+import { LEGACY_ROUTES } from "./lib/routes";
 
 /**
  * Pages are split per route so a heavy surface (Monaco, Tiptap, pdf.js) is only
@@ -37,26 +45,20 @@ import type { RuntimeMode } from "./components/ui/Harness";
 const Dashboard = lazy(() => import("./components/pages/Dashboard"));
 const ConversationWorkspace = lazy(() => import("./components/pages/ConversationWorkspace"));
 const Projects = lazy(() => import("./components/pages/Projects"));
-const Thesis = lazy(() => import("./components/pages/Thesis"));
 const Writing = lazy(() => import("./components/pages/Writing"));
 const Literature = lazy(() => import("./components/pages/Literature"));
 const Capabilities = lazy(() => import("./components/pages/Capabilities"));
 const PdfReader = lazy(() => import("./components/pages/PdfReader"));
-const Evidence = lazy(() => import("./components/pages/Evidence"));
 const EvidenceGraph = lazy(() => import("./components/pages/EvidenceGraph"));
 const QualityGate = lazy(() => import("./components/pages/QualityGate"));
 const Collaboration = lazy(() => import("./components/pages/Collaboration"));
 const ResearchLoop = lazy(() => import("./components/pages/ResearchLoop"));
-const Research = lazy(() => import("./components/pages/Research"));
 const Workflows = lazy(() => import("./components/pages/Workflows"));
-const Review = lazy(() => import("./components/pages/Review"));
 const Knowledge = lazy(() => import("./components/pages/Knowledge"));
 const Skills = lazy(() => import("./components/pages/Skills"));
 const Mcp = lazy(() => import("./components/pages/Mcp"));
-const Market = lazy(() => import("./components/pages/Market"));
 const Models = lazy(() => import("./components/pages/Models"));
 const AgentSettings = lazy(() => import("./components/pages/AgentSettings"));
-const Runtime = lazy(() => import("./components/pages/Runtime"));
 const Usage = lazy(() => import("./components/pages/Usage"));
 const Settings = lazy(() => import("./components/pages/Settings"));
 const Welcome = lazy(() => import("./components/pages/Welcome"));
@@ -70,35 +72,36 @@ function normalizeHistory(value: History | { entries?: History["entries"] } | nu
 }
 
 /** Map a route path to its page component. */
-const PAGES: Record<string, ComponentType> = {
+const PAGES: Record<string, ComponentType<{ initialTab?: string }>> = {
   "/": AgentHome,
   "/conversation": ConversationWorkspace,
   "/dashboard": Dashboard,
   "/projects": Projects,
-  "/thesis": Thesis,
+  "/thesis": ThesisHub,
   "/writing": Writing,
   "/literature": Literature,
   "/capabilities": Capabilities,
   "/pdf": PdfReader,
-  "/evidence": Evidence,
+  "/evidence": EvidenceHub,
   "/evidence-graph": EvidenceGraph,
   "/quality-gate": QualityGate,
   "/collaboration": Collaboration,
   "/research-loop": ResearchLoop,
-  "/research": Research,
+  "/research": ResearchHub,
   "/workflows": Workflows,
-  "/review": Review,
+  "/review": ReviewHub,
   "/knowledge": Knowledge,
   "/skills": Skills,
   "/mcp": Mcp,
-  "/market": Market,
+  "/market": IntegrationsHub,
   "/models": Models,
   "/agent": AgentSettings,
-  "/runtime": Runtime,
+  "/runtime": RuntimeHub,
   "/usage": Usage,
   "/settings": Settings,
   "/welcome": Welcome,
 };
+
 
 // v2: the harness ships dark-first, so a stored preference from the old
 // light-first build must not silently keep the light theme on first run.
@@ -261,8 +264,10 @@ export default function Workbench({ client: api, live }: WorkbenchProps) {
     }
   }, [api, notify]);
 
-  const nav = useMemo(() => findNav(activePath), [activePath]);
-  const Page = useMemo(() => PAGES[activePath] ?? Dashboard, [activePath]);
+  const legacy = LEGACY_ROUTES[activePath];
+  const routePath = legacy?.path ?? activePath;
+  const nav = useMemo(() => findNav(routePath), [routePath]);
+  const Page = useMemo(() => PAGES[routePath] ?? Dashboard, [routePath]);
 
   // First-run onboarding: a fresh install with no runs and no history sees
   // the three-step welcome instead of an empty dashboard. The root route is the
@@ -412,8 +417,8 @@ export default function Workbench({ client: api, live }: WorkbenchProps) {
                 {showWelcome ? (
                   <Welcome />
                 ) : (
-                  <ResearchPageShell path={activePath}>
-                    <Page />
+                  <ResearchPageShell path={routePath}>
+                    <Page initialTab={legacy?.tab} />
                   </ResearchPageShell>
                 )}
               </Suspense>

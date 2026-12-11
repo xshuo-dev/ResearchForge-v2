@@ -5,10 +5,20 @@ import { useAsync } from "../../lib/useAsync";
 import { Icon, type IconName } from "../../lib/icons";
 import { formatBytes, stateTone, useRelativeTime, useStateLabel } from "../../lib/format";
 import { useT } from "../../lib/i18n";
-import { PageBody, PageHeader, PageGrid, StatCard, SectionTitle } from "./Page";
+import { PageBody, PageHeader, SectionTitle } from "./Page";
 import { DataCard, EmptyState, ErrorState, LoadingState, Skeleton, StatusBadge, Table, type BadgeTone, type TableColumn } from "../ui/Data";
 import { Button } from "../ui/Button";
 
+/**
+ * Overview as a workbench, not a KPI wall.
+ *
+ * The old page stacked four stat cards, then a runs table, then two cards and a
+ * six-tile shortcut grid — which duplicated the sidebar. This layout answers the
+ * only question the overview is for: "what is happening right now, and what do I
+ * pick up next". Numbers collapse into one strip, the next actions sit above the
+ * activity feed, and everything that was already reachable from the sidebar moves
+ * into the rail instead of competing with the content.
+ */
 export default function Dashboard() {
   const { client, live, boot, runs, navigate, notify } = useWorkbench();
   const t = useT();
@@ -43,6 +53,19 @@ export default function Dashboard() {
     { key: "records", label: t("dashboard.table.events"), align: "right", render: (row) => row.records },
     { key: "bytes", label: t("dashboard.table.size"), align: "right", render: (row) => formatBytes(row.bytes) },
     { key: "modified", label: t("dashboard.table.updated"), render: (row) => relativeTime(row.modified_ms) },
+  ];
+
+  const focus = [
+    { id: "conversation", icon: "chat" as IconName, label: t("nav.conversation.label"), hint: t("nav.conversation.desc") },
+    { id: "research", icon: "research" as IconName, label: t("dashboard.shortcuts.research"), hint: t("nav.research.desc") },
+    { id: "thesis", icon: "thesis" as IconName, label: t("dashboard.shortcuts.thesis"), hint: t("nav.thesis.desc") },
+  ];
+
+  const railLinks = [
+    { id: "literature", icon: "literature" as IconName, label: t("dashboard.shortcuts.literature") },
+    { id: "review", icon: "review" as IconName, label: t("dashboard.shortcuts.review") },
+    { id: "writing", icon: "writing" as IconName, label: t("dashboard.shortcuts.writing") },
+    { id: "market", icon: "market" as IconName, label: t("dashboard.shortcuts.market") },
   ];
 
   return (
@@ -80,96 +103,103 @@ export default function Dashboard() {
             <ErrorState message={client.errorMessage(projects.error)} onRetry={projects.reload} />
           </div>
         ) : null}
-        <PageGrid cols={4}>
-          <StatCard label={t("dashboard.stats.runs")} value={runs.length} hint={`${running} ${t("dashboard.stats.runningSuffix")}`} icon="activity" tone="accent" />
-          <StatCard
-            label={t("dashboard.stats.executor")}
-            value={boot?.app.modeLabel ?? t("dashboard.stats.initializing")}
-            hint={boot?.sidecar ? `${t("dashboard.stats.sidecarPrefix")} :${boot.sidecar.port}` : t("dashboard.stats.notConnected")}
-            icon="runtime"
-            tone={boot?.app.mode === "live" ? "ok" : boot?.app.mode === "failed" ? "bad" : "warn"}
-          />
-          <StatCard
-            label={t("dashboard.stats.projects")}
-            value={projects.loading ? <Skeleton variant="pill" /> : projects.data ? projects.data.length : "—"}
-            hint={live ? t("dashboard.stats.localProjects") : t("dashboard.stats.noLocalRuntime")}
-            icon="projects"
-          />
-          <StatCard
-            label={t("dashboard.stats.totalEvents")}
-            value={totalEvents}
-            hint={failed ? `${failed} ${t("dashboard.stats.failedSuffix")}` : t("dashboard.stats.allDone")}
-            icon="list"
-            tone={failed ? "warn" : "ok"}
-          />
-        </PageGrid>
 
-        <div className="rf-spacer-md" />
-
-        <PageGrid cols={2}>
-          <DataCard
-            title={t("dashboard.recentRuns.title")}
-            subtitle={t("dashboard.recentRuns.subtitle")}
-            icon="activity"
-            actions={
-              <Button size="sm" icon="list" onClick={() => navigate("/workflows")}>
-                {t("dashboard.recentRuns.viewAll")}
-              </Button>
-            }
-          >
-            {runs.length === 0 ? (
-              <EmptyState icon="inbox" title={t("dashboard.recentRuns.empty.title")} message={t("dashboard.recentRuns.empty.message")} action={{ label: t("dashboard.recentRuns.empty.action"), icon: "play", onClick: () => navigate("/workflows") }} />
-            ) : (
-              <Table columns={columns} rows={runs.slice(0, 8)} rowKey={(row) => row.id} compact />
-            )}
-          </DataCard>
-
-          <DataCard title={t("dashboard.runtime.title")} subtitle={t("dashboard.runtime.subtitle")} icon="runtime">
-            {!boot ? (
-              <div className="rf-stack-sm">
-                <Skeleton variant="title" />
-                <LoadingState label={t("dashboard.runtime.loading")} />
+        <div className="rf-workbench">
+          <section className="rf-workbench-main">
+            <div className="rf-kpi-strip">
+              <div className="rf-kpi">
+                <span className="rf-kpi-label">{t("dashboard.stats.runs")}</span>
+                <strong className="rf-kpi-value">{runs.length}</strong>
+                <span className="rf-kpi-hint">{running} {t("dashboard.stats.runningSuffix")}</span>
               </div>
-            ) : (
-              <ul className="rf-kv-list">
-                <li><span>{t("dashboard.runtime.mode")}</span><strong>{boot.app.modeLabel}</strong></li>
-                <li><span>{t("dashboard.runtime.contract")}</span><code>{boot.contract.schema}</code></li>
-                <li><span>{t("dashboard.runtime.python")}</span><code>{boot.app.runtime?.pythonVersion ?? "—"}</code></li>
-                <li>
-                  <span>{t("dashboard.runtime.sidecar")}</span>
-                  <strong>{boot.sidecar ? `${boot.sidecar.endpoint}（${t("dashboard.runtime.pidSuffix")} ${boot.sidecar.pid}）` : t("dashboard.stats.notConnected")}</strong>
-                </li>
-                <li><span>{t("dashboard.runtime.workspace")}</span><code>{boot.root}</code></li>
-              </ul>
-            )}
-            <div className="rf-card-foot">
-              <Button size="sm" icon="runtime" onClick={() => navigate("/runtime")}>
-                {t("dashboard.runtime.openButton")}
-              </Button>
+              <div className="rf-kpi">
+                <span className="rf-kpi-label">{t("dashboard.stats.executor")}</span>
+                <strong className="rf-kpi-value rf-kpi-value--text">{boot?.app.modeLabel ?? t("dashboard.stats.initializing")}</strong>
+                <span className="rf-kpi-hint">{boot?.sidecar ? `${t("dashboard.stats.sidecarPrefix")} :${boot.sidecar.port}` : t("dashboard.stats.notConnected")}</span>
+              </div>
+              <div className="rf-kpi">
+                <span className="rf-kpi-label">{t("dashboard.stats.projects")}</span>
+                <strong className="rf-kpi-value">{projects.loading ? <Skeleton variant="pill" /> : projects.data ? projects.data.length : "—"}</strong>
+                <span className="rf-kpi-hint">{live ? t("dashboard.stats.localProjects") : t("dashboard.stats.noLocalRuntime")}</span>
+              </div>
+              <div className="rf-kpi">
+                <span className="rf-kpi-label">{t("dashboard.stats.totalEvents")}</span>
+                <strong className="rf-kpi-value">{totalEvents}</strong>
+                <span className="rf-kpi-hint">{failed ? `${failed} ${t("dashboard.stats.failedSuffix")}` : t("dashboard.stats.allDone")}</span>
+              </div>
             </div>
-          </DataCard>
-        </PageGrid>
 
-        <div className="rf-spacer-md" />
+            <SectionTitle title={t("dashboard.focus.title")} hint={t("dashboard.focus.hint")} />
+            <div className="rf-focus-row">
+              {focus.map((entry) => (
+                <button key={entry.id} type="button" className="rf-focus" onClick={() => navigate(`/${entry.id}`)}>
+                  <span className="rf-focus-icon"><Icon name={entry.icon} size={18} /></span>
+                  <strong>{entry.label}</strong>
+                  <span className="rf-focus-hint">{entry.hint}</span>
+                </button>
+              ))}
+            </div>
 
-        <SectionTitle title={t("dashboard.shortcuts.title")} hint={t("dashboard.shortcuts.hint")} />
-        <div className="rf-quick-grid">
-          {[
-            { id: "thesis", icon: "thesis", label: t("dashboard.shortcuts.thesis") },
-            { id: "writing", icon: "writing", label: t("dashboard.shortcuts.writing") },
-            { id: "literature", icon: "literature", label: t("dashboard.shortcuts.literature") },
-            { id: "research", icon: "research", label: t("dashboard.shortcuts.research") },
-            { id: "review", icon: "review", label: t("dashboard.shortcuts.review") },
-            { id: "market", icon: "market", label: t("dashboard.shortcuts.market") },
-          ].map((entry) => (
-            <button key={entry.id} className="rf-quick-card" onClick={() => navigate(`/${entry.id}`)}>
-              <span className="rf-quick-icon"><Icon name={entry.icon as IconName} size={18} /></span>
-              <span>{entry.label}</span>
-            </button>
-          ))}
+            <DataCard
+              title={t("dashboard.recentRuns.title")}
+              subtitle={t("dashboard.recentRuns.subtitle")}
+              icon="activity"
+              actions={
+                <Button size="sm" icon="list" onClick={() => navigate("/workflows")}>
+                  {t("dashboard.recentRuns.viewAll")}
+                </Button>
+              }
+            >
+              {runs.length === 0 ? (
+                <EmptyState icon="inbox" title={t("dashboard.recentRuns.empty.title")} message={t("dashboard.recentRuns.empty.message")} action={{ label: t("dashboard.recentRuns.empty.action"), icon: "play", onClick: () => navigate("/workflows") }} />
+              ) : (
+                <Table columns={columns} rows={runs.slice(0, 8)} rowKey={(row) => row.id} compact />
+              )}
+            </DataCard>
+          </section>
+
+          <aside className="rf-workbench-rail">
+            <DataCard title={t("dashboard.runtime.title")} subtitle={t("dashboard.runtime.subtitle")} icon="runtime">
+              {!boot ? (
+                <div className="rf-stack-sm">
+                  <Skeleton variant="title" />
+                  <LoadingState label={t("dashboard.runtime.loading")} />
+                </div>
+              ) : (
+                <ul className="rf-kv-list">
+                  <li><span>{t("dashboard.runtime.mode")}</span><strong>{boot.app.modeLabel}</strong></li>
+                  <li><span>{t("dashboard.runtime.contract")}</span><code>{boot.contract.schema}</code></li>
+                  <li><span>{t("dashboard.runtime.python")}</span><code>{boot.app.runtime?.pythonVersion ?? "—"}</code></li>
+                  <li>
+                    <span>{t("dashboard.runtime.sidecar")}</span>
+                    <strong>{boot.sidecar ? `${boot.sidecar.endpoint}（${t("dashboard.runtime.pidSuffix")} ${boot.sidecar.pid}）` : t("dashboard.stats.notConnected")}</strong>
+                  </li>
+                  <li><span>{t("dashboard.runtime.workspace")}</span><code>{boot.root}</code></li>
+                </ul>
+              )}
+              <div className="rf-card-foot">
+                <Button size="sm" icon="runtime" onClick={() => navigate("/runtime")}>
+                  {t("dashboard.runtime.openButton")}
+                </Button>
+              </div>
+            </DataCard>
+
+            <DataCard title={t("dashboard.shortcuts.title")} subtitle={t("dashboard.shortcuts.hint")} icon="spark">
+              <ul className="rf-rail-links">
+                {railLinks.map((entry) => (
+                  <li key={entry.id}>
+                    <button type="button" onClick={() => navigate(`/${entry.id}`)}>
+                      <Icon name={entry.icon} size={16} />
+                      <span>{entry.label}</span>
+                      <Icon name="chevronRight" size={14} />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </DataCard>
+          </aside>
         </div>
       </PageBody>
     </>
   );
 }
-

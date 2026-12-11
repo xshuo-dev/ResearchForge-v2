@@ -67,18 +67,35 @@ test.describe("layout audit", () => {
     }
   }
 
-  test("narrow viewport collapses the KPI grid", async ({ page }) => {
+  test("narrow viewport collapses the KPI strip", async ({ page }) => {
     await page.setViewportSize({ width: 1024, height: 800 });
     await open(page, "/dashboard", "dark");
     const tracks = await page.evaluate(() => {
-      const grid = document.querySelector(".rf-page-grid--4") as HTMLElement | null;
-      if (!grid) return null;
-      return getComputedStyle(grid).gridTemplateColumns.split(" ").filter(Boolean).length;
+      const strip = document.querySelector(".rf-kpi-strip") as HTMLElement | null;
+      if (!strip) return null;
+      return getComputedStyle(strip).gridTemplateColumns.split(" ").filter(Boolean).length;
     });
     expect(tracks).not.toBeNull();
     expect(tracks!).toBeLessThanOrEqual(2);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow).toBeLessThanOrEqual(1);
+  });
+
+  test("wide viewport keeps the four-up strip and the overview rail", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page, "/dashboard", "dark");
+    const layout = await page.evaluate(() => {
+      const strip = document.querySelector(".rf-kpi-strip") as HTMLElement | null;
+      const workbench = document.querySelector(".rf-workbench") as HTMLElement | null;
+      return {
+        tracks: strip ? getComputedStyle(strip).gridTemplateColumns.split(" ").filter(Boolean).length : null,
+        columns: workbench ? getComputedStyle(workbench).gridTemplateColumns.split(" ").filter(Boolean).length : null,
+        rail: Boolean(document.querySelector(".rf-workbench-rail")),
+      };
+    });
+    expect(layout.tracks).toBe(4);
+    expect(layout.columns).toBe(2);
+    expect(layout.rail).toBe(true);
   });
 
   test("theme choice survives navigation", async ({ page }) => {
