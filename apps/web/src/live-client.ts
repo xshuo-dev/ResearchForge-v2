@@ -22,7 +22,6 @@ import type {
   ResearchLoopResult,
   ResearchLoopRun,
   EventLog,
-  FileMutation,
   FileNode,
   History,
   HostInfo,
@@ -79,6 +78,9 @@ import type {
   ThesisWorkspace,
   WorkbenchClient,
 } from "@rf/contracts";
+// Shared field mapping: these were moved verbatim to
+// packages/contracts/ts/mapping.ts so both clients decode the wire identically.
+import { normalizeApproval, normalizeClaim, normalizeComment, normalizeMcpStatus, normalizeMutation, normalizeProfile, normalizeTemplate, normalizeWork, normalizeWriting } from "@rf/contracts";
 
 /**
  * Live web client for the conversation-first workbench.
@@ -281,38 +283,6 @@ function normalizeProviderStatus(row: unknown): ProviderStatus {
   };
 }
 
-function normalizeApproval(raw: Raw): Approval {
-  return {
-    approvalId: str(raw.approvalId ?? raw.approval_id),
-    kind: str(raw.kind),
-    decision: (str(raw.decision, "pending") as Approval["decision"]) ?? "pending",
-    detail: (raw.detail && typeof raw.detail === "object" ? (raw.detail as Record<string, unknown>) : {}),
-    requestedAt: str(raw.requestedAt ?? raw.requested_at),
-    note: raw.note === undefined || raw.note === null ? null : String(raw.note),
-  };
-}
-
-function normalizeProfile(raw: Raw): AgentProfile {
-  return {
-    prompt: str(raw.prompt),
-    model: str(raw.model),
-    approvalMode: str(raw.approvalMode ?? raw.approval_mode, "auto") === "always" ? "always" : "auto",
-    maxIterations: num(raw.maxIterations ?? raw.max_iterations) ?? 8,
-    writeApprovalMode:
-      str(raw.writeApprovalMode ?? raw.write_approval_mode, "auto") === "always" ? "always" : "auto",
-  };
-}
-
-function normalizeMutation(raw: Raw, rel: string): FileMutation {
-  const pending = raw.status === "pending" || Boolean(raw.approvalId ?? raw.approval_id);
-  return {
-    status: pending ? "pending" : "applied",
-    rel: str(raw.rel ?? raw.written ?? raw.deleted ?? raw.renamed, rel),
-    approvalId: raw.approvalId === undefined && raw.approval_id === undefined ? undefined : str(raw.approvalId ?? raw.approval_id),
-    message: raw.message === undefined ? undefined : String(raw.message),
-  };
-}
-
 function mapStarted(raw: unknown): StartRunResult {
   const r = (raw ?? {}) as Raw;
   const state = str(r.state, "unknown");
@@ -457,17 +427,6 @@ function normalizeLiteratureDocument(raw: unknown): LiteratureDocument {
 
 // ------------------------------------------------------------ thesis studio helpers
 
-function normalizeTemplate(raw: Raw | null | undefined): ThesisTemplate | null {
-  if (!raw) return null;
-  return {
-    path: str(raw.path),
-    sha256: str(raw.sha256),
-    bodyStyle: str(raw.bodyStyle ?? raw.body_style, ""),
-    styleKeys: asArray<string>(raw.styleKeys ?? raw.style_keys, "styleKeys").map((item) => String(item)),
-    parsedAt: str(raw.parsedAt ?? raw.parsed_at, ""),
-  };
-}
-
 function normalizeChapter(raw: Raw): ThesisWorkspace["chapters"][number] {
   return {
     chapterId: str(raw.chapterId ?? raw.chapter_id),
@@ -548,70 +507,6 @@ function normalizeWorkspace(raw: Raw): ThesisWorkspace {
   };
 }
 
-function normalizeWork(raw: Raw): ThesisWork {
-  return {
-    title: str(raw.title),
-    authors: asArray<string>(raw.authors, "authors").map((item) => String(item)),
-    year: raw.year === null || raw.year === undefined ? null : num(raw.year),
-    doi: str(raw.doi, ""),
-    venue: str(raw.venue, ""),
-    abstract: str(raw.abstract, ""),
-    url: str(raw.url, ""),
-    source: str(raw.source, ""),
-    verification: str(raw.verification, "unverified"),
-    verificationNote: str(raw.verificationNote ?? raw.verification_note, ""),
-    provenance: (raw.provenance as Record<string, unknown>) ?? null,
-  };
-}
-
-function normalizeClaim(raw: Raw): ThesisClaim {
-  return {
-    claimId: str(raw.claimId ?? raw.claim_id),
-    text: str(raw.text),
-    kind: str(raw.kind, "claim"),
-    status: str(raw.status, "unsupported"),
-    simulated: bool(raw.simulated),
-    experiment: str(raw.experiment, ""),
-    sources: asArray<Raw>(raw.sources, "sources").map((item) => ({
-      sourceId: str(item.sourceId ?? item.source_id),
-      kind: str(item.kind),
-      locator: str(item.locator),
-      page: item.page === null || item.page === undefined ? null : num(item.page),
-      quote: str(item.quote, ""),
-    })),
-  };
-}
-
-function normalizeComment(raw: Raw): ThesisComment {
-  return {
-    commentId: str(raw.commentId ?? raw.comment_id),
-    chapter: str(raw.chapter, ""),
-    anchor: str(raw.anchor, ""),
-    author: str(raw.author, ""),
-    body: str(raw.body, ""),
-    state: str(raw.state, "open"),
-    createdAt: str(raw.createdAt ?? raw.created_at, ""),
-  };
-}
-
-function normalizeWriting(raw: Raw, projectId: string, mode: string, chapterId?: string): ThesisWritingResult {
-  return {
-    projectId,
-    chapterId,
-    mode,
-    text: str(raw.text),
-    model: str(raw.model),
-    provider: str(raw.provider),
-    promptTokens: num(raw.promptTokens ?? raw.prompt_tokens),
-    completionTokens: num(raw.completionTokens ?? raw.completion_tokens),
-    totalTokens: num(raw.totalTokens ?? raw.total_tokens),
-    elapsedMs: num(raw.elapsedMs ?? raw.elapsed_ms),
-    source: str(raw.source, "deepseek"),
-    saved: Boolean(raw.saved),
-    version: raw.version === undefined || raw.version === null ? undefined : num(raw.version),
-  };
-}
-
 // ------------------------------------------------------------ registry / market helpers
 
 function normalizeMarket(raw: Raw): MarketEntry {
@@ -632,33 +527,6 @@ function normalizeMarket(raw: Raw): MarketEntry {
     installed: bool(raw.installed),
     installedState: raw.installedState == null ? null : str(raw.installedState),
     installedVersion: raw.installedVersion == null ? null : str(raw.installedVersion),
-  };
-}
-
-function normalizeMcpStatus(raw: unknown): McpStatus {
-  const r = (raw ?? {}) as Raw;
-  return {
-    servers: asArray<Raw>(r.servers, "servers").map((item) => {
-      const s = (item ?? {}) as Raw;
-      return {
-        id: str(s.id),
-        name: str(s.name ?? s.id),
-        transport: str(s.transport),
-        running: bool(s.running),
-        tools: asArray<Raw>(s.tools, "tools").map((tool) => {
-          const t = (tool ?? {}) as Raw;
-          return {
-            name: str(t.name),
-            description: str(t.description),
-            schema: (t.schema as Record<string, unknown>) ?? {},
-            schemaHash: str(t.schemaHash ?? t.schema_hash),
-          };
-        }),
-        approved: (s.approved as Record<string, string>) ?? {},
-        handshake: (s.handshake as Record<string, unknown> | null) ?? null,
-      };
-    }),
-    live: asArray<string>(r.live, "live"),
   };
 }
 

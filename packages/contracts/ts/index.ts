@@ -9,6 +9,7 @@
  */
 export * from "./types";
 export * from "./client";
+export * from "./mapping";
 
 /** Only schema this desktop version understands. */
 export const SCHEMA = "rf.task.event.v1";
