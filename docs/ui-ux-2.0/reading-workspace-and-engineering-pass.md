@@ -145,16 +145,23 @@ Error: Minified React error #321
 
 功能不受影响：React 丢弃出错的那次渲染并重试，页面随后正常显示，没有白屏，也没有出现错误占位。
 
-**原因尚未定位。** 已逐个读过并排除的代码：`useAsync`（`setState` 只在 effect 与 Promise 回调里调用）、
-`useRoute`、`useT` / `useLocale` / `translate`、`useWorkbench`、`Workbench` 的全部副作用、
-`ResearchPageShell`、`ErrorBoundary`、`Input` / `Select` / `Field`，以及 `AgentHome` / `Projects` / `PdfReader`
-三个页面的渲染函数体。
+**原因尚未定位，但范围已用实验收窄。** 已做过的事：
 
-定位过程中三次把原因归错了方向（先怪滚动回调，再怪 `useAsync` 的依赖数组），所以这里不再给出推测。
+* 生产包（报错）与开发版 React 的诊断包（不报错）对比：错误只在生产版出现，页面功能在两版下都正常；
+* 把 `bootstrap()` 的网络响应延迟 1.5 秒（只改网络时序、不改代码）：错误依旧 → 与挂载时的状态更新批次无关；
+* 三个页面（`AgentHome` / `Projects` / `PdfReader`）在各自首次挂载时都报一次。
 
-可行的下一步（未执行）：用开发版 React 构建一份诊断包，在浏览器里读出 #321 对应的完整错误文本与
-组件堆栈。它会直接点名是哪个组件在渲染期间更新了状态。本机已尝试过一次，但手写的 DOM 替身
-在 React 提交阶段缺少若干全局构造函数，未跑通；需要接入真实的 DOM 实现（如 jsdom）才能完成。
+已逐个读过并排除的代码：`useAsync`（`setState` 只在 effect 与 Promise 回调里调用）、`useRoute`、
+`useT` / `useLocale` / `translate`、`useWorkbench`、`Workbench` 的全部副作用、`ResearchPageShell`、
+`ErrorBoundary`、`Input` / `Select` / `Field`，以及三个页面的渲染函数体。
+
+四次把原因归错了方向（滚动回调、`useAsync` 依赖数组、渲染批次、`ErrorBoundary`），因此这里不再给出推测。
+
+要拿到确切成因，需要让 React 自己说出完整文本。两条已知可行但本机走不通的路：
+
+1. 开发版 React 不复现，所以需要「生产版 React + 未压缩应用代码」的混合构建来展开错误信息，
+   而两版 React 的错误码表不同，无法直接互查；
+2. 接入 jsdom 或在 Node 里用真实 DOM 复现，本机未安装且离线无法添加依赖。
 
 ### 代价与边界
 
