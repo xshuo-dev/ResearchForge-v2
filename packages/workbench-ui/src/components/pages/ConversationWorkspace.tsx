@@ -702,12 +702,14 @@ export default function ConversationWorkspace() {
                 value={modelChoice}
                 onChange={(event) => void applyModelChoice(event.target.value)}
                 className="rf-conv-agent-select"
+                aria-label={t("home.model")}
               />
               <span className="rf-conv-hint">{t("conv.enterSend")}</span>
             </div>
             <div className="rf-conv-composer-row">
               <textarea
                 className="rf-conv-textarea"
+                aria-label={t("conv.messageLabel")}
                 value={input}
                 placeholder={
                   live
@@ -789,10 +791,12 @@ export default function ConversationWorkspace() {
                   options={agentOptions}
                   value={selectedAgentId}
                   onChange={(event) => setSelectedAgentId(event.target.value)}
+                  aria-label={t("home.agent")}
                 />
               </div>
               <textarea
                 className="rf-conv-agent-prompt"
+                aria-label={t("conv.agentPromptLabel")}
                 value={agentPrompt}
                 placeholder={t("conv.agentPromptPlaceholder")}
                 onChange={(event) => setAgentPrompt(event.target.value)}

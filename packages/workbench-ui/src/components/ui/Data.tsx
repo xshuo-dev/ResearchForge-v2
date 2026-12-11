@@ -159,7 +159,7 @@ export function DataCard({ title, subtitle, icon, tone, actions, children, class
           <div className="rf-card-title">
             {icon ? <span className={`rf-card-icon rf-card-icon--${tone ?? "neutral"}`}><Icon name={icon} size={17} /></span> : null}
             <div>
-              <h3>{title}</h3>
+              <h2>{title}</h2>
               {subtitle ? <p>{subtitle}</p> : null}
             </div>
           </div>

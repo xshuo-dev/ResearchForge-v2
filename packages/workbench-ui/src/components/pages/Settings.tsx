@@ -36,7 +36,7 @@ function CopyablePath({ value }: { value: string }) {
 }
 
 export default function Settings() {
-  const { theme, setTheme, boot, runs, navigate, client } = useWorkbench();
+  const { theme, setTheme, density, setDensity, boot, runs, navigate, client } = useWorkbench();
   const t = useT();
   const [section, setSection] = useState<SettingsSection>("appearance");
   const [locale, setLocale] = useState<Locale>(getLocale());
@@ -108,6 +108,22 @@ export default function Settings() {
                   { value: "en", label: t("settings.appearance.language.en") },
                 ]} />
               </Field>
+            </DataCard>
+            <DataCard title={t("settings.appearance.density.title")} icon="list" subtitle={t("settings.appearance.density.subtitle")}>
+              <div className="rf-segmented" role="group" aria-label={t("settings.appearance.density.title")}>
+                {(["comfortable", "compact"] as const).map((mode) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    className={`rf-segmented-item ${density === mode ? "is-active" : ""}`}
+                    aria-pressed={density === mode}
+                    onClick={() => setDensity(mode)}
+                  >
+                    {t(`settings.appearance.density.${mode}`)}
+                  </button>
+                ))}
+              </div>
+              <p className="rf-settings-note">{t("settings.appearance.density.hint")}</p>
             </DataCard>
           </>
         );

@@ -88,7 +88,7 @@ export function SectionTitle({ title, hint, right }: SectionTitleProps) {
   return (
     <div className="rf-section-title">
       <div>
-        <h3>{title}</h3>
+        <h2>{title}</h2>
         {hint ? <p>{hint}</p> : null}
       </div>
       {right}

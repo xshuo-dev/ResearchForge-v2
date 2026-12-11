@@ -13,6 +13,7 @@ import type {
 } from "../../contracts/ts/index";
 import {
   WorkbenchContext,
+  type Density,
   type Theme,
   type ToastInput,
 } from "./components/WorkbenchContext";
@@ -102,6 +103,7 @@ const PAGES: Record<string, ComponentType> = {
 // v2: the harness ships dark-first, so a stored preference from the old
 // light-first build must not silently keep the light theme on first run.
 const THEME_KEY = "rf-workbench-theme.v3";
+const DENSITY_KEY = "rf-workbench-density.v1";
 
 /** Map the host bootstrap mode onto the harness runtime indicator. */
 function runtimeMode(mode: Bootstrap["app"]["mode"] | undefined): RuntimeMode {
@@ -151,6 +153,21 @@ export default function Workbench({ client: api, live }: WorkbenchProps) {
   const toggleTheme = useCallback(() => {
     setTheme((current) => (current === "dark" ? "light" : "dark"));
   }, []);
+
+  const [density, setDensity] = useState<Density>(() => {
+    if (typeof window === "undefined") return "comfortable";
+    return window.localStorage.getItem(DENSITY_KEY) === "compact" ? "compact" : "comfortable";
+  });
+
+  // Density is a document-level attribute so every page reacts without a prop trail.
+  useEffect(() => {
+    document.documentElement.setAttribute("data-density", density);
+    try {
+      window.localStorage.setItem(DENSITY_KEY, density);
+    } catch {
+      /* storage may be unavailable; the in-memory density still applies */
+    }
+  }, [density]);
 
   // Apply and persist the theme on the document root so tokens.css can react.
   useEffect(() => {
@@ -269,6 +286,8 @@ export default function Workbench({ client: api, live }: WorkbenchProps) {
       theme,
       setTheme,
       toggleTheme,
+      density,
+      setDensity,
       navigate,
       notify,
       refresh,
@@ -282,6 +301,7 @@ export default function Workbench({ client: api, live }: WorkbenchProps) {
       currentProject,
       theme,
       toggleTheme,
+      density,
       navigate,
       notify,
       refresh,

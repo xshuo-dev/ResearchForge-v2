@@ -344,13 +344,14 @@ export default function PdfReader() {
         <div className="rf-read-bar">
           <Select
             value={projectId}
+            aria-label={t("pdf.project")}
             onChange={(event) => setProjectId(event.target.value)}
             options={[
               { value: "", label: t("pdf.project") },
               ...(projects.data ?? []).map((p) => ({ value: p.id, label: p.name })),
             ]}
           />
-          <Input icon="file" value={rel} onChange={(event) => setRel(event.target.value)} placeholder="papers/intro.pdf" />
+          <Input icon="file" value={rel} onChange={(event) => setRel(event.target.value)} placeholder="papers/intro.pdf" aria-label={t("pdf.pathLabel")} />
           <Button icon="pdf" variant="primary" onClick={() => void load()} loading={loading} disabled={!live || !projectId || !rel.trim()}>
             {t("pdf.parse")}
           </Button>

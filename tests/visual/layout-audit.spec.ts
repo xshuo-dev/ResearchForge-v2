@@ -162,4 +162,34 @@ test.describe("layout audit", () => {
       expect(state.activeWithoutCurrent, `${route} active without aria-current`).toBe(0);
     }
   });
+
+  test("compact density tightens vertical rhythm, keeps the type scale, survives a reload", async ({ page }) => {
+    const measure = (target: Page) =>
+      target.evaluate(() => {
+        const head = document.querySelector(".rf-card-head") as HTMLElement | null;
+        const title = document.querySelector(".rf-card-title h2") as HTMLElement | null;
+        return {
+          padding: head ? parseFloat(getComputedStyle(head).paddingTop) : null,
+          height: head ? Math.round(head.getBoundingClientRect().height) : null,
+          fontSize: title ? parseFloat(getComputedStyle(title).fontSize) : null,
+        };
+      });
+
+    await open(page, "/settings", "dark");
+    const comfortable = await measure(page);
+    expect(comfortable.padding).not.toBeNull();
+
+    await page.getByRole("button", { name: /紧凑|Compact/ }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-density", "compact");
+
+    const compact = await measure(page);
+    expect(compact.padding!).toBeLessThan(comfortable.padding!);
+    expect(compact.height!).toBeLessThan(comfortable.height!);
+    // Density must not shrink text: the type scale is identical in both modes.
+    expect(compact.fontSize).toBe(comfortable.fontSize);
+
+    await page.reload();
+    await expect(page.locator(".rf-app-shell")).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute("data-density", "compact");
+  });
 });

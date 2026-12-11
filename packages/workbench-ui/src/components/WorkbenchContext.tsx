@@ -11,6 +11,9 @@ import type {
 
 export type Theme = "light" | "dark" | "system";
 
+/** Layout density: comfortable is the default, compact tightens vertical rhythm. */
+export type Density = "comfortable" | "compact";
+
 export interface ToastInput {
   tone?: "ok" | "warn" | "bad" | "info";
   title: string;
@@ -30,6 +33,8 @@ export interface WorkbenchContextValue {
   theme: Theme;
   setTheme: (theme: Theme) => void;
   toggleTheme: () => void;
+  density: Density;
+  setDensity: (density: Density) => void;
   navigate: (path: string) => void;
   notify: (toast: ToastInput) => void;
   refresh: () => void;

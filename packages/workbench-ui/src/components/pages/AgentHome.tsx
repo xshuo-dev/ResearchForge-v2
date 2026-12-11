@@ -96,6 +96,7 @@ export default function AgentHome() {
             <textarea
               className="rf-home2-input"
               rows={3}
+              aria-label={t("home.goalLabel")}
               value={goal}
               placeholder={t("home.placeholder")}
               onChange={(event) => setGoal(event.target.value)}
@@ -109,11 +110,17 @@ export default function AgentHome() {
             <div className="rf-home2-foot">
               <div className="rf-home2-context">
                 <Select
+                  aria-label={t("home.project")}
                   value={projectId}
                   onChange={(event) => pickProject(event.target.value)}
                   options={[{ value: "", label: t("home.noProject") }, ...projectOptions]}
                 />
-                <Select value={agentId} onChange={(event) => setAgentId(event.target.value)} options={agentOptions} />
+                <Select
+                  aria-label={t("home.agent")}
+                  value={agentId}
+                  onChange={(event) => setAgentId(event.target.value)}
+                  options={agentOptions}
+                />
                 <AttachProject
                   live={live}
                   onAttached={(project) => {
