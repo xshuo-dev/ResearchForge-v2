@@ -40,6 +40,7 @@ const DICTIONARY: Record<string, Record<Locale, string>> = {
   "lit.retrieval.failed": { "zh-CN": "检索失败", en: "Retrieval failed" },
   "lit.retrieval.empty": { "zh-CN": "无结果（backend={backend}）", en: "no results (backend={backend})" },
   "page.liveGuard.hint": { "zh-CN": "此页需要本地运行时（sidecar）。启动桌面版或检查运行时诊断后，本页会显示真实数据。", en: "This page needs the local runtime (sidecar). Start the desktop app or check the runtime diagnostics and real data appears here." },
+  "a11y.skipToContent": { "zh-CN": "跳到主内容", en: "Skip to main content" },
   "page.liveGuard.runtime": { "zh-CN": "打开运行时诊断", en: "Open runtime diagnostics" },
   "page.liveGuard.settings": { "zh-CN": "检查设置", en: "Check settings" },
   "page.liveGuard.previewTitle": { "zh-CN": "接入运行时后的本页能力", en: "What this page does once the runtime is connected" },

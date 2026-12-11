@@ -466,7 +466,7 @@ code,
 .badge.bad { color: var(--bad); border-color: var(--bad-line); background: var(--bad-soft); }
 .badge.warn { color: var(--warn); border-color: var(--warn-line); background: var(--warn-soft); }
 .badge.info { color: var(--info); border-color: var(--info-line); background: var(--info-soft); }
-.badge.accent { color: var(--ok); border-color: var(--ok-line); background: var(--ok-soft); }
+.badge.accent { color: var(--accent); border-color: var(--accent-dim); background: var(--accent-soft); }
 .badge.mute { color: var(--text-mute); }
 
 .msg {
@@ -2104,12 +2104,31 @@ a[href]:focus-visible,
 
 /* ---------------------------------------------------------------- shell */
 .rf-app-shell {
+  position: relative;
   display: flex;
   height: 100vh;
   overflow: hidden;
   background: var(--bg);
   color: var(--text);
 }
+/* First tab stop: jump past the sidebar into the page itself. Parked off-screen and
+   revealed only while focused, so it never costs a row of vertical space. */
+.rf-skip-link {
+  position: absolute;
+  top: -56px;
+  left: 12px;
+  z-index: var(--z-toast);
+  padding: 10px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--panel);
+  color: var(--text);
+  font-size: var(--fs-sm);
+  text-decoration: none;
+  transition: top var(--dur-fast) var(--ease);
+}
+.rf-skip-link:focus, .rf-skip-link:focus-visible { top: 12px; }
+.rf-page-scroll:focus { outline: none; }
 .rf-main {
   flex: 1 1 auto;
   min-width: 0;
@@ -2526,7 +2545,7 @@ a[href]:focus-visible,
 .rf-stat--warn .rf-stat-icon { background: var(--warn-soft); color: var(--warn); }
 .rf-stat--bad .rf-stat-icon { background: var(--bad-soft); color: var(--bad); }
 .rf-stat--accent .rf-stat-icon { background: var(--gold-soft); color: var(--gold); }
-.rf-stat--info .rf-stat-icon { background: var(--accent-soft); color: var(--accent); }
+.rf-stat--info .rf-stat-icon { background: var(--info-soft); color: var(--info); }
 .rf-dev-status,
 .rf-live-guard {
   display: flex;
@@ -3022,12 +3041,12 @@ a[href]:focus-visible,
 .rf-table .is-right { text-align: right; }
 .rf-table .is-center { text-align: center; }
 .rf-table-empty { padding: 28px; }
-.rf-card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); display: flex; flex-direction: column; }
+.rf-card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); display: flex; flex-direction: column; container-type: inline-size; }
 .rf-card--tone-accent { border-top: 2px solid var(--gold); }
 .rf-card--tone-ok { border-top: 2px solid var(--ok); }
 .rf-card--tone-warn { border-top: 2px solid var(--warn); }
 .rf-card--tone-bad { border-top: 2px solid var(--bad); }
-.rf-card--tone-info { border-top: 2px solid var(--accent); }
+.rf-card--tone-info { border-top: 2px solid var(--info); }
 .rf-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--line); }
 .rf-card-title { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .rf-card-title h3 { margin: 0; font-size: var(--fs-md); font-weight: 700; }
@@ -3037,11 +3056,20 @@ a[href]:focus-visible,
 .rf-card-icon--warn { background: var(--warn-soft); color: var(--warn); }
 .rf-card-icon--bad { background: var(--bad-soft); color: var(--bad); }
 .rf-card-icon--accent { background: var(--gold-soft); color: var(--gold); }
-.rf-card-icon--info { background: var(--accent-soft); color: var(--accent); }
+.rf-card-icon--info { background: var(--info-soft); color: var(--info); }
 .rf-card-actions { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
 .rf-card-body { padding: 16px; }
 .rf-card-body.is-flush { padding: 0; }
 .rf-card-foot { padding: 12px 16px; border-top: 1px solid var(--line); background: var(--panel-2); }
+/* Container queries: a card is sized by its column, not by the window. The same card
+   is ~280px in the conversation rail and ~560px in the main column at the same
+   viewport, which a media query cannot express. */
+@container (max-width: 340px) {
+  .rf-card-head { flex-wrap: wrap; }
+  .rf-card-actions { margin-left: auto; }
+  .rf-card-title h3 { font-size: var(--fs-sm); }
+  .rf-kv-list > li { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+}
 .rf-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 32px 20px; text-align: center; color: var(--text-dim); }
 .rf-empty-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--radius-pill); background: var(--panel-3); color: var(--text-mute); }
 .rf-empty strong { font-size: var(--fs-sm); color: var(--text); }

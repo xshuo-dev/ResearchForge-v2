@@ -336,6 +336,18 @@ export default function Workbench({ client: api, live }: WorkbenchProps) {
   return (
     <WorkbenchContext.Provider value={contextValue}>
       <div className="rf-app-shell" data-theme={theme}>
+        {/* First tab stop. preventDefault keeps the hash router from treating
+            "#rf-main" as a route. */}
+        <a
+          className="rf-skip-link"
+          href="#rf-main"
+          onClick={(event) => {
+            event.preventDefault();
+            document.getElementById("rf-main")?.focus();
+          }}
+        >
+          {t("a11y.skipToContent")}
+        </a>
         <Sidebar
           activePath={activePath}
           onNavigate={navigate}
@@ -374,7 +386,7 @@ export default function Workbench({ client: api, live }: WorkbenchProps) {
             }
             onOpenSettings={() => navigate("/settings")}
           />
-          <main className="rf-page-scroll">
+          <main className="rf-page-scroll" id="rf-main" tabIndex={-1}>
             <ErrorBoundary resetKey={activePath}>
               <Suspense fallback={<LoadingState label={t("wb.pageLoading")} />}>
                 {showWelcome ? (

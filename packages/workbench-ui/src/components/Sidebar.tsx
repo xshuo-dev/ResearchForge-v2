@@ -84,6 +84,7 @@ export default function Sidebar({
         onClick={() => onNavigate(item.path)}
         title={t(item.descKey)}
         aria-label={t(item.labelKey)}
+        aria-current={active ? "page" : undefined}
       >
         <span className="rf-nav-icon"><Icon name={item.icon} size={18} /></span>
         <span className="rf-nav-label">{t(item.labelKey)}</span>

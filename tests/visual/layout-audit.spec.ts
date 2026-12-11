@@ -110,7 +110,7 @@ test.describe("layout audit", () => {
     });
   }
 
-  test("keyboard focus is visible on the primary navigation", async ({ page }) => {
+  test("keyboard focus is visible on the first tab stop", async ({ page }) => {
     await open(page, "/dashboard", "dark");
     await page.locator(".rf-app-shell").click({ position: { x: 5, y: 5 } });
     await page.keyboard.press("Tab");
@@ -129,5 +129,37 @@ test.describe("layout audit", () => {
     // A focused control must show either an outline or a visible focus ring class.
     expect(outline!.matchesFocusVisible).toBe(true);
     expect(outline!.outlineStyle !== "none" || outline!.outlineWidth > 0).toBe(true);
+  });
+
+  test("skip link is the first tab stop and moves focus into the page", async ({ page }) => {
+    await open(page, "/dashboard", "dark");
+    await page.keyboard.press("Tab");
+    const first = await page.evaluate(() => (document.activeElement as HTMLElement | null)?.className ?? "");
+    expect(first).toContain("rf-skip-link");
+
+    await page.keyboard.press("Enter");
+    const landing = await page.evaluate(() => document.activeElement?.id ?? "");
+    expect(landing).toBe("rf-main");
+
+    // The next tab stop must be page content, not the 26th sidebar item.
+    await page.keyboard.press("Tab");
+    const next = await page.evaluate(() => ({
+      className: (document.activeElement as HTMLElement | null)?.className ?? "",
+      insideMain: Boolean(document.activeElement?.closest("#rf-main")),
+    }));
+    expect(next.className).not.toContain("rf-nav-item");
+    expect(next.insideMain).toBe(true);
+  });
+
+  test("exactly one navigation item is marked as the current page", async ({ page }) => {
+    for (const route of ["/dashboard", "/projects", "/settings"] as const) {
+      await open(page, route, "dark");
+      const state = await page.evaluate(() => ({
+        current: document.querySelectorAll('.rf-nav-item[aria-current="page"]').length,
+        activeWithoutCurrent: document.querySelectorAll('.rf-nav-item.is-active:not([aria-current="page"])').length,
+      }));
+      expect(state.current, `${route} aria-current count`).toBe(1);
+      expect(state.activeWithoutCurrent, `${route} active without aria-current`).toBe(0);
+    }
   });
 });

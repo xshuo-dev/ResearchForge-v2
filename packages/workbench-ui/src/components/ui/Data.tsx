@@ -13,9 +13,10 @@ export interface StatusBadgeProps {
   className?: string;
 }
 
-/** One glyph per tone. Colour alone cannot carry status in a monochrome product:
- *  every tone must differ in shape too, so a glance (or a colour-blind reader) can tell
- *  success from failure. */
+/** One glyph per tone. Colour is a trend cue, never the only cue: the glyph and the
+ *  label still describe the state when the hue is unavailable (print, greyscale
+ *  display, colour-vision deficiency). Every tone must differ in shape too, so a
+ *  glance can tell success from failure. */
 const TONE_ICON: Record<BadgeTone, IconName> = {
   ok: "check",
   warn: "alert",

@@ -18,6 +18,7 @@ const CONTRAST_TARGETS = [
   { token: "--bad", min: 3, label: "错误色" },
   { token: "--warn", min: 3, label: "警告色" },
   { token: "--ok", min: 3, label: "成功色" },
+  { token: "--info", min: 3, label: "信息色" },
 ] as const;
 
 async function open(page: Page, theme: "dark" | "light") {
@@ -121,6 +122,48 @@ for (const theme of ["dark", "light"] as const) {
         document.documentElement.getAttribute("data-theme"),
       );
       expect(documentTheme).toBe(theme);
+    });
+
+    test("status signals stay distinguishable hues, not greys", async ({ page }) => {
+      await open(page, theme);
+      const signals = await page.evaluate(() => {
+        const root = document.querySelector(".rf-app-shell") as HTMLElement | null;
+        const styles = getComputedStyle(root ?? document.documentElement);
+        const parse = (value: string): [number, number, number] | null => {
+          const hex = value.trim().match(/^#([0-9a-f]{6})$/i);
+          if (hex) {
+            const int = parseInt(hex[1], 16);
+            return [(int >> 16) & 255, (int >> 8) & 255, int & 255];
+          }
+          const rgb = value.match(/rgba?\(([^)]+)\)/);
+          if (rgb) {
+            const parts = rgb[1].split(",").map((part) => Number(part.trim()));
+            return [parts[0], parts[1], parts[2]];
+          }
+          return null;
+        };
+        return {
+          ok: parse(styles.getPropertyValue("--ok")),
+          warn: parse(styles.getPropertyValue("--warn")),
+          bad: parse(styles.getPropertyValue("--bad")),
+          info: parse(styles.getPropertyValue("--info")),
+        };
+      });
+
+      for (const [name, value] of Object.entries(signals)) {
+        expect(value, `${name} must resolve`).not.toBeNull();
+        const [r, g, b] = value!;
+        // A grey keeps all three channels within a few steps; a hue must not.
+        expect(
+          Math.max(r, g, b) - Math.min(r, g, b),
+          `${name} is greyscale (${value})`,
+        ).toBeGreaterThanOrEqual(24);
+      }
+      // Each signal leans to its own channel, so ok never reads as bad.
+      expect(signals.ok![1]).toBeGreaterThan(signals.ok![0]);
+      expect(signals.bad![0]).toBeGreaterThan(signals.bad![1]);
+      expect(signals.warn![0]).toBeGreaterThan(signals.warn![2]);
+      expect(signals.info![2]).toBeGreaterThan(signals.info![0]);
     });
   });
 }
