@@ -6,6 +6,7 @@ import { useT } from "../../lib/i18n";
 import { useAsync } from "../../lib/useAsync";
 import { PageBody } from "./Page";
 import { PdfPageCanvas } from "../PdfPageCanvas";
+import { PdfContinuousView } from "../PdfContinuousView";
 import { DataCard, EmptyState, ErrorState, LoadingState, StatusBadge } from "../ui/Data";
 import { Button } from "../ui/Button";
 import { Icon } from "../../lib/icons";
@@ -42,7 +43,7 @@ export default function PdfReader() {
   const [source, setSource] = useState<PdfSourceFile | null>(null);
   const [sourceError, setSourceError] = useState("");
   const [docPages, setDocPages] = useState(0);
-  const [mode, setMode] = useState<"page" | "text">("page");
+  const [mode, setMode] = useState<"flow" | "page" | "text">("flow");
   const [zoom, setZoom] = useState(1.15);
 
   const projects = useAsync(() => (live ? live.listProjects() : Promise.resolve([])), [Boolean(live)]);
@@ -199,6 +200,24 @@ export default function PdfReader() {
         </div>
       );
     }
+    if (mode === "flow") {
+      if (!source) {
+        return (
+          <div className="rf-read-empty">
+            <p className="rf-read-note">{sourceError || t("pdf.noPageBytes")}</p>
+          </div>
+        );
+      }
+      return (
+        <PdfContinuousView
+          dataBase64={source.dataBase64}
+          page={activePage ?? 1}
+          zoom={zoom}
+          onPages={setDocPages}
+          onPageChange={setActivePage}
+        />
+      );
+    }
     if (mode === "page") {
       if (!source) {
         return (
@@ -242,6 +261,15 @@ export default function PdfReader() {
         <div className="rf-read-modes" role="group" aria-label={t("pdf.title")}>
           <button
             type="button"
+            className={mode === "flow" ? "is-active" : ""}
+            aria-pressed={mode === "flow"}
+            onClick={() => setMode("flow")}
+            disabled={!source}
+          >
+            {t("pdf.viewFlow")}
+          </button>
+          <button
+            type="button"
             className={mode === "page" ? "is-active" : ""}
             aria-pressed={mode === "page"}
             onClick={() => setMode("page")}
@@ -258,7 +286,7 @@ export default function PdfReader() {
             {t("pdf.viewText")}
           </button>
         </div>
-        {mode === "page" && source ? (
+        {mode !== "text" && source ? (
           <div className="rf-read-pager">
             <button
               type="button"

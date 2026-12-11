@@ -2,12 +2,13 @@
 
 日期：2026-12-08
 
-本文件记录「P1 PDF 真页渲染 / P1 段落级 AI 问答 / P2 token 流式 / P2 请求级 provider 覆盖 /
-P0 装饰性控件排查 / P3 工程健康」六项的落地情况、实测证据与仍未完成的部分。
+本文件记录「P1 PDF 真页渲染 / P1 整篇连续滚动 / P1 段落级 AI 问答 / P2 token 流式 / P2 请求级 provider 覆盖 /
+P0 装饰性控件排查 / P3 工程健康」的落地情况、实测证据与仍未完成的部分。
 
 ## 结论
 
 - **P1 PDF 真页渲染**：完成。阅读页现在用 pdf.js 把**原始版面**画进 canvas，页切换与缩放都在真实页面上生效。
+- **P1 整篇连续滚动**：完成。三视图（连续/单页/文本），只渲染视口附近的页，页码随滚动同步；pdf.js 解析改到独立 worker。
 - **P1 段落级 AI 问答**：完成。选中段落 → 自动注册文献条目 → `readLiterature` 返回 source/summary/keyPoints。
 - **P2 token 级流式**：完成。`plan_stream()` 逐 delta 回调，走可注入 seam，5 个单测覆盖。
 - **P2 请求级 provider 覆盖**：完成。请求级 override 不再写全局配置，并发两个 Agent 互不污染。
@@ -65,6 +66,102 @@ P0 装饰性控件排查 / P3 工程健康」六项的落地情况、实测证�
 | 缩到 100% | `612×792`，正好是 Letter 页 612×792 pt |
 | 页面内 DOM | `textLayer` span 数量为 0 —— 可见内容是 canvas 绘制，不是文本层伪装 |
 | 控制台 | 0 错误；`chunks/pdf-*.js` 与 `chunks/pdf.worker.min-*.js` 均 200 |
+
+## 1b. 整篇连续滚动
+
+阅读页现在是三视图：**连续**（默认）/ **单页** / **文本**。
+
+### 真正的 worker 线程
+
+单文件 ESM 构建原先没有独立的 worker 资源，只能让 pdf.js 在 UI 线程解析。现在两个构建脚本都会把
+`node_modules/pdfjs-dist/build/pdf.worker.min.mjs` 复制成 `dist/pdf.worker.mjs`，`lib/pdfjs.ts` 把它解析成
+真实 URL 赋给 `GlobalWorkerOptions.workerSrc`：Web 端是 `/pdf.worker.mjs`，Tauri 端是 asset 协议下的同目录文件。
+
+**这里踩过一个坑，值得记下来**：最初用 `new URL("pdf.worker.mjs", import.meta.url)` 解析。但这段代码被打进
+懒加载的 `chunks/PdfReader-*.js`，`import.meta.url` 指向 `chunks/` 内部，于是去请求
+`chunks/pdf.worker.mjs` → 404 → pdf.js 报 `Setting up fake worker failed`，整页空白。
+现在改为以入口脚本为基准：`document.querySelector('script[type="module"][src]')` → `new URL("pdf.worker.mjs", 该脚本, document.baseURI)`，
+无论这段代码被哪个 chunk 引用，都指向 dist 根目录。
+
+兜底也改了：pdf.js 把 fake-worker 的加载器缓存在私有静态字段里，**一旦 worker 失败，事后再切同线程是无效的**
+（这正是第一次修复没生效的原因）。所以改成**解析前先决定**：`supportsModuleWorker()` + 对 worker 资源做一次
+HEAD（不支持 HEAD 的静态服务器回落到 Range GET），存在才用 worker，不存在就直接用随包内的 worker 模块在
+当前线程解析。
+
+### 连续滚动与虚拟化
+
+`PdfContinuousView`：
+
+- 打开文档后逐页取 `getViewport({scale: 1})` 记录真实尺寸，按当前缩放算出每页的 `top/height`，
+  用**绝对定位的占位槽**撑出与真实版面一致的滚动高度 —— 未渲染的页也有正确高度，滚动条不会跳。
+- 只给视口上下各一屏内的页分配 canvas（`OVERSCAN_SCREENS = 1`），离开范围的页立即
+  `task.cancel()` + 清空 canvas。200 页的论文不会把 200 张位图留在内存里。
+- 滚动位置驱动页码：以视口 35% 处的页面为「当前页」，回写到左侧导航；反过来点左侧页码或
+  上一页/下一页时，组件滚动到该页而不是切换页面。两者用一个 `lastReported` 引用区分「外部请求」
+  与「自身回声」，避免滚动与状态互相打架。
+- 缩放或换文档时递增 generation，取消所有在途渲染任务后重绘，避免旧缩放的画面闪回。
+- 单页渲染按 `devicePixelRatio`（上限 2×）绘制，canvas 的 CSS 尺寸仍按逻辑尺寸，文字在高 DPI 下清晰。
+- 页码与虚拟化按**几何位置**判断（`getBoundingClientRect` 求可见带），不依赖 `scrollTop`：
+  容器自己滚动、或整页滚动时代码都正确。同时 `document` 上以捕获阶段监听滚动，任何祖先滚动都能触发。
+
+### 两个环境陷阱（都实际踩到了）
+
+1. **`import.meta.url` 指向 chunk 目录**：懒加载 chunk 里解析 worker 会得到 `chunks/pdf.worker.mjs` → 404。
+2. **开发网关缓存了旧 CSS**：`tools/live-gateway.mjs` 对 `.css` 给了 `max-age=3600`，重新构建后浏览器仍用旧样式表，
+   于是 `.rf-pdf-flow` 没有高度、没有 `overflow`，整篇被撑到 12,000+ px，滚动事件永远不触发 —— 表现为
+   「页码卡住 + 12 个 canvas 全挂载」。现在 `.css` 与 `.js/.mjs/.html` 一样走 `no-cache`。
+   （几何判断的写法同时也让阅读器在这种情况下不至于假死。）
+3. **静态资源加内容哈希**：两个构建脚本现在在 `index.html` 里引用
+   `app.js?v=<sha256前10位>` / `app.css?v=…`。这样任何按小时缓存的静态托管都不会在重建后继续喂旧样式 ——
+   第 2 条只是修了本仓库的网关，哈希对所有部署方式都成立。
+
+### 实测（12 页长文档，真实浏览器）
+
+| 观测 | 结果 |
+|------|------|
+| `div.rf-pdf-flow` 尺寸 | 548 × **592px**（74vh @ 800px 视口），真正内部滚动：滚动时容器 y 固定 190，只有 canvas 移动 |
+| 解析完成时 canvas 数 | **2**（12 页中只渲染视口附近） |
+| 页码指示器 | 初始 `第 1 / 12 页` |
+| 滚到底 | `第 12 / 12 页`，canvas 仍为 **2**，「下一页」变 disabled |
+| 滚动过程 | 1 → 2 → 3 → 6 → 11 → 12，反向 11 → … → 1；每一步都与「覆盖文档区中心的 slot」几何比对一致 |
+| 点 P7 | `第 7 / 12 页`，slot 7 顶部 y=133.8 对齐文档区顶部 134 |
+| 缩放 + 再 − | `115% → 130% → 115%`，canvas `703 → 795 → 703`，**页码始终是 `第 7 / 12 页`**（2026-12-11 实测；此前会滑到第 6 页） |
+| 单页 → 连续 | 单页 1 个 canvas；切回连续 3 个（不是 12） |
+| worker | `GET /pdf.worker.mjs` 200 `text/javascript`；无 `Setting up fake worker`、无渲染失败文本 |
+| 控制台 | 无 `Setting up fake worker`、无渲染失败文本；但每个页面首次挂载时有一条 React #321，见下方「仍未解决」 |
+
+### 仍未解决：页面首次挂载时的 React #321
+
+进入 `/live` 后控制台出现多条 `Minified React error #321`，**不是 PDF 页面特有的**。2026-12-11 的实测显示，
+首页（`AgentHome`）、项目页（`Projects`）、PDF 页（`PdfReader`）在各自首次挂载时都会报一次，
+与解析、缩放、滚动、打开文件等操作无关：
+
+```
+Error: Minified React error #321
+[workbench] surface crashed Error: Minified React error #321 ... at AgentHome
+[workbench] surface crashed Error: Minified React error #321 ... at Projects
+[workbench] surface crashed Error: Minified React error #321 ... at PdfReader
+```
+
+功能不受影响：React 丢弃出错的那次渲染并重试，页面随后正常显示，没有白屏，也没有出现错误占位。
+
+**原因尚未定位。** 已逐个读过并排除的代码：`useAsync`（`setState` 只在 effect 与 Promise 回调里调用）、
+`useRoute`、`useT` / `useLocale` / `translate`、`useWorkbench`、`Workbench` 的全部副作用、
+`ResearchPageShell`、`ErrorBoundary`、`Input` / `Select` / `Field`，以及 `AgentHome` / `Projects` / `PdfReader`
+三个页面的渲染函数体。
+
+定位过程中三次把原因归错了方向（先怪滚动回调，再怪 `useAsync` 的依赖数组），所以这里不再给出推测。
+
+可行的下一步（未执行）：用开发版 React 构建一份诊断包，在浏览器里读出 #321 对应的完整错误文本与
+组件堆栈。它会直接点名是哪个组件在渲染期间更新了状态。本机已尝试过一次，但手写的 DOM 替身
+在 React 提交阶段缺少若干全局构造函数，未跑通；需要接入真实的 DOM 实现（如 jsdom）才能完成。
+
+### 代价与边界
+
+- worker 代码在产物里出现两份：`dist/pdf.worker.mjs`（正常路径）与 `chunks/pdf.worker.min-*.js`
+  （仅在兜底时下载）。运行时只加载一份，磁盘上多 ~1.35 MB。
+- 页尺寸需要逐页 `getPage()` 测量，首屏对超长文档会多花一点时间（每页一次轻量调用，不做渲染）。
+- 版面视图仍不能直接框选段落：点选在「文本」视图（见 §8）。
 
 ## 2. P1 — 段落级 AI 问答
 
@@ -139,8 +236,8 @@ P0 装饰性控件排查 / P3 工程健康」六项的落地情况、实测证�
 | `pytest` 拆分相关子集（store/conversation/writing/collab/loop/quality/project/literature） | 86 passed |
 | `pytest` 轮换 + env 导入 + 文件审批/PDF 路由 | 17 passed |
 | `pnpm run typecheck`（desktop + web） | 通过 |
-| `pnpm run build:web` | `dist/app.js` 7,123,622 B · `dist/app.css` 193,343 B · `chunks/pdf-*.js` 649,693 B · `chunks/pdf.worker.min-*.js` 1,383,129 B |
-| `pnpm run build:desktop` | `dist/app.js` 6,884,638 B · `dist/app.css` 193,360 B（同源 chunks） |
+| `pnpm run build:web` | `dist/app.js` **1,503,380 B**（Monaco 改为按需加载前为 7,123,690 B，减少 79%）· `dist/app.css` 193,833 B · `dist/pdf.worker.mjs` 1,375,838 B · `dist/monaco.worker.js` 33 B |
+| `pnpm run build:desktop` | `dist/app.js` **1,264,410 B**（按需加载前为 6,884,706 B，减少 82%）· `dist/pdf.worker.mjs` 1,375,838 B · `dist/monaco.worker.js` 33 B |
 | 浏览器端到端 | 见 §1 实测表，控制台 0 错误 |
 | `cargo check`（Tauri 外壳） | **未验证**：本机 crate 镜像 `127.0.0.1:8899` 返回 503，`--offline` 缺少 `tauri-plugin-dialog`；新命令照 `project_pdf` 原样编写但未经编译器确认 |
 
@@ -151,7 +248,7 @@ P0 装饰性控件排查 / P3 工程健康」六项的落地情况、实测证�
   合理的下一步是按「事务边界 + 恢复计划」抽两个协作对象，需要先补一层针对引擎内部行为的测试。
 - **版面视图里不能直接框选段落**：点选发生在「文本」视图。锚点已带 `rect`（`[x0,y0,x1,y1]`，PDF 坐标），
   下一步可用 `viewport.convertToViewportRectangle` 在 canvas 上叠加透明命中区，实现「页面上直接选段」。
-- **pdf.js 解析在 UI 线程**：见 §1。整篇连续滚动或超大扫描件需要真正的 worker 资源（构建期产出独立 chunk 并在运行时指定 `workerSrc`）。
+- **pdf.js 解析线程**：正常路径已在独立 worker 上（§1b）；只有 worker 起不来时才回落到同线程解析。
 - **视觉基线只有 win32**：macOS/Linux 需要在对应机器上跑一次 `test:visual:update` 并提交目录；本机无法生成别平台的基线。
   按项目约定，不能用 Windows 截图冒充其它平台。
 - **CI 未核对**：本机 GitHub 凭据只能静默 push，读 CI 状态需要重新登录或提供 `GH_TOKEN`；未伪报任何「CI 全绿」。

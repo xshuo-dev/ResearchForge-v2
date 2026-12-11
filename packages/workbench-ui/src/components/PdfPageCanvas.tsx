@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 
-import { base64ToBytes, loadPdfjs } from "../lib/pdfjs";
+import { openPdf } from "../lib/pdfjs";
 import { useT } from "../lib/i18n";
 
 type Props = {
@@ -34,14 +34,10 @@ export function PdfPageCanvas({ dataBase64, page, scale, onPages }: Props) {
       setState("loading");
       setError("");
       try {
-        const pdfjs = await loadPdfjs();
         let doc = cache.current?.key === dataBase64 ? cache.current.doc : null;
         if (!doc) {
-          const loaded = await pdfjs.getDocument({
-            data: base64ToBytes(dataBase64),
-            // Never let an embedded script run: the reader only rasterises pages.
-            isEvalSupported: false,
-          }).promise;
+          // `openPdf` prefers the worker thread and falls back in-process once.
+          const loaded = await openPdf(dataBase64);
           if (cancelled) {
             void loaded.destroy();
             return;

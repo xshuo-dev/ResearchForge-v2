@@ -12,6 +12,7 @@
 // Usage:  node scripts/build.mjs
 
 import { copyFile, mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -172,9 +173,20 @@ async function build() {
     .join("\n");
   const styles = await readFile(path.join(ui, "styles.css"), "utf8");
   await writeFile(path.join(dist, "app.css"), minifyCss(`${tokens}\n${vendor}\n${styles}`), "utf8");
+
+  // Content-hashed asset URLs. A host that caches CSS for an hour would otherwise keep
+  // serving the previous stylesheet after a rebuild - which is exactly how a layout
+  // change can look "broken" on a machine that loaded the site an hour ago.
+  const stamp = (buffer) => createHash("sha256").update(buffer).digest("hex").slice(0, 10);
+  const jsBody = await readFile(path.join(dist, "app.js"));
+  const cssBody = await readFile(path.join(dist, "app.css"));
   await writeFile(
     path.join(dist, "index.html"),
-    html("app.js", "app.css", "ResearchForge · 科研工作台（Web 静态回放）"),
+    html(
+      `app.js?v=${stamp(jsBody)}`,
+      `app.css?v=${stamp(cssBody)}`,
+      "ResearchForge · 科研工作台（Web 静态回放）",
+    ),
     "utf8",
   );
 
@@ -188,6 +200,19 @@ async function build() {
   for (const asset of ["favicon.ico", "favicon.svg", "favicon-32.png", "favicon-16.png"]) {
     await copyFile(path.join(brand, asset), path.join(dist, asset));
   }
+
+  // pdf.js parses off the UI thread only when its worker module is a real URL. A
+  // single-file bundle cannot point `workerSrc` at something that does not exist on
+  // disk, so ship it next to app.js (the reader resolves it against import.meta.url).
+  await copyFile(
+    path.join(repo, "node_modules", "pdfjs-dist", "build", "pdf.worker.min.mjs"),
+    path.join(dist, "pdf.worker.mjs"),
+  );
+
+  // Monaco asks for a language-service worker even though every language used here
+  // tokenises on the main thread. A same-origin no-op script satisfies it without a
+  // `blob:` URL, which the desktop content security policy refuses.
+  await writeFile(path.join(dist, "monaco.worker.js"), "self.onmessage = function () {};\n", "utf8");
 
   const js = await stat(path.join(dist, "app.js"));
   const css = await stat(path.join(dist, "app.css"));

@@ -96,7 +96,7 @@ function serveStatic(req, res) {
   const ext = extname(target).toLowerCase();
   res.writeHead(200, {
     "Content-Type": MIME[ext] || "application/octet-stream",
-    "Cache-Control": ext === ".html" || ext === ".js" || ext === ".mjs" ? "no-cache" : "public, max-age=3600",
+    "Cache-Control": [".html", ".js", ".mjs", ".css"].includes(ext) ? "no-cache" : "public, max-age=3600",
   });
   createReadStream(target).pipe(res);
 }

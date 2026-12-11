@@ -5085,6 +5085,36 @@ button:disabled,
   background: var(--panel-2);
 }
 .rf-pdf-canvas { display: block; border-radius: 2px; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12); }
+.rf-pdf-flow {
+  position: relative;
+  height: min(74vh, 920px);
+  min-height: 420px;
+  overflow: auto;
+  padding: 4px;
+  border-radius: 8px;
+  background: var(--panel-2);
+  overscroll-behavior: contain;
+}
+.rf-pdf-flow-inner { position: relative; margin: 0 auto; }
+.rf-pdf-slot {
+  position: absolute;
+  left: 0;
+  right: 0;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+/* A slot that has not been rasterised yet keeps its measured size, so the scrollbar
+   never jumps while pages are added and dropped. */
+.rf-pdf-slot:empty::after {
+  content: "";
+  width: 100%;
+  height: 100%;
+  border: 1px dashed var(--line-faint);
+  border-radius: 2px;
+  background: var(--panel);
+}
 .rf-read-side { display: flex; flex-direction: column; gap: 12px; position: sticky; top: 12px; }
 .rf-read-selection { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 8px; }
 .rf-read-selection p { margin: 0; font-size: 12.5px; line-height: 1.7; color: var(--text-dim); max-height: 200px; overflow: auto; }
