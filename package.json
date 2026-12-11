@@ -13,6 +13,9 @@
     "build:web": "node apps/web/scripts/build.mjs",
     "test:visual": "playwright test",
     "test:unit": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "check:budget": "node scripts/check_bundle_budget.mjs",
+    "check:suppressions": "python scripts/check_suppressions.py",
     "test:visual:update": "playwright test --update-snapshots",
     "serve:visual": "node tools/visual-server.mjs --port 4318 --root apps/web/dist"
   },
@@ -27,6 +30,7 @@
     "@tauri-apps/cli": "^2.12.6",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
+    "@vitest/coverage-v8": "^2.1.9",
     "rollup": "^4.67.5",
     "tslib": "^2.9.1",
     "typescript": "^5.6.3",

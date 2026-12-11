@@ -1,5 +1,9 @@
 name: CI
 
+# Actions are pinned to commit SHAs: a tag is mutable, and this workflow has
+# write access to the repository. Bump a pin by resolving the tag again:
+#   gh api repos/<owner>/<action>/commits/<tag> --jq .sha
+
 on:
   # Cost policy: a private repo bills runners in minutes, and macOS bills at 10x.
   # main / develop / fix are kept on the same commit, so a `branches: ["**"]`
@@ -25,16 +29,16 @@ jobs:
     timeout-minutes: 20
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       # The repo is a pnpm workspace (pnpm-lock.yaml is the lock of record).
       # `npm ci` was used here before and broke as soon as a dependency was
       # added through pnpm, so CI now installs the same way the repo does.
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
         with:
           version: 12
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "20"
           cache: pnpm
@@ -54,6 +58,15 @@ jobs:
       - name: Build web bundle
         run: pnpm build:web
 
+      # Product gates: the bundle is what a user downloads, and the suppression
+      # count is how much of the linter we have switched off. Both are checked on
+      # every run so neither can drift silently.
+      - name: Bundle budget
+        run: node scripts/check_bundle_budget.mjs
+
+      - name: Suppression ratchet
+        run: python scripts/check_suppressions.py
+
       - name: Install Playwright Chromium
         run: pnpm exec playwright install --with-deps chromium
 
@@ -67,9 +80,12 @@ jobs:
       - name: Pure-logic unit tests
         run: pnpm test:unit
 
+      - name: Frontend coverage gate
+        run: pnpm exec vitest run --coverage
+
       - name: Upload Playwright report
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: playwright-report
           path: playwright-report/
@@ -89,13 +105,13 @@ jobs:
         os: [ubuntu-latest, windows-latest, macos-latest]
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
         with:
           version: 12
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "20"
           cache: pnpm
@@ -111,9 +127,9 @@ jobs:
             libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev \
             libayatana-appindicator3-dev libsoup-3.0-dev
 
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
 
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           workspaces: apps/desktop/src-tauri
 
@@ -138,9 +154,9 @@ jobs:
     timeout-minutes: 30
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           # The lock file pins contourpy==1.4.0, which requires >=3.12.
           python-version: "3.12"

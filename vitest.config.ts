@@ -17,5 +17,19 @@ export default defineConfig({
   test: {
     include: ["tests/unit/**/*.test.ts"],
     environment: "node",
+    // Coverage is scoped to the pure-logic layer these tests actually own, not to
+    // React components that Playwright renders. The floor is checked in CI.
+    coverage: {
+      provider: "v8",
+      include: [
+        "packages/workbench-ui/src/lib/**/*.ts",
+        "packages/contracts/ts/**/*.ts",
+      ],
+      reporter: ["text-summary"],
+      // Measured baseline on the pure-logic layer: 81.9% lines, 88.6% branches,
+      // 62.5% functions. The floor sits just under it so a refactor that deletes
+      // tests fails, while ordinary churn does not.
+      thresholds: { lines: 80, branches: 86, functions: 60 },
+    },
   },
 });
