@@ -2562,14 +2562,12 @@ class Sidecar:
         if parts[1:] == ["agent", "profile"] and method in ("PUT", "POST"):
             return HTTPStatus.OK, self.save_agent_profile(self._json(body))
 
-        if parts[1:] == ["settings"] and method == "PUT":
-            payload = self._json(body)
-            key = str(payload.get("key", "")).strip()
-            if not key:
-                return HTTPStatus.BAD_REQUEST, {"error": "setting needs a key"}
-            self.store.set_setting(key, str(payload.get("value", "")))
-            self.store.audit("setting_changed", {"key": key, "value": str(payload.get("value", ""))[:120]})
-            return HTTPStatus.OK, {"key": key, "value": self.store.get_setting(key)}
+        # /settings routes extracted to routes_settings.py.
+        from .routes_settings import handle_settings
+        answered = handle_settings(self, method, parts, query, body)
+        if answered is not None:
+            return answered
+
 
         # Health route extracted to routes_health.py.
         from .routes_health import handle_health
