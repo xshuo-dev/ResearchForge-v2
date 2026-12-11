@@ -13,11 +13,11 @@ import { Button } from "../ui/Button";
 import { Select } from "../ui/Form";
 import { AttachProject } from "../ui/AttachProject";
 
-const QUICK_ENTRIES: { key: string; icon: IconName; path: string; hint: string }[] = [
-  { key: "home.quick.literature", icon: "literature", path: "/literature", hint: "检索、去重、收藏文献" },
-  { key: "home.quick.thesis", icon: "thesis", path: "/thesis", hint: "大纲、章节、版本与导出" },
-  { key: "home.quick.evidence", icon: "evidence", path: "/evidence", hint: "主张、引文与批注" },
-  { key: "home.quick.gate", icon: "shield", path: "/quality", hint: "引用与质量门禁" },
+const QUICK_ENTRIES: { key: string; icon: IconName; path: string; hintKey: string }[] = [
+  { key: "home.quick.literature", icon: "literature", path: "/literature", hintKey: "home.quick.literature.hint" },
+  { key: "home.quick.thesis", icon: "thesis", path: "/thesis", hintKey: "home.quick.thesis.hint" },
+  { key: "home.quick.evidence", icon: "evidence", path: "/evidence", hintKey: "home.quick.evidence.hint" },
+  { key: "home.quick.gate", icon: "shield", path: "/quality", hintKey: "home.quick.gate.hint" },
 ];
 
 const EXAMPLE_GOAL_KEYS = ["conv.exampleGoal1", "conv.exampleGoal2", "conv.exampleGoal3"];
@@ -139,7 +139,7 @@ export default function AgentHome() {
 
           <p className="rf-home2-model">
             {provider.data
-              ? `${provider.data.model || provider.data.provider} · ${provider.data.keyPresent ? "密钥已配置" : "密钥未配置"}`
+              ? `${provider.data.model || provider.data.provider} · ${provider.data.keyPresent ? t("home.key.configured") : t("home.key.missing")}`
               : t("home.modelUnknown")}
             <button type="button" onClick={() => navigate("/models")}>
               {t("home.changeModel")}
@@ -153,7 +153,7 @@ export default function AgentHome() {
               <Icon name={entry.icon} size={17} />
               <span>
                 <strong>{t(entry.key)}</strong>
-                <small>{entry.hint}</small>
+                <small>{t(entry.hintKey)}</small>
               </span>
               <Icon name="chevronRight" size={14} />
             </button>

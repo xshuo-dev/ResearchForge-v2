@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { useT } from "../../lib/i18n";
 import { Icon, type IconName } from "../../lib/icons";
 import { Button } from "../ui/Button";
 import { useWorkbench } from "../WorkbenchContext";
@@ -122,6 +123,7 @@ export function DevStatus({ title, message, hint, icon = "chip" }: DevStatusProp
 /** Guard wrapper: shows a clear "no live runtime" state when a page needs one. */
 export function LiveGuard({ children, live, title, message }: { children?: ReactNode; live: boolean; title: string; message: string }) {
   const { navigate } = useWorkbench();
+  const t = useT();
   if (live) return <>{children}</>;
   return (
     <div className="rf-live-guard">
@@ -129,12 +131,10 @@ export function LiveGuard({ children, live, title, message }: { children?: React
       <div className="rf-live-guard-body">
         <strong>{title}</strong>
         <p>{message}</p>
-        <p className="rf-live-guard-hint">
-          此页需要本地运行时（sidecar）。启动桌面版或检查运行时诊断后，本页会显示真实数据。
-        </p>
+        <p className="rf-live-guard-hint">{t("page.liveGuard.hint")}</p>
         <div className="rf-live-guard-actions">
-          <Button size="sm" icon="activity" onClick={() => navigate("/runtime")}>打开运行时诊断</Button>
-          <Button size="sm" variant="ghost" icon="settings" onClick={() => navigate("/settings")}>检查设置</Button>
+          <Button size="sm" icon="activity" onClick={() => navigate("/runtime")}>{t("page.liveGuard.runtime")}</Button>
+          <Button size="sm" variant="ghost" icon="settings" onClick={() => navigate("/settings")}>{t("page.liveGuard.settings")}</Button>
         </div>
       </div>
     </div>

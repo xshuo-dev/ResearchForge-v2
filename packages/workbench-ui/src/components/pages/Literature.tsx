@@ -52,13 +52,13 @@ export default function Literature() {
     if (!live || !projectId || !zoteroText.trim()) return;
     try {
       const result = await live.importZotero(projectId, { cslJson: zoteroText });
-      const message = `导入 ${result.imported} 条；跳过 ${result.skipped.length} 条`;
+      const message = t("lit.zotero.result", { imported: result.imported, skipped: result.skipped.length });
       setZoteroResult(message);
-      notify({ tone: "ok", title: "Zotero 导入完成", message });
+      notify({ tone: "ok", title: t("lit.zotero.done"), message });
     } catch (cause) {
       const message = live.errorMessage(cause);
       setZoteroResult(message);
-      notify({ tone: "bad", title: "Zotero 导入失败", message });
+      notify({ tone: "bad", title: t("lit.zotero.failed"), message });
     }
   };
 
@@ -69,11 +69,11 @@ export default function Literature() {
       setGrobid(status);
       notify({
         tone: status.available ? "ok" : "warn",
-        title: "GROBID 状态",
-        message: status.available ? "已配置 RF_GROBID_URL，可用于真实 PDF 结构化" : "未配置 RF_GROBID_URL；不会伪造解析结果",
+        title: t("lit.grobid.title"),
+        message: status.available ? t("lit.grobid.available") : t("lit.grobid.missing"),
       });
     } catch (cause) {
-      notify({ tone: "bad", title: "GROBID 状态失败", message: live.errorMessage(cause) });
+      notify({ tone: "bad", title: t("lit.grobid.failed"), message: live.errorMessage(cause) });
     }
   };
 
@@ -82,11 +82,11 @@ export default function Literature() {
     try {
       const result = await live.searchRetrieval(projectId, { query: queryText, limit: 8 });
       const lines = result.results.map((row) => `${row.chunkKey} · ${row.score.toFixed(3)} · ${row.text}`);
-      setRetrievalResult(lines.length ? lines.join("\n") : `无结果（backend=${result.backend}）`);
+      setRetrievalResult(lines.length ? lines.join("\n") : t("lit.retrieval.empty", { backend: result.backend }));
     } catch (cause) {
       const message = live.errorMessage(cause);
       setRetrievalResult(message);
-      notify({ tone: "bad", title: "检索失败", message });
+      notify({ tone: "bad", title: t("lit.retrieval.failed"), message });
     }
   };
 
@@ -130,8 +130,8 @@ export default function Literature() {
               </Field>
             </DataCard>
 
-            <DataCard title="Zotero / GROBID / 语义检索" icon="literature" subtitle="真实导入、真实能力状态、真实检索">
-              <Field label="粘贴 Zotero CSL-JSON 导出" hint="Zotero → File → Export Library → CSL JSON">
+            <DataCard title={t("lit.card.title")} icon="literature" subtitle={t("lit.card.subtitle")}>
+              <Field label={t("lit.zotero.label")} hint={t("lit.zotero.hint")}>
                 <textarea
                   className="rf-input"
                   rows={4}
@@ -141,15 +141,15 @@ export default function Literature() {
                 />
               </Field>
               <div className="rf-card-foot">
-                <Button size="sm" icon="upload" onClick={() => void importZotero()} disabled={!projectId || !zoteroText.trim()}>导入</Button>
-                <Button size="sm" icon="shield" onClick={() => void checkGrobid()} disabled={!projectId}>检查 GROBID</Button>
-                {grobid ? <StatusBadge tone={grobid.available ? "ok" : "warn"} label={grobid.available ? "GROBID 已配置" : "GROBID 未配置"} /> : null}
+                <Button size="sm" icon="upload" onClick={() => void importZotero()} disabled={!projectId || !zoteroText.trim()}>{t("lit.zotero.import")}</Button>
+                <Button size="sm" icon="shield" onClick={() => void checkGrobid()} disabled={!projectId}>{t("lit.grobid.check")}</Button>
+                {grobid ? <StatusBadge tone={grobid.available ? "ok" : "warn"} label={grobid.available ? t("lit.grobid.configured") : t("lit.grobid.unconfigured")} /> : null}
               </div>
               {zoteroResult ? <p className="rf-timeline-note">{zoteroResult}</p> : null}
-              <Field label="语义检索查询" hint="使用已索引的向量；未索引时回退到关键词">
+              <Field label={t("lit.retrieval.label")} hint={t("lit.retrieval.hint")}>
                 <div className="rf-search-row">
-                  <Input icon="search" value={queryText} onChange={(event) => setQueryText(event.target.value)} placeholder="输入查询词" />
-                  <Button size="sm" icon="search" onClick={() => void searchRetrieval()} disabled={!projectId || !queryText.trim()}>检索</Button>
+                  <Input icon="search" value={queryText} onChange={(event) => setQueryText(event.target.value)} placeholder={t("lit.retrieval.placeholder")} />
+                  <Button size="sm" icon="search" onClick={() => void searchRetrieval()} disabled={!projectId || !queryText.trim()}>{t("lit.retrieval.search")}</Button>
                 </div>
               </Field>
               {retrievalResult ? <pre className="rf-code-block">{retrievalResult}</pre> : null}
