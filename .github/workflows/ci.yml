@@ -65,7 +65,7 @@ jobs:
         run: node scripts/check_bundle_budget.mjs
 
       - name: Suppression ratchet
-        run: python scripts/check_suppressions.py
+        run: python3 scripts/check_suppressions.py
 
       - name: Install Playwright Chromium
         run: pnpm exec playwright install --with-deps chromium
