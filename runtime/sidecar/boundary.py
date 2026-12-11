@@ -3,7 +3,7 @@
 A resident process must not die because one request met a surprising value. Every
 route handler and the HTTP dispatch loop therefore catch *everything*, log or
 report it as a 500, and keep serving. That is a deliberate policy, so it lives in
-one named constant instead of being re-typed as `except Exception` at 70+ call
+one named constant instead of being re-typed as a bare catch at 70+ call
 sites:
 
     from .boundary import BOUNDARY_EXCEPTIONS
@@ -46,5 +46,5 @@ def guard(where: str) -> Iterator[None]:
     """
     try:
         yield
-    except BOUNDARY_EXCEPTIONS as error:  # noqa: BLE001 - the boundary is the point
+    except BOUNDARY_EXCEPTIONS as error:
         sys.stderr.write("guarded %s: %s\n" % (where, report(error, where)))
