@@ -2648,14 +2648,12 @@ class Sidecar:
             cleared = self.store.clear_history()
             return HTTPStatus.OK, {"version": 1, "cleared": cleared, "entries": self.store.history()}
 
-        if parts[1:] == ["audit"] and method == "POST":
-            payload = self._json(body)
-            self.store.audit(str(payload.get("action", "unknown"))[:80], str(payload.get("detail", "")))
-            return HTTPStatus.OK, {"ok": True}
+        # /audit routes extracted to routes_audit.py.
+        from .routes_audit import handle_audit
+        answered = handle_audit(self, method, parts, query, body)
+        if answered is not None:
+            return answered
 
-        if parts[1:] == ["audit"] and method == "GET":
-            limit = int(query.get("limit", ["40"])[0])
-            return HTTPStatus.OK, {"entries": self.store.audit_tail(max(1, min(limit, 500)))}
 
         # ------------------------------------------------------------ DAG / Research Director
         if parts[1:] == ["dag", "runs"] and method == "POST":
