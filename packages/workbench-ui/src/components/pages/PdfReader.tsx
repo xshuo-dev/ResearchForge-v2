@@ -190,7 +190,13 @@ export default function PdfReader() {
   }, [summary]);
 
   const docPane = () => {
-    if (!live) return <p className="rf-read-note">{t("pdf.needRuntimeMsg")}</p>;
+    if (!live) {
+      return (
+        <div className="rf-read-empty">
+          <EmptyState icon="pdf" title={t("pdf.needRuntime")} message={t("pdf.needRuntimeMsg")} />
+        </div>
+      );
+    }
     if (loading) return <LoadingState label={t("pdf.parsing")} />;
     if (error) return <ErrorState message={error} onRetry={() => void load()} />;
     if (!view) {
@@ -427,7 +433,7 @@ export default function PdfReader() {
                   ) : null}
                 </div>
               ) : (
-                <p className="rf-read-note">{t("pdf.noSelection")}</p>
+                <p className="rf-read-note">{view ? t("pdf.noSelection") : t("pdf.noSelectionEmpty")}</p>
               )}
             </DataCard>
 

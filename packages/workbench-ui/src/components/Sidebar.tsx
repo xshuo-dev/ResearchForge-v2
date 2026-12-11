@@ -83,6 +83,7 @@ export default function Sidebar({
         className={["rf-nav-item", active ? "is-active" : ""].filter(Boolean).join(" ")}
         onClick={() => onNavigate(item.path)}
         title={t(item.descKey)}
+        aria-label={t(item.labelKey)}
       >
         <span className="rf-nav-icon"><Icon name={item.icon} size={18} /></span>
         <span className="rf-nav-label">{t(item.labelKey)}</span>

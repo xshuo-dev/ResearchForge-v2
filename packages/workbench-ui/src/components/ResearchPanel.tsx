@@ -25,7 +25,6 @@ function shortPath(value: string): string {
 interface Props {
   live: LiveClient;
   projectId: string;
-  onClose: () => void;
 }
 
 
@@ -67,7 +66,7 @@ function stageNote(step: { note?: string; detail?: Record<string, unknown> }): s
   return "";
 }
 
-export function ResearchPanel({ live, projectId, onClose }: Props) {
+export function ResearchPanel({ live, projectId }: Props) {
   const t = useT();
   const DEGREES = [
     { value: "undergraduate", label: t("rp.ug") },
@@ -104,14 +103,6 @@ export function ResearchPanel({ live, projectId, onClose }: Props) {
       /* the command history is advisory: a failure here must not hide the run */
     }
   }, [live]);
-
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
 
   useEffect(() => {
     void refreshRuns();
@@ -201,17 +192,10 @@ export function ResearchPanel({ live, projectId, onClose }: Props) {
   const counts = current?.verification?.counts ?? {};
 
   return (
-    <div className="research-overlay" role="dialog" aria-modal="true" aria-label={t("rp.overlayAria")}>
-      <header className="research-head">
-        <div>
-          <strong>{t("rp.title")}</strong>
-          <span className="muted">{t("rp.subtitle")}</span>
-        </div>
-        <div className="research-head-actions">
+    <div className="rf-page-panel research-page">
+      <header className="rf-panel-bar">
+        <div className="rf-panel-bar-meta">
           <StatusBadge tone={runState(current).tone} label={runState(current).label} dot />
-          <Button size="sm" variant="secondary" onClick={onClose}>
-            {t("rp.close")}
-          </Button>
         </div>
       </header>
 

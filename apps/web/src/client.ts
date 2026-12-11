@@ -72,7 +72,9 @@ export const webClient: WorkbenchClient = {
         liveRuntime: false,
         shell: "web-static",
       },
-      root: "打包静态样本（apps/web/src/sample.json）",
+      // A real relative path, not a description: the sidebar abbreviates this value as a
+    // path, so a sentence here produced a dangling "…/sample.json）" in the status bar.
+    root: "apps/web/src/sample.json",
       store: { dir: "浏览器 localStorage", degraded: true },
       history,
       runs: bundle.runs,

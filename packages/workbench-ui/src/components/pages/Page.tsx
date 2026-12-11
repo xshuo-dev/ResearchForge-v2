@@ -127,15 +127,30 @@ export function LiveGuard({ children, live, title, message }: { children?: React
   if (live) return <>{children}</>;
   return (
     <div className="rf-live-guard">
-      <span className="rf-dev-status-icon"><Icon name="alert" size={20} /></span>
-      <div className="rf-live-guard-body">
-        <strong>{title}</strong>
-        <p>{message}</p>
-        <p className="rf-live-guard-hint">{t("page.liveGuard.hint")}</p>
+      <div className="rf-live-guard-head">
+        <span className="rf-dev-status-icon"><Icon name="alert" size={20} /></span>
+        <div className="rf-live-guard-body">
+          <strong>{title}</strong>
+          <p>{message}</p>
+        </div>
+      </div>
+      <div className="rf-live-guard-preview">
+        <p className="rf-live-guard-preview-title">{t("page.liveGuard.previewTitle")}</p>
+        <ol className="rf-live-guard-steps">
+          {["page.liveGuard.step1", "page.liveGuard.step2", "page.liveGuard.step3"].map((key, index) => (
+            <li key={key}>
+              <span className="rf-live-guard-index">{index + 1}</span>
+              <span>{t(key)}</span>
+            </li>
+          ))}
+        </ol>
+      </div>
+      <div className="rf-live-guard-foot">
         <div className="rf-live-guard-actions">
           <Button size="sm" icon="activity" onClick={() => navigate("/runtime")}>{t("page.liveGuard.runtime")}</Button>
           <Button size="sm" variant="ghost" icon="settings" onClick={() => navigate("/settings")}>{t("page.liveGuard.settings")}</Button>
         </div>
+        <p className="rf-live-guard-hint">{t("page.liveGuard.hint")}</p>
       </div>
     </div>
   );

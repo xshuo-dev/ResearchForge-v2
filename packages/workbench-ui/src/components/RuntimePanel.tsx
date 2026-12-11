@@ -17,7 +17,6 @@ import { StatusBadge } from "./ui/Data";
 interface RuntimePanelProps {
   client: WorkbenchClient;
   boot: Bootstrap | null;
-  onClose: () => void;
   onRefresh: () => void;
 }
 
@@ -34,7 +33,7 @@ function stamp(unix: number | undefined): string {
   return `${date.toLocaleDateString()} ${date.toLocaleTimeString()}`;
 }
 
-export default function RuntimePanel({ client, boot, onClose, onRefresh }: RuntimePanelProps) {
+export default function RuntimePanel({ client, boot, onRefresh }: RuntimePanelProps) {
   const t = useT();
   const [info, setInfo] = useState<RuntimeInfo | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -59,14 +58,6 @@ export default function RuntimePanel({ client, boot, onClose, onRefresh }: Runti
     void load();
   }, [load]);
 
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
-
   const retry = async () => {
     setRetrying(tStatic("rdp.retrying"));
     try {
@@ -85,16 +76,11 @@ export default function RuntimePanel({ client, boot, onClose, onRefresh }: Runti
   const failureText = info?.error ?? boot?.sidecarError ?? null;
 
   return (
-    <div className="thesis-overlay runtime-overlay" role="dialog" aria-modal="true" aria-label={t("rdp.title")}>
-      <header className="thesis-head">
-        <div>
-          <strong>{t("rdp.title")}</strong>
-          <span className="thesis-sub">{t("rdp.subtitle")}</span>
-        </div>
-        <div className="thesis-actions">
+    <div className="rf-page-panel runtime-page">
+      <header className="rf-panel-bar is-end">
+        <div className="rf-panel-bar-actions">
           <Button size="sm" variant="secondary" onClick={() => void load()} disabled={busy}>{t("rdp.refresh")}</Button>
           <Button size="sm" variant="secondary" onClick={() => void retry()} disabled={busy}>{t("rdp.retryStart")}</Button>
-          <Button size="sm" variant="secondary" onClick={onClose}>{t("rdp.close")}</Button>
         </div>
       </header>
 

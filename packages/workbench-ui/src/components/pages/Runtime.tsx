@@ -4,7 +4,7 @@ import RuntimePanel from "../RuntimePanel";
 import { PageBody, PageHeader } from "./Page";
 
 export default function Runtime() {
-  const { client, boot, refresh, navigate } = useWorkbench();
+  const { client, boot, refresh } = useWorkbench();
   const t = useT();
 
   return (
@@ -14,7 +14,6 @@ export default function Runtime() {
         <RuntimePanel
           client={client}
           boot={boot}
-          onClose={() => navigate("/dashboard")}
           onRefresh={() => void refresh()}
         />
       </PageBody>

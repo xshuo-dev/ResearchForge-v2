@@ -6,7 +6,7 @@ import ResearchPanel from "../ResearchPanel";
 import { LiveGuard, PageBody, PageHeader } from "./Page";
 
 export default function Research() {
-  const { live, navigate } = useWorkbench();
+  const { live } = useWorkbench();
   const t = useT();
   const [projectId] = useState("");
 
@@ -20,7 +20,7 @@ export default function Research() {
           message={t("rs.needRuntimeMsg")}
         />
         {live ? (
-          <ResearchPanel live={live} projectId={projectId} onClose={() => navigate("/dashboard")} />
+          <ResearchPanel live={live} projectId={projectId} />
         ) : null}
       </PageBody>
     </>

@@ -56,6 +56,13 @@ export default function Dashboard() {
             setRefreshing(true);
             try {
               await client.bootstrap();
+              // A silent success is indistinguishable from a dead button: the replay
+              // data never changes, so the user needs the timestamp to see it worked.
+              notify({
+                tone: "ok",
+                title: t("dashboard.refresh.done"),
+                message: new Date().toLocaleTimeString(),
+              });
               await navigate("/dashboard");
             } catch (cause) {
               notify({ tone: "bad", title: t("dashboard.refresh.failed"), message: client.errorMessage(cause) });

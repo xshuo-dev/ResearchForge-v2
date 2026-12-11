@@ -13,11 +13,23 @@ export interface StatusBadgeProps {
   className?: string;
 }
 
-/** Compact status pill with an optional leading dot. */
+/** One glyph per tone. Colour alone cannot carry status in a monochrome product:
+ *  every tone must differ in shape too, so a glance (or a colour-blind reader) can tell
+ *  success from failure. */
+const TONE_ICON: Record<BadgeTone, IconName> = {
+  ok: "check",
+  warn: "alert",
+  bad: "close",
+  info: "info",
+  mute: "clock",
+  accent: "spark",
+};
+
+/** Compact status pill with an optional leading glyph. */
 export function StatusBadge({ tone = "mute", label, dot = false, className }: StatusBadgeProps) {
   return (
     <span className={["rf-badge", `rf-badge--${tone}`, className ?? ""].filter(Boolean).join(" ")}>
-      {dot ? <span className="rf-badge-dot" aria-hidden="true" /> : null}
+      {dot ? <Icon name={TONE_ICON[tone]} size={11} className="rf-badge-mark" aria-hidden /> : null}
       {label}
     </span>
   );

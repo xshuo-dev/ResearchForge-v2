@@ -312,7 +312,13 @@ export function Toast({ tone = "info", title, message, icon, onClose }: ToastPro
   const t = useT();
   const iconName = icon ?? (tone === "ok" ? "check" : tone === "bad" ? "alert" : tone === "warn" ? "alert" : "info");
   return (
-    <div className={`rf-toast rf-toast--${tone}`} role="status">
+    <div
+      className={`rf-toast rf-toast--${tone}`}
+      // Errors interrupt; everything else waits its turn.
+      role={tone === "bad" ? "alert" : "status"}
+      aria-live={tone === "bad" ? "assertive" : "polite"}
+      aria-atomic="true"
+    >
       <span className="rf-toast-icon"><Icon name={iconName} size={16} /></span>
       <div className="rf-toast-body">
         <strong>{title}</strong>

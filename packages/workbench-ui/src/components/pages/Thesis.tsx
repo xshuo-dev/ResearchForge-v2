@@ -7,7 +7,7 @@ import { ThesisPanel } from "../ThesisPanel";
 import { LiveGuard, PageBody, PageHeader } from "./Page";
 
 export default function Thesis() {
-  const { live, navigate } = useWorkbench();
+  const { live } = useWorkbench();
   const t = useT();
   const seededProject = useQueryParam("project");
   const [projectId, setProjectId] = useState(seededProject);
@@ -29,7 +29,6 @@ export default function Thesis() {
             live={live}
             projectId={projectId}
             onProjectChange={setProjectId}
-            onClose={() => navigate("/dashboard")}
           />
         ) : null}
       </PageBody>

@@ -148,13 +148,11 @@ export function ThesisPanel({
   live,
   projectId: initialProjectId,
   onProjectChange,
-  onClose,
 }: {
   live: LiveClient;
   /** May be empty: the studio is reachable before any project exists (F2). */
   projectId: string;
   onProjectChange?: (projectId: string) => void;
-  onClose: () => void;
 }) {
   const t = useT();
   const [projectId, setProjectId] = useState(initialProjectId);
@@ -227,19 +225,6 @@ export function ThesisPanel({
 
   const chapters = useMemo(() => (space?.chapters || []) as any[], [space]);
   const current = chapters.find((item) => item.chapterId === active) || chapters[0];
-
-  const dirty = Boolean(space && current && draft !== (current.body || ""));
-
-  // Escape closes the panel, but only after confirming unsaved chapter edits.
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      if (dirty && !window.confirm(t("th.unsavedClose"))) return;
-      onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose, dirty]);
 
   useEffect(() => {
     if (current) setDraft(current.body || "");
@@ -431,18 +416,16 @@ export function ThesisPanel({
     });
 
   return (
-    <div className="thesis-overlay" role="dialog" aria-modal="true" aria-label={t("th.overlayAria")}>
-      <header className="thesis-head">
-        <div>
-          <strong>{t("th.overlayAria")}</strong>
-          <span className="thesis-sub">
+    <div className="rf-page-panel thesis-page">
+      <header className="rf-panel-bar">
+        <div className="rf-panel-bar-meta">
+          <span>
             {space ? t("th.panelSubtitle", { title: space.project.title, degree: space.project.degreeLabel, n: space.words?.chapters ?? chapters.length }) : t("th.noWsLoaded")}
           </span>
         </div>
-        <div className="thesis-actions">
+        <div className="rf-panel-bar-actions">
           <Button size="sm" variant="secondary" onClick={load} disabled={busy || !projectId}>{t("th.load")}</Button>
           <Button size="sm" variant="secondary" onClick={create} disabled={busy}>{t("th.createWs")}</Button>
-          <Button size="sm" variant="secondary" onClick={onClose} disabled={busy}>{t("th.close")}</Button>
         </div>
       </header>
 

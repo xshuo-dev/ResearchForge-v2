@@ -124,16 +124,16 @@
     "PingFang SC", "Hiragino Sans GB", sans-serif;
   --mono: "Cascadia Mono", "JetBrains Mono", "Consolas", "SFMono-Regular", monospace;
 
-  --fs-2xs: 10.5px;
-  --fs-xs: 11.5px;
-  --fs-sm: 12.5px;
-  --fs-md: 13.5px;
-  --fs-body: 13.5px;
-  --fs-lg: 15px;
+  --fs-2xs: 11.5px;
+  --fs-xs: 12px;
+  --fs-sm: 13px;
+  --fs-md: 14px;
+  --fs-body: 14px;
+  --fs-lg: 15.5px;
   --fs-xl: 18px;
   --fs-2xl: 22px;
   --fs-3xl: 28px;
-  --fs-code: 12.5px;
+  --fs-code: 13px;
   --lh-tight: 1.35;
   --lh-body: 1.6;
   --ls-tight: -0.01em;
