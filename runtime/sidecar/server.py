@@ -126,6 +126,10 @@ class Sidecar:
         self.token = token
         self.projects_root = projects_root
         self.secrets = SecretStore(store)
+        # Magpie-style runtime failover: wrap completions so a 429/exhausted
+        # account transparently retries with the next pooled account.
+        from runtime.llm_pool import make_failover_complete
+        self.pooled_complete = make_failover_complete(store, self.secrets)
         provider_factory = self._provider_factory
         # --- P0 cost protection --------------------------------------------
         # Built once at startup, backed by the store, so the daily budget, the
@@ -209,7 +213,7 @@ class Sidecar:
         # The backup directory sits beside the store so backups are not lost with the state dir.
         self.release = ReleaseService(store, version=VERSION, backup_dir=Path(store.dir) / "backups")
         self.conversations = ConversationService(
-            store, HarnessOrchestrator(provider_factory=provider_factory), self.projects_root
+            store, HarnessOrchestrator(provider_factory=provider_factory, complete=self.pooled_complete), self.projects_root
         )
         self.research = ResearchRunner(
             project_root=lambda project_id: projectfs.project_root(store, project_id),
@@ -229,7 +233,7 @@ class Sidecar:
             sys.stderr.write("dag reconciliation skipped: " + type(error).__name__ + ": " + str(error) + "\n")
         self.pricing = PricingRegistry(store)
         self.director = ResearchDirector(
-            store, self.agent, self.dag, orchestrator=HarnessOrchestrator(provider_factory=provider_factory)
+            store, self.agent, self.dag, orchestrator=HarnessOrchestrator(provider_factory=provider_factory, complete=self.pooled_complete)
         )
         # P4.1: the research capability registry is the single entry point for the product's
         # research capabilities; it dispatches to the thesis / evidence / research services above.
@@ -820,6 +824,9 @@ class Sidecar:
             return self._conversation_or_agent(method, parts, query, body)
         # ------------------------------------------------------------ provider config (P1)
         if parts[1:2] == ["provider"]:
+            return self._provider(method, parts, query, body)
+        # ------------------------------------------------------------ provider pool registry + gateway (Magpie-style)
+        if parts[1:2] in (["providers"], ["gateway"]):
             return self._provider(method, parts, query, body)
         # ------------------------------------------------------------ research (P4)
         if parts[1:2] == ["research"]:

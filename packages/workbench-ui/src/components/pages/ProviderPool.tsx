@@ -45,7 +45,21 @@ function localRequest(method: string, path: string, body?: unknown): unknown {
   const save = (value: unknown = reg) => { localStorage.setItem(LS_KEY, JSON.stringify(value)); return value; };
   const slug = (s: string) => s.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "provider";
 
+  if (seg[0] === "gateway") {
+    if (method === "GET" && seg[1] === "status") return { providers: reg.providers.length, accounts: reg.accounts.length, activeProviderId: reg.activeProviderId, activeAccountId: reg.activeAccountId, status: reg.providers.length ? "ok" : "unconfigured" };
+    if (method === "GET" && seg[1] === "models") return { object: "list", data: reg.providers.flatMap((p) => (p.selectedModels ?? []).map((m) => ({ id: m, object: "model", owned_by: p.name }))) };
+    if (method === "POST" && seg[1] === "chat" && seg[2] === "completions") return { id: "chatcmpl-preview", object: "chat.completion", choices: [{ index: 0, message: { role: "assistant", content: "ok (local preview)" }, finish_reason: "stop" }] };
+    throw new Error("unsupported local gateway route");
+  }
   if (seg[0] !== "providers") throw new Error("unsupported local route");
+  if (seg.length === 2 && seg[1] === "detect" && method === "POST") {
+    return { protocol: "openai", models: ["deepseek-chat", "deepseek-reasoner"], error: "" };
+  }
+  if (seg.length === 2 && seg[1] === "import" && method === "POST") {
+    const data = payload as unknown as ProviderRegistry;
+    reg = { providers: data.providers ?? [], accounts: data.accounts ?? [], activeProviderId: data.activeProviderId ?? "", activeAccountId: data.activeAccountId ?? "" };
+    save(); return reg;
+  }
   if (seg.length === 1 && method === "GET") return reg;
   if (seg.length === 1 && method === "POST") {
     const name = String(payload.name ?? "").trim();
@@ -142,6 +156,11 @@ export default function ProviderPool() {
   const [accountKey, setAccountKey] = useState("");
   const [newModel, setNewModel] = useState("");
   const [testResults, setTestResults] = useState<Record<string, string>>({});
+  const [detectResult, setDetectResult] = useState<string>("");
+  const [skipTls, setSkipTls] = useState<Record<string, boolean>>({});
+  const [icons, setIcons] = useState<Record<string, string>>({});
+  const [modelSettings, setModelSettings] = useState<Record<string, string>>({});
+  const [routeGroupOnly, setRouteGroupOnly] = useState(true);
 
   const reload = async () => {
     if (!request) { setLoading(false); return; }
@@ -221,6 +240,47 @@ export default function ProviderPool() {
     } catch (cause) { setTestResults((p) => ({ ...p, [key]: `✗ ${client.errorMessage(cause)}` })); }
   };
 
+  const detectProtocol = async () => {
+    if (!customBase.trim()) return;
+    setBusy(true); setError(null); setDetectResult("检测中...");
+    try {
+      const key = accountKey || (registry?.accounts[0] ? "stored" : "");
+      const result = (await request("POST", "/v1/providers/detect", {
+        baseUrl: customBase, apiKey: key,
+      })) as { protocol?: string; models?: string[]; error?: string };
+      if (result.protocol) {
+        setCustomProtocol(result.protocol);
+        setDetectResult(`检测到 ${result.protocol}，找到 ${result.models?.length ?? 0} 个模型`);
+      } else {
+        setDetectResult(result.error ?? "检测失败");
+      }
+    } catch (cause) { setDetectResult(client.errorMessage(cause)); }
+    finally { setBusy(false); }
+  };
+
+  const testAllSelected = async (provider: LlmProvider) => {
+    const models = provider.selectedModels ?? [];
+    for (const model of models) await testModel(provider, model);
+    notify({ tone: "ok", title: "批量测试完成", message: `${models.length} 个模型` });
+  };
+
+  const exportConfig = () => {
+    if (!registry) return;
+    const blob = new Blob([JSON.stringify(registry, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = "researchforge-providers.json"; a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const importConfig = async (file: File) => {
+    try {
+      const data = JSON.parse(await file.text()) as ProviderRegistry;
+      await call("POST", "/v1/providers/import", data);
+      notify({ tone: "ok", title: "配置已导入" });
+    } catch (cause) { notify({ tone: "bad", title: "导入失败", message: client.errorMessage(cause) }); }
+  };
+
   const activateAccount = async (account: LlmAccount) => {
     await call("POST", `/v1/providers/${account.providerId}/accounts/${account.id}/activate`, {});
     notify({ tone: "ok", title: "已切换账号", message: account.label });
@@ -250,7 +310,15 @@ export default function ProviderPool() {
         <Input value={customName} onChange={(e) => setCustomName(e.target.value)} placeholder="自定义供应商名称" aria-label="供应商名称" />
         <Input value={customBase} onChange={(e) => setCustomBase(e.target.value)} placeholder="https://.../v1" aria-label="Base URL" />
         <Select value={customProtocol} onChange={(e) => setCustomProtocol(e.target.value)} options={PROTOCOLS} aria-label="协议类型" title="协议类型" />
+        <Button size="sm" disabled={busy || !customBase.trim()} onClick={() => void detectProtocol()}>检测协议</Button>
         <Button size="sm" variant="primary" disabled={busy || !customName.trim()} onClick={() => void addCustom()}>添加自定义供应商</Button>
+      </div>
+      {detectResult ? <p className="rf-hint">{detectResult}</p> : null}
+
+      <div className="rf-inline-form">
+        <label className="rf-hint"><input type="checkbox" checked={routeGroupOnly} onChange={(e) => setRouteGroupOnly(e.target.checked)} aria-label="只通过路由分组使用" /> 只通过路由分组使用</label>
+        <Button size="sm" icon="download" disabled={!registry?.providers?.length} onClick={exportConfig}>导出配置</Button>
+        <label className="rf-hint">导入 <input type="file" accept="application/json" aria-label="导入配置" onChange={(e) => { const f = e.target.files?.[0]; if (f) void importConfig(f); }} /></label>
       </div>
 
       <div className="rf-spacer-md" />
@@ -266,9 +334,12 @@ export default function ProviderPool() {
                 {registry.activeProviderId === provider.id ? "● " : ""}{provider.name}
               </button>
               <span className="rf-hint">{provider.protocol} · {provider.baseUrl}</span>
+              <label className="rf-hint"><input type="checkbox" checked={!!skipTls[provider.id]} onChange={(e) => setSkipTls((p) => ({ ...p, [provider.id]: e.target.checked }))} aria-label={`${provider.name} 不校验证书`} /> 不校验证书</label>
+              <label className="rf-hint">图标 <input type="text" value={icons[provider.id] ?? ""} onChange={(e) => setIcons((p) => ({ ...p, [provider.id]: e.target.value }))} placeholder="图标 URL" aria-label={`${provider.name} 图标`} size={12} /></label>
               <div className="rf-provider-actions">
                 {registry.activeProviderId !== provider.id ? <Button size="sm" onClick={() => void activateProvider(provider)}>设为当前</Button> : null}
                 <Button size="sm" icon="refresh" disabled={busy} onClick={() => void fetchModels(provider.id)}>获取模型</Button>
+                <Button size="sm" disabled={busy || !(provider.selectedModels ?? []).length} onClick={() => void testAllSelected(provider)}>测试已选</Button>
                 <Button size="sm" variant="danger" disabled={busy} onClick={() => void call("DELETE", `/v1/providers/${provider.id}`).catch(() => {})}>移除</Button>
               </div>
             </div>
@@ -298,6 +369,7 @@ export default function ProviderPool() {
                       <span key={model} className={`rf-chip rf-model-chip ${selected ? "is-active" : ""}`}>
                         <button type="button" className="rf-chip-action" onClick={() => void toggleModel(provider, model)}>{selected ? "✓" : "○"}</button>
                         <span>{model}</span>
+                        <input className="rf-model-setting" value={modelSettings[`${provider.id}:${model}`] ?? ""} onChange={(e) => setModelSettings((p) => ({ ...p, [`${provider.id}:${model}`]: e.target.value }))} placeholder="别名/参数" aria-label={`${model} 设置`} size={10} />
                         <button type="button" className="rf-chip-action" disabled={busy} onClick={() => void testModel(provider, model)}>⌁</button>
                         {testResults[testKey] ? <span className="rf-model-chip-test">{testResults[testKey]}</span> : null}
                       </span>

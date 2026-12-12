@@ -31,6 +31,17 @@ def handle(server: Any, method: str, parts: list[str], query: dict, body: bytes)
             "activeAccountId": aa,
         }
 
+    # POST /providers/detect -> auto-detect protocol from a Base URL
+    if len(tail) == 1 and tail[0] == "detect" and method == "POST":
+        from runtime.llm_detect import probe_protocol
+
+        payload = server._json(body)
+        result = probe_protocol(
+            str(payload.get("baseUrl") or ""),
+            str(payload.get("apiKey") or ""),
+        )
+        return HTTPStatus.OK, result
+
     # POST /providers -> add custom provider
     if not tail and method == "POST":
         payload = server._json(body)

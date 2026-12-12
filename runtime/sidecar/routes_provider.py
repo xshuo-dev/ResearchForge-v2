@@ -19,6 +19,11 @@ def handle(server: Any, method: Any, parts: Any, query: Any, body: Any):
         from .routes_llm_registry import handle as _registry_handle
         return _registry_handle(server, method, parts, query, body)
 
+    # OpenAI-compatible gateway for external agents (/v1/gateway/*).
+    if len(parts) >= 2 and parts[1] == "gateway":
+        from .routes_gateway import handle as _gateway_handle
+        return _gateway_handle(server, method, parts, query, body)
+
     from runtime.llm_provider import ProviderError, litellm_model
 
     if parts[1:] == ["provider"] and method == "GET":
