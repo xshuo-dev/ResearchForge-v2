@@ -15,6 +15,8 @@ so and keeps the claim visible.
 """
 
 from __future__ import annotations
+import logging
+import sys
 
 import hashlib
 import re
@@ -28,6 +30,8 @@ MAX_SOURCES_PER_CLAIM = 20
 MIN_QUOTE = 4
 
 
+
+_log = logging.getLogger(__name__)
 class EvidenceError(ValueError):
     """A claim or source the ledger refuses."""
 
@@ -103,6 +107,7 @@ class Claim:
                 if resolver(source):
                     resolved += 1
             except Exception:  # noqa: BLE001 - a broken resolver means "cannot confirm"
+                _log.debug("suppressed exception at %s:%d: %s", __name__, 105, sys.exc_info()[1])
                 continue
         if resolved == len(self.sources):
             return "supported"

@@ -14,6 +14,8 @@ all three facts (OS device, torch CUDA build, usable device).
 """
 
 from __future__ import annotations
+import logging
+import sys
 
 import shutil
 import subprocess
@@ -24,6 +26,8 @@ PROBE_TIMEOUT = 30.0
 HOST_PROBE_TIMEOUT = 8.0
 
 
+
+_log = logging.getLogger(__name__)
 class GpuError(RuntimeError):
     """Raised when a GPU was requested but the environment cannot provide one."""
 
@@ -87,6 +91,7 @@ def _torch_facts() -> dict[str, Any] | None:
             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
     except Exception as exc:  # noqa: BLE001 - a probe failure is data
+        _log.debug("suppressed exception at %s:%d: %s", __name__, 89, sys.exc_info()[1])
         return {"version": None, "cudaBuild": False, "devices": [], "error": f"{type(exc).__name__}: {exc}"}
     if completed.returncode != 0:
         return {"version": None, "cudaBuild": False, "devices": [], "error": (completed.stderr or "").strip()[-400:]}
@@ -95,6 +100,7 @@ def _torch_facts() -> dict[str, Any] | None:
     try:
         return json.loads(completed.stdout.strip().splitlines()[-1])
     except Exception:  # noqa: BLE001  # noqa: BLE001 - best-effort step: the failure is surfaced by the caller
+        _log.debug("suppressed exception at %s:%d: %s", __name__, 97, sys.exc_info()[1])
         return {"version": None, "cudaBuild": False, "devices": [], "error": "unparseable probe output"}
 
 
@@ -110,6 +116,7 @@ def _host_devices() -> list[dict[str, Any]]:
 
             box["devices"] = list(hostinfo.describe().get("gpu") or ())
         except Exception as exc:  # noqa: BLE001  # noqa: BLE001 - best-effort step: the failure is surfaced by the caller
+            _log.debug("suppressed exception at %s:%d: %s", __name__, 112, sys.exc_info()[1])
             box["error"] = f"{type(exc).__name__}: {exc}"
 
     thread = threading.Thread(target=work, name="rf-gpu-probe", daemon=True)

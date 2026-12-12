@@ -7,6 +7,8 @@ anything the current user can read - see docs/security/P0C_SECURITY.md.
 """
 
 from __future__ import annotations
+import logging
+import sys
 
 import os
 import re
@@ -24,6 +26,8 @@ RESERVED_NAMES = frozenset(
 )
 
 
+
+_log = logging.getLogger(__name__)
 def _is_reserved(part: str) -> bool:
     stem = part.split(".")[0].upper()
     return stem in RESERVED_NAMES or part.upper() in RESERVED_NAMES
@@ -74,6 +78,7 @@ def project_root(store: Any, project_id: str) -> Path:
     try:
         project = store.get_project(project_id)
     except Exception as error:  # StoreError or KeyError: no such project  # noqa: BLE001 - long-running loop: telemetry or one node must not stop the run
+        _log.debug("suppressed exception at %s:%d: %s", __name__, 76, sys.exc_info()[1])
         raise ProjectPathError(f"unknown project: {project_id}") from error
     root = Path(str(project["root"]))
     if not root.exists():

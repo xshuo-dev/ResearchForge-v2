@@ -7,6 +7,8 @@ never fetches user-supplied URLs, so there is no SSRF surface here by constructi
 """
 
 from __future__ import annotations
+import logging
+import sys
 
 import contextlib
 import datetime
@@ -72,6 +74,8 @@ CSRF_EXEMPT = {
 ANONYMOUS_PATHS = frozenset(CSRF_EXEMPT)
 
 
+
+_log = logging.getLogger(__name__)
 class Container:
     """Wires services once per app; tests build one per fixture."""
 
@@ -264,6 +268,7 @@ def create_app(settings: Settings, *, db: Database | None = None) -> FastAPI:
                 conn.execute(_sql("SELECT 1"))
             tables = conn_tables(container)
         except Exception as exc:  # noqa: BLE001 - readiness must report, not raise
+            _log.debug("suppressed exception at %s:%d: %s", __name__, 266, sys.exc_info()[1])
             return _error(503, f"database is not ready: {exc}")
         return {"ok": True, "tables": tables}
 
@@ -451,6 +456,7 @@ def create_app(settings: Settings, *, db: Database | None = None) -> FastAPI:
         try:
             content = base64.b64decode(payload.get("content", ""), validate=True)
         except Exception:  # noqa: BLE001 - best-effort step: the failure is surfaced by the caller
+            _log.debug("suppressed exception at %s:%d: %s", __name__, 453, sys.exc_info()[1])
             return _error(400, "content must be base64")
         return container.sync.upload(
             workspace_id=workspace_id,

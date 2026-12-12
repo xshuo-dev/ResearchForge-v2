@@ -19,6 +19,8 @@ Routes
 """
 
 from __future__ import annotations
+import logging
+import sys
 
 from http import HTTPStatus
 from typing import Any
@@ -28,6 +30,8 @@ from runtime.research.runner import ResearchError
 from runtime.research.registry import CapabilityError, ExecutionError
 
 
+
+_log = logging.getLogger(__name__)
 def handle_research(sidecar: Any, method: str, parts: list[str], query: dict[str, list[str]], body: bytes) -> tuple[int, dict[str, Any]]:
     payload: dict[str, Any] = {}
     if body:
@@ -36,6 +40,7 @@ def handle_research(sidecar: Any, method: str, parts: list[str], query: dict[str
 
             payload = json.loads(body.decode("utf-8"))
         except Exception:  # noqa: BLE001  # noqa: BLE001 - sidecar boundary: an unexpected failure answers 500 and keeps serving
+            _log.debug("suppressed exception at %s:%d: %s", __name__, 38, sys.exc_info()[1])
             return HTTPStatus.BAD_REQUEST, {"error": "body must be JSON"}
         if not isinstance(payload, dict):
             return HTTPStatus.BAD_REQUEST, {"error": "body must be a JSON object"}
@@ -115,6 +120,7 @@ def handle_research(sidecar: Any, method: str, parts: list[str], query: dict[str
         # a refusal from the capability layer is a bad request, with the real reason
         return HTTPStatus.BAD_REQUEST, {"error": str(error)}
     except Exception as error:  # noqa: BLE001 - boundary: never leak a traceback to the host
+        _log.debug("suppressed exception at %s:%d: %s", __name__, 117, sys.exc_info()[1])
         return HTTPStatus.INTERNAL_SERVER_ERROR, {"error": f"{type(error).__name__}: {error}"}
 
     return HTTPStatus.NOT_FOUND, {"error": "unknown research route"}

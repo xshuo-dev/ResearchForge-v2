@@ -16,6 +16,8 @@ task concurrency policies, persistence to a database, UI.
 """
 
 from __future__ import annotations
+import logging
+import sys
 
 import json
 import os
@@ -41,6 +43,8 @@ from runtime.supervisor.state import TERMINAL_STATES, TaskState, ensure_transiti
 CST = timezone(timedelta(hours=8))
 
 
+
+_log = logging.getLogger(__name__)
 class EventRecorder:
     """Allocates ``seq`` per task and appends ``rf.task.event.v1`` records.
 
@@ -251,6 +255,7 @@ class TaskSupervisor:
             try:
                 hook()
             except Exception as exc:  # noqa: BLE001 - teardown must not mask the stop
+                _log.debug("suppressed exception at %s:%d: %s", __name__, 253, sys.exc_info()[1])
                 task.recorder.record(
                     "runtime.log",
                     {"level": "warning", "message": f"cancel hook failed: {exc!r}"},
@@ -262,6 +267,7 @@ class TaskSupervisor:
                 try:
                     hook()
                 except Exception as exc:  # noqa: BLE001  # noqa: BLE001 - best-effort step: the failure is surfaced by the caller
+                    _log.debug("suppressed exception at %s:%d: %s", __name__, 264, sys.exc_info()[1])
                     task.recorder.record(
                         "runtime.log",
                         {"level": "warning", "message": f"hard stop hook failed: {exc!r}"},
@@ -397,4 +403,5 @@ def _alive(proc: Any) -> bool:
     try:
         return proc.is_running() and proc.status() != "zombie"
     except Exception:  # noqa: BLE001  # noqa: BLE001 - best-effort step: the failure is surfaced by the caller
+        _log.debug("suppressed exception at %s:%d: %s", __name__, 399, sys.exc_info()[1])
         return False

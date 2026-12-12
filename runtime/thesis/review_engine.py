@@ -21,6 +21,8 @@ RC6.4's model analyzer is -- never fabricated.
 """
 
 from __future__ import annotations
+import logging
+import sys
 
 import json
 import re
@@ -65,6 +67,8 @@ _STRONG_ASSERTION = re.compile(
 )
 
 
+
+_log = logging.getLogger(__name__)
 class ReviewError(ValueError):
     """A review request the engine refuses."""
 
@@ -339,6 +343,7 @@ class ReviewEngine:
             )
             results[reviewer] = findings
         except Exception:  # noqa: BLE001 - a reviewer failure must not lose the other reviews
+            _log.debug("suppressed exception at %s:%d: %s", __name__, 341, sys.exc_info()[1])
             results[reviewer] = [
                 ReviewFinding(
                     reviewer=reviewer,

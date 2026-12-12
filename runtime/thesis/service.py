@@ -7,6 +7,8 @@ and an unsupported claim keeps that status when it is listed back.
 """
 
 from __future__ import annotations
+import logging
+import sys
 
 import hashlib
 import json
@@ -38,6 +40,8 @@ KIND_OUTLINE = "outline"
 MAX_QUERY = 200
 
 
+
+_log = logging.getLogger(__name__)
 class ThesisServiceError(ValueError):
     """A request the thesis service refuses."""
 
@@ -66,6 +70,7 @@ class ThesisService:
         try:
             project = self.store.get_project(project_id)
         except Exception:  # noqa: BLE001 - the store signals "missing" with its own error type
+            _log.debug("suppressed exception at %s:%d: %s", __name__, 68, sys.exc_info()[1])
             project = None
         if project is None:
             raise ThesisServiceError(f"unknown project: {project_id}")

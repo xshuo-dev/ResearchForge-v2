@@ -7,6 +7,8 @@ already consumes for local command runs.
 """
 
 from __future__ import annotations
+import logging
+import sys
 
 import os
 import threading
@@ -31,6 +33,8 @@ TERMINAL_TASK_STATES = frozenset(
 )
 
 
+
+_log = logging.getLogger(__name__)
 class AgentError(RuntimeError):
     """A live agent run cannot start or cannot continue."""
 
@@ -535,6 +539,7 @@ class AgentRunner:
             }
             traceback.print_exc()
         except Exception as exc:  # noqa: BLE001 - a failed turn is data, not a crash
+            _log.debug("suppressed exception at %s:%d: %s", __name__, 537, sys.exc_info()[1])
             error = f"{type(exc).__name__}: {exc}"
             failure = {
                 "errorType": type(exc).__name__,
@@ -547,6 +552,7 @@ class AgentRunner:
             try:
                 live.adapter.close()
             except Exception:  # noqa: BLE001  # noqa: BLE001 - long-running loop: telemetry or one node must not stop the run
+                _log.debug("suppressed exception at %s:%d: %s", __name__, 549, sys.exc_info()[1])
                 pass
             with self._lock:
                 self._live.pop(live.run_id, None)
@@ -714,6 +720,7 @@ class AgentRunner:
                         source_event="agent.task.completed",
                     )
                 except Exception as exc:  # noqa: BLE001 - indexing must not lose the turn
+                    _log.debug("suppressed exception at %s:%d: %s", __name__, 716, sys.exc_info()[1])
                     live.recorder.record(
                         "runtime.log",
                         {"level": "warning", "message": f"artifact index failed: {type(exc).__name__}: {exc}"},
@@ -734,6 +741,7 @@ class AgentRunner:
         try:
             current = str(self.store.get_task(task_id).get("state") or "")
         except Exception:  # noqa: BLE001 - an unknown task has nothing to update
+            _log.debug("suppressed exception at %s:%d: %s", __name__, 736, sys.exc_info()[1])
             return False
         if current in TERMINAL_TASK_STATES:
             if current != target:
@@ -752,12 +760,14 @@ class AgentRunner:
                         ]
                     )
                 except Exception:  # noqa: BLE001 - logging must not mask the guard
+                    _log.debug("suppressed exception at %s:%d: %s", __name__, 754, sys.exc_info()[1])
                     pass
             return False
         try:
             self.store.set_task_state(task_id, target, error=error)
             return True
         except Exception as exc:  # noqa: BLE001 - a lost race must not crash the runner
+            _log.debug("suppressed exception at %s:%d: %s", __name__, 760, sys.exc_info()[1])
             try:
                 self.store.append_events(
                     [
@@ -773,6 +783,7 @@ class AgentRunner:
                     ]
                 )
             except Exception:  # noqa: BLE001  # noqa: BLE001 - long-running loop: telemetry or one node must not stop the run
+                _log.debug("suppressed exception at %s:%d: %s", __name__, 775, sys.exc_info()[1])
                 pass
             return False
 
@@ -813,6 +824,7 @@ class AgentRunner:
             if current not in TERMINAL_TASK_STATES:
                 self.store.set_task_state(live.task_id, "cancelling")
         except Exception as exc:  # noqa: BLE001  # noqa: BLE001 - long-running loop: telemetry or one node must not stop the run
+            _log.debug("suppressed exception at %s:%d: %s", __name__, 815, sys.exc_info()[1])
             live.recorder.record(
                 "runtime.log",
                 {"level": "warning", "message": f"could not mark cancelling: {type(exc).__name__}: {exc}"},
@@ -936,6 +948,7 @@ class AgentRunner:
             try:
                 self.cancel(run_id, reason)
             except Exception:  # noqa: BLE001  # noqa: BLE001 - long-running loop: telemetry or one node must not stop the run
+                _log.debug("suppressed exception at %s:%d: %s", __name__, 938, sys.exc_info()[1])
                 continue
         # Wait for all background threads to finish so none writes after close.
         deadline = time.time() + 30.0
@@ -952,6 +965,7 @@ class AgentRunner:
                 try:
                     thread.join(timeout=remaining)
                 except Exception:  # noqa: BLE001 - a stuck thread must not block exit
+                    _log.debug("suppressed exception at %s:%d: %s", __name__, 954, sys.exc_info()[1])
                     pass
 
     def is_live(self, run_id: str) -> bool:

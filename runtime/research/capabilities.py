@@ -11,6 +11,7 @@ that does not exist.
 """
 
 from __future__ import annotations
+import logging
 
 import subprocess
 import sys
@@ -26,6 +27,8 @@ MAX_STDOUT_TAIL = 8000
 MAX_STDERR_TAIL = 4000
 
 
+
+_log = logging.getLogger(__name__)
 @dataclass
 class Context:
     """The services a capability executor may need.
@@ -51,6 +54,7 @@ def _require_project(ctx: Context, project_id: str) -> dict[str, Any]:
     try:
         return ctx.store.get_project(project_id)
     except Exception as error:  # StoreError for an unknown project  # noqa: BLE001 - best-effort step: the failure is surfaced by the caller
+        _log.debug("suppressed exception at %s:%d: %s", __name__, 53, sys.exc_info()[1])
         raise CapabilityError(f"no project with id {project_id!r}: {error}") from error
 
 

@@ -7,6 +7,8 @@ event delivery is at-least-once with a local duplicate guard keyed by seq.
 """
 
 from __future__ import annotations
+import logging
+import sys
 
 import asyncio
 import json
@@ -23,6 +25,8 @@ BACKOFF_CAP = 30.0
 PING_SECONDS = 20.0
 
 
+
+_log = logging.getLogger(__name__)
 @dataclass
 class ConnectorState:
     connected: bool = False
@@ -123,6 +127,7 @@ class DeviceConnector:
                 await self._socket.send(json.dumps(hello_for(self.device_id, self.private_key, nonce=nonce)))
                 await self._serve()
             except Exception as exc:  # transport errors are expected during outages  # noqa: BLE001 - best-effort step: the failure is surfaced by the caller
+                _log.debug("suppressed exception at %s:%d: %s", __name__, 125, sys.exc_info()[1])
                 self.state.last_error = f"{type(exc).__name__}: {exc}"
             finally:
                 self.state.connected = False
@@ -141,6 +146,7 @@ class DeviceConnector:
         try:
             await socket.close()
         except Exception:  # noqa: BLE001 - best-effort step: the failure is surfaced by the caller
+            _log.debug("suppressed exception at %s:%d: %s", __name__, 143, sys.exc_info()[1])
             pass
 
     async def stop(self) -> None:

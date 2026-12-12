@@ -11,6 +11,8 @@ The honest contract of this module:
 """
 
 from __future__ import annotations
+import logging
+import sys
 
 import hashlib
 import html
@@ -28,6 +30,7 @@ try:  # pragma: no cover - exercised by the fallback test through monkeypatching
 
     DOCX_AVAILABLE = True
 except Exception:  # noqa: BLE001 - any import failure means "no docx support"
+    _log.debug("suppressed exception at %s:%d: %s", __name__, 30, sys.exc_info()[1])
     Document = None  # type: ignore[assignment]
     WD_ALIGN_PARAGRAPH = None  # type: ignore[assignment]
     Pt = None  # type: ignore[assignment]
@@ -41,6 +44,8 @@ BODY_STYLE_CANDIDATES = ("正文", "Body Text", "Normal (Web)", "Normal")
 HEADING_PREFIXES = ("Heading", "标题")
 
 
+
+_log = logging.getLogger(__name__)
 @dataclass
 class SchoolTemplate:
     path: str
@@ -106,6 +111,7 @@ def read_template(path: Path) -> SchoolTemplate:
     try:
         document = Document(str(path))
     except Exception as error:  # noqa: BLE001  # noqa: BLE001 - document/format boundary: report the failure, keep the workspace
+        _log.debug("suppressed exception at %s:%d: %s", __name__, 108, sys.exc_info()[1])
         raise ThesisError(f"the template is not a readable .docx: {error}") from error
 
     notes: list[str] = []
@@ -177,6 +183,7 @@ def _heading_paragraph(document: Any, text: str, level: int) -> None:
     try:
         document.add_heading(text, level=level)
     except Exception:  # noqa: BLE001 - a template without heading styles still needs a heading
+        _log.debug("suppressed exception at %s:%d: %s", __name__, 179, sys.exc_info()[1])
         paragraph = document.add_paragraph(style=None)
         run = paragraph.add_run(text)
         run.bold = True
@@ -212,6 +219,7 @@ def render_docx(
                 if page.get(key):
                     setattr(section, attribute, page[key])
         except Exception:  # noqa: BLE001 - geometry is best effort, never fatal
+            _log.debug("suppressed exception at %s:%d: %s", __name__, 214, sys.exc_info()[1])
             pass
         body = _style_or_default(document, template.body_style)
         if body is not None:
@@ -221,6 +229,7 @@ def render_docx(
                 if size is not None:
                     document.styles["Normal"].font.size = size
             except Exception:  # noqa: BLE001  # noqa: BLE001 - document/format boundary: report the failure, keep the workspace
+                _log.debug("suppressed exception at %s:%d: %s", __name__, 223, sys.exc_info()[1])
                 pass
 
     title = document.add_paragraph()
@@ -247,6 +256,7 @@ def render_docx(
         )
         run._r.addnext(fld)  # noqa: SLF001
     except Exception:  # noqa: BLE001  # noqa: BLE001 - document/format boundary: report the failure, keep the workspace
+        _log.debug("suppressed exception at %s:%d: %s", __name__, 249, sys.exc_info()[1])
         field_paragraph.add_run("（在此处插入目录域）")
 
     chapters_written = 0
@@ -360,6 +370,7 @@ def export(
                 ],
             )
         except Exception as error:  # noqa: BLE001 - a fallback export is better than no export
+            _log.debug("suppressed exception at %s:%d: %s", __name__, 362, sys.exc_info()[1])
             reason = f"{type(error).__name__}: {error}"
     else:
         reason = "docx support is unavailable" if not DOCX_AVAILABLE else "fallback requested"

@@ -15,6 +15,8 @@ and the title matches loosely; a title search that returns nothing is ``unverifi
 """
 
 from __future__ import annotations
+import logging
+import sys
 
 import difflib
 import hashlib
@@ -40,6 +42,8 @@ TITLE_MATCH_THRESHOLD = 0.72
 Transport = Callable[[str, float], tuple[int, dict[str, str], bytes]]
 
 
+
+_log = logging.getLogger(__name__)
 class LiteratureError(RuntimeError):
     """A provider refused, timed out, or returned something we cannot interpret."""
 
@@ -202,6 +206,7 @@ class Provider:
             raise
         except Exception as error:  # noqa: BLE001 - network stack raises many shapes
             # A transport failure is a source-availability problem, never a "not found".
+            _log.debug("suppressed exception at %s:%d: %s", __name__, 203, sys.exc_info()[1])
             raise SourceUnavailable(
                 f"{self.name} request failed: {type(error).__name__}: {error}"
             ) from error
@@ -534,6 +539,7 @@ class Arxiv(Provider):
         except LiteratureError:
             raise
         except Exception as error:  # noqa: BLE001 - network stack raises many shapes
+            _log.debug("suppressed exception at %s:%d: %s", __name__, 536, sys.exc_info()[1])
             raise LiteratureError(f"{self.name} request failed: {type(error).__name__}: {error}") from error
         self.requests += 1
         elapsed = int((time.monotonic() - started) * 1000)

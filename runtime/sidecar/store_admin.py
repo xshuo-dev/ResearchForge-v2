@@ -5,6 +5,8 @@ The mixin carries no state of its own; it reaches the connection through the
 """
 
 from __future__ import annotations
+import logging
+import sys
 
 import json
 import hashlib
@@ -33,6 +35,8 @@ from .store_support import (
 from .store_workbench import WorkbenchStore
 
 
+
+_log = logging.getLogger(__name__)
 class StoreAdminMixin:
     @property
     def schema_version(self) -> int:
@@ -96,6 +100,7 @@ class StoreAdminMixin:
         try:
             from runtime.thesis.evidence_graph import backfill_legacy_evidence
         except Exception:  # noqa: BLE001 - thesis layer missing: schema is still valid
+            _log.debug("suppressed exception at %s:%d: %s", __name__, 98, sys.exc_info()[1])
             return {"claims": 0, "sources": 0, "evidence": 0, "locators": 0, "edges": 0, "unmapped": 0}
         return backfill_legacy_evidence(self)
 

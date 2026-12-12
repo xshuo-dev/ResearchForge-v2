@@ -10,6 +10,8 @@ runtime reports an explicit empty/unavailable checkpoint instead of inventing on
 """
 
 from __future__ import annotations
+import logging
+import sys
 
 import time
 from datetime import datetime
@@ -28,6 +30,8 @@ from ...harness.runtime_adapter import (
 )
 
 
+
+_log = logging.getLogger(__name__)
 class OpenHandsAgentRuntime:
     """A real ``AgentRuntime`` backed by the production OpenHands ``AgentRunner``."""
 
@@ -213,12 +217,14 @@ class OpenHandsAgentRuntime:
             try:
                 run = dict(store.get_run(run_id))
             except Exception:  # noqa: BLE001  # noqa: BLE001 - external process/format: a failure is reported, not fatal
+                _log.debug("suppressed exception at %s:%d: %s", __name__, 215, sys.exc_info()[1])
                 run = {}
             task_id = str(run.get("task_id") or "")
             if task_id:
                 try:
                     task = dict(store.get_task(task_id))
                 except Exception:  # noqa: BLE001  # noqa: BLE001 - external process/format: a failure is reported, not fatal
+                    _log.debug("suppressed exception at %s:%d: %s", __name__, 221, sys.exc_info()[1])
                     task = {}
         state = str(task.get("state") or run.get("state") or "unknown")
         return RuntimeStatus(
@@ -300,6 +306,7 @@ class OpenHandsAgentRuntime:
             available = bool(profile)
             detail = "agent runner ready" if available else "no agent profile configured"
         except Exception as error:  # noqa: BLE001  # noqa: BLE001 - external process/format: a failure is reported, not fatal
+            _log.debug("suppressed exception at %s:%d: %s", __name__, 302, sys.exc_info()[1])
             available = False
             detail = f"{type(error).__name__}: {error}"
         return RuntimeHealth(
@@ -335,6 +342,7 @@ class OpenHandsAgentRuntime:
         try:
             run = dict(store.get_run(run_id))
         except Exception:  # noqa: BLE001  # noqa: BLE001 - external process/format: a failure is reported, not fatal
+            _log.debug("suppressed exception at %s:%d: %s", __name__, 337, sys.exc_info()[1])
             return ""
         for key in ("runtime_session_id", "session_id"):
             value = str(run.get(key) or "").strip()
@@ -350,6 +358,7 @@ class OpenHandsAgentRuntime:
         try:
             run = dict(store.get_run(run_id))
         except Exception:  # noqa: BLE001  # noqa: BLE001 - external process/format: a failure is reported, not fatal
+            _log.debug("suppressed exception at %s:%d: %s", __name__, 352, sys.exc_info()[1])
             return int(fallback)
         for key in ("attempt", "attempts"):
             value = run.get(key)

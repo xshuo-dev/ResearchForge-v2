@@ -20,6 +20,8 @@ a substitute for PostgreSQL. The server that `ensure_postgres()` returns is a re
 """
 
 from __future__ import annotations
+import logging
+import sys
 
 import os
 import pathlib
@@ -31,6 +33,8 @@ _SERVER = None
 _STARTED_FOR: Optional[pathlib.Path] = None
 
 
+
+_log = logging.getLogger(__name__)
 def _patch_platformdirs(runtime_root: pathlib.Path) -> None:
     """Point `pgserver`'s lock directory at the workspace (must run before import)."""
 
@@ -94,6 +98,7 @@ def cleanup() -> None:
         try:
             server.cleanup()
         except Exception:  # pragma: no cover - cleanup must never fail a test run  # noqa: BLE001 - best-effort step: the failure is surfaced by the caller
+            _log.debug("suppressed exception at %s:%d: %s", __name__, 96, sys.exc_info()[1])
             pass
 
 
@@ -113,5 +118,6 @@ def is_available() -> bool:
         _patch_platformdirs((pathlib.Path(os.getcwd()) / ".tools" / "pgruntime").resolve())
         import pgserver  # noqa: F401
     except Exception:  # noqa: BLE001 - best-effort step: the failure is surfaced by the caller
+        _log.debug("suppressed exception at %s:%d: %s", __name__, 115, sys.exc_info()[1])
         return False
     return True

@@ -10,6 +10,7 @@ log and the artifacts, and `verify_manifest` re-hashes them on demand.
 """
 
 from __future__ import annotations
+import logging
 
 import hashlib
 import json
@@ -25,6 +26,8 @@ MANIFEST_VERSION = 1
 MAX_INPUT_BYTES = 256 * 1024 * 1024
 
 
+
+_log = logging.getLogger(__name__)
 class ManifestError(ValueError):
     """Raised when a manifest cannot be built or is internally inconsistent."""
 
@@ -64,6 +67,7 @@ def python_fingerprint() -> dict[str, Any]:
         try:
             module = __import__(name)
         except Exception:  # noqa: BLE001 - absence is information, not an error
+            _log.debug("suppressed exception at %s:%d: %s", __name__, 66, sys.exc_info()[1])
             packages[name] = None
             continue
         packages[name] = getattr(module, "__version__", "unknown")
@@ -237,6 +241,7 @@ def lock_packages(names: Iterable[str]) -> str:
         try:
             module = __import__(name)
         except Exception as exc:  # noqa: BLE001  # noqa: BLE001 - best-effort step: the failure is surfaced by the caller
+            _log.debug("suppressed exception at %s:%d: %s", __name__, 239, sys.exc_info()[1])
             lines.append(f"# {name}: not importable ({type(exc).__name__})")
             continue
         lines.append(f"{name}=={getattr(module, '__version__', 'unknown')}")

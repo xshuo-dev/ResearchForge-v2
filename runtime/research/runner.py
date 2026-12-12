@@ -18,6 +18,8 @@ threads and keeps its own bookkeeping.
 """
 
 from __future__ import annotations
+import logging
+import sys
 
 import json
 import os
@@ -39,6 +41,8 @@ DEFAULT_COMMAND_TIMEOUT = 600.0
 MAX_CONCURRENT = 2
 
 
+
+_log = logging.getLogger(__name__)
 class ResearchError(RuntimeError):
     """Raised for a research request that cannot be honoured."""
 
@@ -262,6 +266,7 @@ class ResearchRunner:
                 try:
                     found.append(json.loads(summary.read_text(encoding="utf-8")))
                 except Exception:  # noqa: BLE001 - a broken summary is skipped, not invented
+                    _log.debug("suppressed exception at %s:%d: %s", __name__, 264, sys.exc_info()[1])
                     continue
         return found
 

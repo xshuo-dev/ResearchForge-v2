@@ -19,6 +19,8 @@ ever reported as complete unless it actually ran and produced its output.
 """
 
 from __future__ import annotations
+import logging
+import sys
 
 import json
 import time
@@ -45,6 +47,8 @@ RUN_FAILED = "failed"
 RUN_REJECTED = "rejected"
 
 
+
+_log = logging.getLogger(__name__)
 class WorkflowError(ValueError):
     """A workflow request the orchestrator refuses."""
 
@@ -266,6 +270,7 @@ class ResearchWorkflow:
                     topic=self._topic(run_id), pdf_path=pdf_path, run_id=run_id
                 )
             except Exception as error:  # noqa: BLE001 - a stage failure is captured, not raised
+                _log.debug("suppressed exception at %s:%d: %s", __name__, 268, sys.exc_info()[1])
                 last_error = f"{type(error).__name__}: {error}"
                 self._set_step(run_id, stage, error=last_error)
                 if attempt < self.max_attempts:

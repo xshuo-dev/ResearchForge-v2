@@ -5,6 +5,8 @@ only ever holds the public key, so a tampered manifest cannot be made to verify.
 """
 
 from __future__ import annotations
+import logging
+import sys
 
 import base64
 import json
@@ -20,6 +22,8 @@ from cryptography.hazmat.primitives.serialization import (
 )
 
 
+
+_log = logging.getLogger(__name__)
 class SigningError(ValueError):
     """A key or signature that cannot be used."""
 
@@ -28,6 +32,7 @@ def _raw_public(public_key: str) -> bytes:
     try:
         raw = base64.b64decode(public_key, validate=True)
     except Exception as error:  # noqa: BLE001 - any decode failure means "not a key"
+        _log.debug("suppressed exception at %s:%d: %s", __name__, 30, sys.exc_info()[1])
         raise SigningError("the public key is not valid base64") from error
     if len(raw) != 32:
         raise SigningError("an Ed25519 public key is 32 bytes")
@@ -38,6 +43,7 @@ def _raw_private(private_key: str) -> bytes:
     try:
         raw = base64.b64decode(private_key, validate=True)
     except Exception as error:  # noqa: BLE001  # noqa: BLE001 - best-effort step: the failure is surfaced by the caller
+        _log.debug("suppressed exception at %s:%d: %s", __name__, 40, sys.exc_info()[1])
         raise SigningError("the private key is not valid base64") from error
     if len(raw) != 32:
         raise SigningError("an Ed25519 private key is 32 bytes")
@@ -81,6 +87,7 @@ def signature_matches(public_key: str, payload: bytes, signature: str) -> bool:
     try:
         signature_bytes = base64.b64decode(signature, validate=True)
     except Exception:  # noqa: BLE001  # noqa: BLE001 - best-effort step: the failure is surfaced by the caller
+        _log.debug("suppressed exception at %s:%d: %s", __name__, 83, sys.exc_info()[1])
         return False
     try:
         key = Ed25519PublicKey.from_public_bytes(_raw_public(public_key))

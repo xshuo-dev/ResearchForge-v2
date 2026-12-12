@@ -18,6 +18,8 @@ The service is deterministic and offline-testable; no model call is involved.
 """
 
 from __future__ import annotations
+import logging
+import sys
 
 import json
 import re
@@ -26,6 +28,8 @@ from datetime import datetime, timezone
 from typing import Any
 
 
+
+_log = logging.getLogger(__name__)
 def _normalize_doi(doi: str) -> str:
     """Lowercase a DOI and strip the common resolver prefix so matching is reliable."""
 
@@ -553,6 +557,7 @@ class ResearchProjectService:
                     if str(source.get("doi_verification")) == "verified":
                         verified_count += 1
                 except Exception:  # noqa: BLE001 - a dangling source id is reported, not fabricated
+                    _log.debug("suppressed exception at %s:%d: %s", __name__, 555, sys.exc_info()[1])
                     linked = {
                         "sourceId": source_id,
                         "verificationState": "unverified",
@@ -765,6 +770,7 @@ class ResearchProjectService:
                 readings = reader.read(source_text)
                 used_source = "model"
             except Exception as error:  # noqa: BLE001 - fall back, never fabricate
+                _log.debug("suppressed exception at %s:%d: %s", __name__, 767, sys.exc_info()[1])
                 readings = []
         if not readings:
             from runtime.thesis.literature_reader import deterministic_reading
@@ -1182,6 +1188,7 @@ class ResearchProjectService:
                     verification_state=str(item.get("verification_state") or "unverified"),
                 )
             except Exception as error:  # noqa: BLE001 - a duplicate item must not abort the import
+                _log.debug("suppressed exception at %s:%d: %s", __name__, 1184, sys.exc_info()[1])
                 if "UNIQUE" not in str(error).upper():
                     raise
 

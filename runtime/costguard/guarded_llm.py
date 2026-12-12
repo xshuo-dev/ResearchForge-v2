@@ -19,6 +19,8 @@ an ordinary ``LLM`` and the agent loop, tool handling and streaming are unchange
 """
 
 from __future__ import annotations
+import logging
+import sys
 
 import json
 import time
@@ -43,6 +45,8 @@ OUTPUT_TOKEN_ALLOWANCE = 1024
 CHARS_PER_TOKEN = 3
 
 
+
+_log = logging.getLogger(__name__)
 def _messages_input_tokens(messages: Any) -> int:
     """Estimate the prompt tokens of an OpenHands ``Message`` list.
 
@@ -197,6 +201,7 @@ class GuardedLLM:
             except Exception:  # noqa: BLE001 - best-effort step: the failure is surfaced by the caller
                 # A resource-budget charge that trips is already covered by the
                 # guard's settlement; do not turn a spent budget into a crash.
+                _log.debug("suppressed exception at %s:%d: %s", __name__, 197, sys.exc_info()[1])
                 pass
 
     def _guarded(self, method: str, *args: Any, **kwargs: Any) -> Any:
@@ -233,6 +238,7 @@ class GuardedLLM:
         except Exception as error:  # noqa: BLE001 - best-effort step: the failure is surfaced by the caller
             # A failed call must not consume budget it never spent, and the
             # reservation is returned so the agent can report the real cause.
+            _log.debug("suppressed exception at %s:%d: %s", __name__, 233, sys.exc_info()[1])
             self._guard.release(decision.request_id, task_id=self._task_id,
                                 reason=f"call failed: {type(error).__name__}")
             self._auditor.record(
@@ -304,6 +310,7 @@ class GuardedLLM:
         try:
             response = await getattr(self._llm, method)(*args, **kwargs)
         except Exception as error:  # noqa: BLE001 - best-effort step: the failure is surfaced by the caller
+            _log.debug("suppressed exception at %s:%d: %s", __name__, 306, sys.exc_info()[1])
             self._guard.release(decision.request_id, task_id=self._task_id,
                                 reason=f"call failed: {type(error).__name__}")
             self._auditor.record(

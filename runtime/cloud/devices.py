@@ -10,6 +10,8 @@ destroyed after 5 wrong attempts.
 """
 
 from __future__ import annotations
+import logging
+import sys
 
 import datetime
 import hashlib
@@ -29,6 +31,8 @@ MAX_CODE_ATTEMPTS = 5
 PUBLIC_KEY_BYTES = 32
 
 
+
+_log = logging.getLogger(__name__)
 class DeviceError(RuntimeError):
     def __init__(self, message: str, *, status: int = 400):
         super().__init__(message)
@@ -231,6 +235,7 @@ class DeviceRegistry:
         try:
             raw = base64.b64decode(public_key, validate=True)
         except Exception as exc:  # noqa: BLE001 - best-effort step: the failure is surfaced by the caller
+            _log.debug("suppressed exception at %s:%d: %s", __name__, 233, sys.exc_info()[1])
             raise DeviceError("public key is not base64") from exc
         if len(raw) != PUBLIC_KEY_BYTES:
             raise DeviceError("public key must be a 32-byte Ed25519 key")

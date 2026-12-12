@@ -9,6 +9,8 @@ PDF. The caller receives ``format='pdf'`` only when the bytes were really writte
 """
 
 from __future__ import annotations
+import logging
+import sys
 
 import hashlib
 from pathlib import Path
@@ -25,9 +27,12 @@ try:  # pragma: no cover - import failure is environment-specific
     from reportlab.pdfbase.cidfonts import UnicodeCIDFont
     from reportlab.platypus import PageBreak, Paragraph, SimpleDocTemplate, Spacer
 except Exception:  # noqa: BLE001 - any import failure means "no pdf support"
+    _log.debug("suppressed exception at %s:%d: %s", __name__, 27, sys.exc_info()[1])
     PDF_AVAILABLE = False
 
 
+
+_log = logging.getLogger(__name__)
 class PdfExportError(RuntimeError):
     """A PDF export that cannot be completed."""
 
@@ -37,6 +42,7 @@ def _register_font() -> str:
         pdfmetrics.registerFont(UnicodeCIDFont("STSong-Light"))
         return "STSong-Light"
     except Exception:  # noqa: BLE001 - fall back to the built-in font
+        _log.debug("suppressed exception at %s:%d: %s", __name__, 39, sys.exc_info()[1])
         return "Helvetica"
 
 

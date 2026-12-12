@@ -3,6 +3,25 @@
 本文件记录 ResearchForge 的阶段成果。格式参考 Keep a Changelog。
 版本 `1.0.0` 目前处于**发布候选**状态，尚未执行正式发布。
 
+## [Unreleased]
+
+### Added
+
+- Python 覆盖率门禁（53% floor，实测 55.54%）、`pip-audit` 依赖审计与 `pnpm audit` 扫描。
+- Bandit SAST 配置；ADR 架构决策记录目录；新开发者上手指南 `docs/ONBOARDING.md`。
+- 为 `runtime/` 下 139 处原本静默的 `except Exception` 添加日志记录。
+
+### Changed
+
+- `filelock` 3.32.7 → 4.5.1（修复 14 个 CVE）；`pytest` 8.4.2 → 9.0.3（修复 PYSEC-2026-1845）。
+- `litellm` → 1.108.30、`openhands-sdk` → 1.64.1（兼容性平衡）。
+- 测试适配 `agent-client-protocol` 1.0 API（`TextContentBlock` / `AgentMessageChunk`）。
+
+### Security
+
+- Bandit 基线：0 High / 27 Medium / 29 Low。
+- orjson 3.13.0 的 4 个 PYSEC 上游未修复；代码库未直接使用，CI 中记录忽略。
+
 ## [1.0.0] — 2026-12-01（Release Candidate）
 
 ### Added

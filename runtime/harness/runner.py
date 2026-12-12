@@ -9,6 +9,8 @@ can be exercised - and verified - with a genuine process, not a mock.
 """
 
 from __future__ import annotations
+import logging
+import sys
 
 import hashlib
 import mimetypes
@@ -35,6 +37,8 @@ SCHEMA = "rf.task.event.v1"
 MAX_EVENTS_PER_APPEND = 500
 
 
+
+_log = logging.getLogger(__name__)
 class RunError(Exception):
     """Raised for requests the harness refuses outright."""
 
@@ -136,6 +140,7 @@ class HarnessRunner:
         try:
             return str(self.store.get_setting("harness.allow_shell", "0") or "0") == "1"
         except Exception:  # noqa: BLE001 - never widen the policy on a store hiccup
+            _log.debug("suppressed exception at %s:%d: %s", __name__, 138, sys.exc_info()[1])
             return False
 
     def start(
@@ -151,6 +156,7 @@ class HarnessRunner:
         try:
             project = self.store.get_project(project_id)
         except Exception as exc:  # noqa: BLE001 - long-running loop: telemetry or one node must not stop the run
+            _log.debug("suppressed exception at %s:%d: %s", __name__, 153, sys.exc_info()[1])
             raise RunError(f"unknown project: {project_id}") from exc
         root = Path(project["root"]).resolve()
         root.mkdir(parents=True, exist_ok=True)
@@ -325,6 +331,7 @@ class HarnessRunner:
             try:
                 self.cancel(run_id, reason)
             except Exception:  # pragma: no cover - best effort during teardown  # noqa: BLE001 - long-running loop: telemetry or one node must not stop the run
+                _log.debug("suppressed exception at %s:%d: %s", __name__, 327, sys.exc_info()[1])
                 pass
 
     def is_live(self, run_id: str) -> bool:
@@ -355,6 +362,7 @@ class HarnessRunner:
         try:
             project = self.store.get_project(project_id)
         except Exception:  # noqa: BLE001 - long-running loop: telemetry or one node must not stop the run
+            _log.debug("suppressed exception at %s:%d: %s", __name__, 357, sys.exc_info()[1])
             return
         seen: set[str] = set()
         for path in sorted(root.rglob("*")):

@@ -6,6 +6,7 @@ deciding whether the machine can run a job.
 """
 
 from __future__ import annotations
+import logging
 
 import os
 import platform
@@ -17,6 +18,8 @@ from typing import Any
 import psutil
 
 
+
+_log = logging.getLogger(__name__)
 def _cpu_name() -> str | None:
     if os.name != "nt":
         return platform.processor() or None
@@ -31,6 +34,7 @@ def _cpu_name() -> str | None:
         value = out.stdout.strip()
         return value.splitlines()[0] if value else None
     except Exception:  # noqa: BLE001 - long-running loop: telemetry or one node must not stop the run
+        _log.debug("suppressed exception at %s:%d: %s", __name__, 33, sys.exc_info()[1])
         return None
 
 
@@ -66,6 +70,7 @@ def _gpu() -> list[dict[str, Any]]:
             for row in rows
         ]
     except Exception:  # noqa: BLE001 - long-running loop: telemetry or one node must not stop the run
+        _log.debug("suppressed exception at %s:%d: %s", __name__, 68, sys.exc_info()[1])
         return []
 
 
@@ -76,6 +81,7 @@ def describe() -> dict[str, Any]:
         usage = psutil.disk_usage(os.getcwd())
         disk = {"totalBytes": usage.total, "freeBytes": usage.free}
     except Exception:  # noqa: BLE001 - long-running loop: telemetry or one node must not stop the run
+        _log.debug("suppressed exception at %s:%d: %s", __name__, 78, sys.exc_info()[1])
         disk = None
     gpus = _gpu()
     return {

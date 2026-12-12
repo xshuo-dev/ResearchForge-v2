@@ -1,4 +1,4 @@
-# --- secrets: never commit ---
+﻿# --- secrets: never commit ---
 .env
 .env.*
 !.env.example
@@ -112,3 +112,4 @@ pytest-cache-files-*/
 # They are per-run artifacts, never source; keep them out of `git status`.
 .dsh-ops-update-*.lock
 **/.dsh-ops-update-*.lock
+coverage_report.txt

@@ -17,6 +17,8 @@ reviewer can report real usage through the same contract instead of inventing it
 """
 
 from __future__ import annotations
+import logging
+import sys
 
 import time
 import uuid
@@ -49,6 +51,8 @@ PARTIAL = "partial"
 FAILED = "failed"
 
 
+
+_log = logging.getLogger(__name__)
 class CollaborationError(ValueError):
     """A collaboration request the layer refuses."""
 
@@ -89,6 +93,7 @@ class CollaborationService:
         try:
             self.store.get_project(project_id)
         except Exception as error:  # noqa: BLE001 - normalize to this layer's error
+            _log.debug("suppressed exception at %s:%d: %s", __name__, 91, sys.exc_info()[1])
             raise CollaborationError(f"unknown project {project_id}") from error
 
         selected = self._normalize_roles(roles)
@@ -178,6 +183,7 @@ class CollaborationService:
             try:
                 review = self.engine.get_review(project_id, run["reviewRunId"])
             except Exception:  # noqa: BLE001 - the run row is still a valid record
+                _log.debug("suppressed exception at %s:%d: %s", __name__, 180, sys.exc_info()[1])
                 review = None
         return {
             "run": run,
@@ -219,6 +225,7 @@ class CollaborationService:
                 try:
                     outcome = future.result(timeout=self.task_timeout_seconds)
                 except Exception as error:  # noqa: BLE001 - timeout or executor failure
+                    _log.debug("suppressed exception at %s:%d: %s", __name__, 221, sys.exc_info()[1])
                     outcome = self._failed_outcome(task, retries + 1, error)
                 outcome["task_id"] = task["task_id"]
                 outcomes.append(outcome)
@@ -254,6 +261,7 @@ class CollaborationService:
                     "finished_at": _now(),
                 }
             except Exception as error:  # noqa: BLE001 - retried, then reported
+                _log.debug("suppressed exception at %s:%d: %s", __name__, 256, sys.exc_info()[1])
                 last_error = f"{type(error).__name__}: {error}"
         return self._failed_outcome(
             {"role": role},

@@ -20,6 +20,8 @@ The revision itself is deterministic and offline-testable; no model call is invo
 """
 
 from __future__ import annotations
+import logging
+import sys
 
 import difflib
 import hashlib
@@ -52,6 +54,8 @@ _ACTION_BY_CATEGORY = {
 }
 
 
+
+_log = logging.getLogger(__name__)
 class RevisionError(ValueError):
     """A revision request the engine refuses."""
 
@@ -235,6 +239,7 @@ class PaperReviser:
         try:
             return self.graph.get_claim(project_id, claim_id).get("text", "")
         except Exception:  # noqa: BLE001 - a dangling claim id is just unmapped
+            _log.debug("suppressed exception at %s:%d: %s", __name__, 237, sys.exc_info()[1])
             return ""
 
     def _plan_action(self, project_id: str, finding: dict[str, Any], draft_text: str):

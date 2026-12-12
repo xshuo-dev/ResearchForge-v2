@@ -1,0 +1,16 @@
+# Bandit SAST configuration
+# See https://bandit.readthedocs.io/en/latest/config.html
+
+# Exclude directories that are not production code
+exclude_dirs:
+  - tests
+  - .venv
+  - node_modules
+  - scripts
+
+# Skip low-value checks that produce noise in this codebase
+# B101: assert used (fine in non-production helpers)
+# B404: import subprocess (core to the research pipeline)
+skips:
+  - B101
+  - B404

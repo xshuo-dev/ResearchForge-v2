@@ -9,6 +9,8 @@ same bytes, which is what makes the manifest in ``manifest.py`` meaningful.
 """
 
 from __future__ import annotations
+import logging
+import sys
 
 import json
 import math
@@ -21,6 +23,8 @@ MIN_ROWS = 8
 TOLERANCE = 1e-9
 
 
+
+_log = logging.getLogger(__name__)
 class SkillError(ValueError):
     """Raised when a template cannot run on the given data."""
 
@@ -172,6 +176,7 @@ def plot_groups(
         matplotlib.use("Agg")
         import matplotlib.pyplot as plt
     except Exception as exc:  # noqa: BLE001  # noqa: BLE001 - best-effort step: the failure is surfaced by the caller
+        _log.debug("suppressed exception at %s:%d: %s", __name__, 174, sys.exc_info()[1])
         raise SkillError(f"matplotlib is unavailable: {type(exc).__name__}: {exc}") from exc
     groups: dict[str, dict[str, list[float]]] = {}
     for row in data:

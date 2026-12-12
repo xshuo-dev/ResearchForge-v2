@@ -22,6 +22,8 @@ This module calls no LLM: it extracts and records what the PDF actually contains
 """
 
 from __future__ import annotations
+import logging
+import sys
 
 import hashlib
 import json
@@ -59,6 +61,8 @@ _PRINTED_PAGE_RE = re.compile(
 )
 
 
+
+_log = logging.getLogger(__name__)
 class EvidenceExtractionError(ValueError):
     """A request the extractor refuses."""
 
@@ -271,8 +275,10 @@ def _page_has_image(raw_page: Any) -> bool:
                 if subtype in {"/Image", "Image"}:
                     return True
             except Exception:  # noqa: BLE001 - a broken object just means "not an image"
+                _log.debug("suppressed exception at %s:%d: %s", __name__, 273, sys.exc_info()[1])
                 continue
     except Exception:  # noqa: BLE001  # noqa: BLE001 - document/format boundary: report the failure, keep the workspace
+        _log.debug("suppressed exception at %s:%d: %s", __name__, 275, sys.exc_info()[1])
         return False
     return False
 
@@ -301,6 +307,7 @@ def analyze_document(path: Path, *, document: ParsedDocument | None = None) -> D
         try:
             page_text = raw_page.extract_text() or ""
         except Exception as error:  # a single broken page must not kill the analysis  # noqa: BLE001 - document/format boundary: report the failure, keep the workspace
+            _log.debug("suppressed exception at %s:%d: %s", __name__, 303, sys.exc_info()[1])
             page_text = ""
             page_note = f"page {page_number} could not be read: {type(error).__name__}"
         else:

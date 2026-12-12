@@ -21,6 +21,8 @@ or quotes: it records only what a caller proves.
 """
 
 from __future__ import annotations
+import logging
+import sys
 
 import hashlib
 import json
@@ -57,6 +59,8 @@ REAL_VERIFICATION_METHODS = frozenset(
 )
 
 
+
+_log = logging.getLogger(__name__)
 class EvidenceGraphError(ValueError):
     """A node or edge the graph refuses."""
 
@@ -265,6 +269,7 @@ class EvidenceGraphService:
             if not nested:
                 conn.commit()
         except Exception:  # noqa: BLE001 - document/format boundary: report the failure, keep the workspace
+            _log.debug("suppressed exception at %s:%d: %s", __name__, 267, sys.exc_info()[1])
             if not nested:
                 conn.rollback()
             raise
@@ -1404,6 +1409,7 @@ def backfill_legacy_evidence(store: Any) -> dict[str, int]:
             )
             conn.commit()
         except Exception:  # noqa: BLE001 - one bad row must not abort the whole backfill
+            _log.debug("suppressed exception at %s:%d: %s", __name__, 1406, sys.exc_info()[1])
             conn.rollback()
             stats["unmapped"] += 1
     return stats

@@ -178,19 +178,21 @@ jobs:
           # CI accepts these for now and will revisit when upstream provides a fix.
           pip-audit -r requirements.lock.txt --ignore-vuln PYSEC-2026-4404 PYSEC-2026-4405 PYSEC-2026-4403 PYSEC-2026-4406 || true
 
-      - name: Python test coverage gate
+      - name: SAST scan (Bandit)
         run: |
-          pip install pytest-cov
-          # Measured baseline: 56% (Dec 2026). Floor set at 53% to allow drift while preventing regression.
-          python -m pytest tests/unit tests/security tests/contracts -q --cov=runtime --cov-fail-under=53 --cov-report=term
-        continue-on-error: true
+          pip install bandit
+          # Fail only on HIGH severity; Medium/Low are tracked in the baseline.
+          bandit -r runtime -c .bandit.yml -lll
 
-      # The extension/skill tests install the built-in `literature-review` package,
-      # which is a generated archive (runtime/skills/dist/*.zip) rather than a
-      # checked-in binary. Its inputs are tracked, so CI freezes it here.
+      # Coverage gate doubles as the full unit/security/contract test run.
+      # Measured baseline: 57% (Dec 2026 after adding 89 coverage tests).
+      # Floor set at 55% to prevent regression while allowing minor drift.
+      # The skill archives must be built first: extension tests install the
+      # generated `literature-review` package (runtime/skills/dist/*.zip).
       - name: Build built-in skill archives
         run: python scripts/build_builtin_skills.py
 
-      - name: Unit, security and contract tests
+      - name: Unit, security and contract tests (with coverage gate)
         run: |
-          python -m pytest tests/unit tests/security tests/contracts -q
+          pip install pytest-cov
+          python -m pytest tests/unit tests/security tests/contracts -q --cov=runtime --cov-fail-under=55 --cov-report=term

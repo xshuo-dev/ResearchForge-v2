@@ -15,6 +15,8 @@ instead of pretending the extraction is exact.
 """
 
 from __future__ import annotations
+import logging
+import sys
 
 import hashlib
 import io
@@ -33,6 +35,8 @@ MIN_TABLE_ROWS = 3
 CJK = re.compile(r"[\u4e00-\u9fff]").search
 
 
+
+_log = logging.getLogger(__name__)
 class PdfError(RuntimeError):
     """A PDF that the importer refuses or cannot read."""
 
@@ -237,6 +241,7 @@ def parse_pdf(path: Path, *, name: str | None = None) -> ParsedDocument:
     try:
         reader = PdfReader(io.BytesIO(data))
     except Exception as error:  # pypdf raises many types  # noqa: BLE001 - document/format boundary: report the failure, keep the workspace
+        _log.debug("suppressed exception at %s:%d: %s", __name__, 239, sys.exc_info()[1])
         raise PdfError(f"could not read the PDF: {type(error).__name__}: {error}") from error
     if reader.is_encrypted:
         raise PdfError("the PDF is encrypted; decrypt it before importing")
@@ -252,6 +257,7 @@ def parse_pdf(path: Path, *, name: str | None = None) -> ParsedDocument:
         try:
             text = page.extract_text() or ""
         except Exception as error:  # a single broken page must not kill the import  # noqa: BLE001 - document/format boundary: report the failure, keep the workspace
+            _log.debug("suppressed exception at %s:%d: %s", __name__, 254, sys.exc_info()[1])
             notes.append(f"page {number} could not be read: {type(error).__name__}")
             text = ""
         if len(text) > MAX_CHARS_PER_PAGE:
@@ -263,6 +269,7 @@ def parse_pdf(path: Path, *, name: str | None = None) -> ParsedDocument:
             try:
                 tables.extend(_detect_tables(_group_lines(_runs(page)), number))
             except Exception as error:  # pragma: no cover - defensive  # noqa: BLE001 - document/format boundary: report the failure, keep the workspace
+                _log.debug("suppressed exception at %s:%d: %s", __name__, 265, sys.exc_info()[1])
                 notes.append(f"table detection failed on page {number}: {type(error).__name__}")
     if not paragraphs:
         notes.append("no extractable text: this is probably a scanned PDF")

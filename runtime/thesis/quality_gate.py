@@ -19,6 +19,8 @@ Verdicts: ``PASS`` | ``NEEDS_REVISION`` | ``BLOCKED``.
 """
 
 from __future__ import annotations
+import logging
+import sys
 
 import hashlib
 import json
@@ -36,6 +38,8 @@ VERDICTS = frozenset({PASS, NEEDS_REVISION, BLOCKED})
 DEFAULT_MIN_QUALITY = 3.0
 
 
+
+_log = logging.getLogger(__name__)
 class QualityGateError(ValueError):
     """A gate request the layer refuses."""
 
@@ -167,6 +171,7 @@ class QualityGateService:
             try:
                 evaluated = self._evaluator(project_id, paper_ref)
             except Exception:  # noqa: BLE001 - the gate must not fail because scoring failed
+                _log.debug("suppressed exception at %s:%d: %s", __name__, 169, sys.exc_info()[1])
                 evaluated = None
             if isinstance(evaluated, dict):
                 quality = evaluated

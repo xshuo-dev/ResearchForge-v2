@@ -6,6 +6,8 @@ generated values are test-only ones (see `tests/cloud/conftest.py`).
 """
 
 from __future__ import annotations
+import logging
+import sys
 
 import os
 import pathlib
@@ -18,6 +20,8 @@ DEFAULT_CSRF_MINUTES = 60 * 12
 DEFAULT_MAX_BODY_BYTES = 1_048_576  # 1 MiB: JSON control-plane payloads only
 
 
+
+_log = logging.getLogger(__name__)
 class ConfigError(RuntimeError):
     """Raised when the process would start with unsafe defaults in production."""
 
@@ -134,6 +138,7 @@ def load_settings(env: dict | None = None) -> Settings:
     try:
         master_key = base64.b64decode(raw_key, validate=True) if raw_key else b""
     except Exception as exc:  # noqa: BLE001 - report, do not leak the value
+        _log.debug("suppressed exception at %s:%d: %s", __name__, 136, sys.exc_info()[1])
         raise ConfigError(f"RF_MASTER_KEY is not valid base64: {exc}") from None
 
     origins = tuple(

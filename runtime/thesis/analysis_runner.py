@@ -11,6 +11,7 @@ raises out of this script so the parent records an ``error`` run.
 """
 
 from __future__ import annotations
+import logging
 
 import hashlib
 import json
@@ -22,6 +23,8 @@ import pandas as pd
 RESERVED = {"meta.json", "code.py", "result.json", "manifest.json"}
 
 
+
+_log = logging.getLogger(__name__)
 def _sha256(path: pathlib.Path) -> str:
     digest = hashlib.sha256()
     with path.open("rb") as handle:
@@ -53,6 +56,7 @@ def main() -> int:
     try:
         payload = json.dumps(result, ensure_ascii=False, default=str)
     except Exception as error:  # pragma: no cover - defensive  # noqa: BLE001 - document/format boundary: report the failure, keep the workspace
+        _log.debug("suppressed exception at %s:%d: %s", __name__, 55, sys.exc_info()[1])
         payload = json.dumps({"unserializable": str(result), "error":str(error)})
     (cwd / "result.json").write_text(payload, encoding="utf-8")
 

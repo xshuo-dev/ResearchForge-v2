@@ -16,6 +16,8 @@ Two rules from the phase gate:
 """
 
 from __future__ import annotations
+import logging
+import sys
 
 import time
 from dataclasses import dataclass, field
@@ -29,6 +31,8 @@ from runtime.thesis.literature import (
 )
 
 
+
+_log = logging.getLogger(__name__)
 class LiteratureSearchError(RuntimeError):
     """A search could not complete because no provider could answer."""
 
@@ -267,6 +271,7 @@ class LiteratureSearchEngine:
                 status=result.status,
             )
         except Exception:  # noqa: BLE001 - history is best-effort, never blocks a search
+            _log.debug("suppressed exception at %s:%d: %s", __name__, 269, sys.exc_info()[1])
             pass
 
 

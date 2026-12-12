@@ -6,6 +6,8 @@ audit can tell a real cost from an unpriced one.
 """
 
 from __future__ import annotations
+import logging
+import sys
 
 from dataclasses import dataclass, field
 from typing import Any
@@ -18,6 +20,8 @@ DEFAULT_FX_USD_CNY = 7.2
 FX_SETTING_KEY = "costguard.fx_usd_to_cny"
 
 
+
+_log = logging.getLogger(__name__)
 @dataclass(frozen=True)
 class CostEstimate:
     """One cost calculation, with enough context to audit it."""
@@ -62,6 +66,7 @@ def fx_rate(store: Any, default: float = DEFAULT_FX_USD_CNY) -> float:
     try:
         raw = str(store.get_setting(FX_SETTING_KEY, "") or "")
     except Exception:  # noqa: BLE001 - a store without the key simply uses the default
+        _log.debug("suppressed exception at %s:%d: %s", __name__, 64, sys.exc_info()[1])
         return default
     raw = raw.strip()
     if not raw:
@@ -99,6 +104,7 @@ def estimate_cost_cny(
     try:
         price = store.get_model_pricing(model)
     except Exception:  # noqa: BLE001 - missing pricing must not break a run
+        _log.debug("suppressed exception at %s:%d: %s", __name__, 101, sys.exc_info()[1])
         price = None
 
     if not price:

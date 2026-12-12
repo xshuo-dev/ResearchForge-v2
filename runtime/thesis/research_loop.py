@@ -15,6 +15,8 @@ Every run and step is persisted, so a run can be inspected, resumed, and audited
 """
 
 from __future__ import annotations
+import logging
+import sys
 
 import uuid
 from pathlib import Path
@@ -43,6 +45,8 @@ BLOCKED = "blocked"
 FAILED = "failed"
 
 
+
+_log = logging.getLogger(__name__)
 class ResearchLoopError(ValueError):
     """A loop request the service refuses."""
 
@@ -165,6 +169,7 @@ class ResearchLoopService:
                     export_format=export_format,
                 )
             except Exception as exc:  # noqa: BLE001 - one step must not abort the loop
+                _log.debug("suppressed exception at %s:%d: %s", __name__, 167, sys.exc_info()[1])
                 state, detail, error = FAILED, {}, f"{type(exc).__name__}: {exc}"
             self.store.update_research_loop_step(
                 project_id,
@@ -373,6 +378,7 @@ class ResearchLoopService:
         try:
             self.store.get_project(project_id)
         except Exception as error:  # noqa: BLE001  # noqa: BLE001 - document/format boundary: report the failure, keep the workspace
+            _log.debug("suppressed exception at %s:%d: %s", __name__, 375, sys.exc_info()[1])
             raise ResearchLoopError(f"unknown project {project_id}") from error
         if self.store.get_thesis_project(project_id) is None:
             raise ResearchLoopError(f"no thesis workspace for project {project_id}")

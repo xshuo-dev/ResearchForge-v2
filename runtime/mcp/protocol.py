@@ -11,6 +11,7 @@ specifies. The client never spawns a shell: the command is an argv list.
 """
 
 from __future__ import annotations
+import logging
 
 import hashlib
 import json
@@ -29,6 +30,8 @@ MAX_MESSAGE_BYTES = 4 * 1024 * 1024
 DEFAULT_TIMEOUT = 20.0
 
 
+
+_log = logging.getLogger(__name__)
 class McpError(RuntimeError):
     """The server refused, timed out, or broke the protocol."""
 
@@ -147,6 +150,7 @@ class StdioSession:
                 parent.kill()
                 terminated.append(proc.pid)
             except Exception:  # pragma: no cover - defensive  # noqa: BLE001 - best-effort step: the failure is surfaced by the caller
+                _log.debug("suppressed exception at %s:%d: %s", __name__, 149, sys.exc_info()[1])
                 proc.kill()
         finally:
             self._proc = None

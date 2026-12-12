@@ -17,6 +17,7 @@ RT-03  the agent really writes files and runs Python .. ``terminal`` + artifact
 """
 
 from __future__ import annotations
+import logging
 
 import os
 import sys
@@ -46,6 +47,8 @@ Rules:
 """
 
 
+
+_log = logging.getLogger(__name__)
 class AgentTurnFailed(RuntimeError):
     """A conversation turn reached a terminal error state.
 
@@ -217,6 +220,7 @@ class OpenHandsRuntimeAdapter:
 
             return getattr(sdk, "__version__", "unknown")
         except Exception:  # noqa: BLE001  # noqa: BLE001 - external process/format: a failure is reported, not fatal
+            _log.debug("suppressed exception at %s:%d: %s", __name__, 219, sys.exc_info()[1])
             return "unknown"
 
     # ------------------------------------------------------------- lifecycle
@@ -275,6 +279,7 @@ class OpenHandsRuntimeAdapter:
             classification = classify_error(code, detail)
             return classification.model_dump() if hasattr(classification, "model_dump") else str(classification)
         except Exception:  # noqa: BLE001 - classification is metadata, not control flow
+            _log.debug("suppressed exception at %s:%d: %s", __name__, 277, sys.exc_info()[1])
             return {"kind": "unknown", "retryable": None}
 
     def status(self) -> str:
@@ -339,12 +344,14 @@ class OpenHandsRuntimeAdapter:
         try:
             self._record_usage("close")
         except Exception as exc:  # noqa: BLE001 - accounting must not block teardown
+            _log.debug("suppressed exception at %s:%d: %s", __name__, 341, sys.exc_info()[1])
             info["usage_record_error"] = f"{type(exc).__name__}: {exc}"
         try:
             if self.conversation is not None:
                 self.conversation.close()
                 info["conversation_closed"] = True
         except Exception as exc:  # noqa: BLE001  # noqa: BLE001 - external process/format: a failure is reported, not fatal
+            _log.debug("suppressed exception at %s:%d: %s", __name__, 347, sys.exc_info()[1])
             info["conversation_close_error"] = f"{type(exc).__name__}: {exc}"
         info["raw_event_counts"] = dict(self._raw_counts)
         return info
@@ -371,6 +378,7 @@ class OpenHandsRuntimeAdapter:
             if mapped:
                 self.recorder.record_many(mapped)
         except Exception as exc:  # noqa: BLE001 - telemetry must never kill a run
+            _log.debug("suppressed exception at %s:%d: %s", __name__, 373, sys.exc_info()[1])
             self.recorder.record(
                 "runtime.log",
                 {

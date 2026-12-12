@@ -6,6 +6,7 @@ is computed in a separate process against real uploaded data; nothing here fabri
 """
 
 from __future__ import annotations
+import logging
 
 import hashlib
 import json
@@ -27,6 +28,8 @@ ISOLATION_MODE = "process"
 SANDBOXED = False
 
 
+
+_log = logging.getLogger(__name__)
 class DataAnalysisError(ValueError):
     """A dataset or analysis request the engine refuses."""
 
@@ -137,6 +140,7 @@ class DataAnalysisService:
             else:
                 frame = pd.read_csv(path)
         except Exception as error:  # noqa: BLE001 - document/format boundary: report the failure, keep the workspace
+            _log.debug("suppressed exception at %s:%d: %s", __name__, 139, sys.exc_info()[1])
             path.unlink(missing_ok=True)
             raise DataAnalysisError(f"cannot parse dataset: {error}") from error
 

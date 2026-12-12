@@ -51,6 +51,8 @@ so an audit can prove nothing was hidden.
 """
 
 from __future__ import annotations
+import logging
+import sys
 
 import hashlib
 from dataclasses import dataclass, field
@@ -121,6 +123,8 @@ CST = timezone(timedelta(hours=8))
 _OBSERVATION_LIMIT = 4000
 
 
+
+_log = logging.getLogger(__name__)
 def now_iso() -> str:
     return datetime.now(CST).isoformat(timespec="microseconds")
 
@@ -149,8 +153,10 @@ def _json_safe(value: Any, _depth: int = 0) -> Any:
                 try:
                     return _json_safe(dump(), _depth + 1)
                 except Exception:  # noqa: BLE001 - never let telemetry break a run
+                    _log.debug("suppressed exception at %s:%d: %s", __name__, 151, sys.exc_info()[1])
                     break
             except Exception:  # noqa: BLE001  # noqa: BLE001 - external process/format: a failure is reported, not fatal
+                _log.debug("suppressed exception at %s:%d: %s", __name__, 153, sys.exc_info()[1])
                 break
     return repr(value)
 

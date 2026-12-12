@@ -22,6 +22,8 @@ Honesty rules:
 """
 
 from __future__ import annotations
+import logging
+import sys
 
 import hashlib
 import io
@@ -31,6 +33,8 @@ from pathlib import Path
 from typing import Any
 
 
+
+_log = logging.getLogger(__name__)
 class DocumentImportError(RuntimeError):
     """A document could not be imported or parsed."""
 
@@ -292,6 +296,7 @@ class DocumentImportService:
                 )
                 result.source_id = source["source_id"]
             except Exception as error:  # noqa: BLE001 - collection integration already done
+                _log.debug("suppressed exception at %s:%d: %s", __name__, 294, sys.exc_info()[1])
                 notes.append(f"evidence graph source creation failed: {error}")
 
         self.store.audit(
@@ -319,6 +324,7 @@ class DocumentImportService:
             pdf_path = _pdf_from_bytes(data)
             analysis = analyze_document(pdf_path)
         except Exception as error:  # noqa: BLE001  # noqa: BLE001 - document/format boundary: report the failure, keep the workspace
+            _log.debug("suppressed exception at %s:%d: %s", __name__, 321, sys.exc_info()[1])
             raise DocumentImportError(f"could not parse PDF: {error}") from error
         pages = [
             {
@@ -348,6 +354,7 @@ class DocumentImportService:
         try:
             document = Document(io.BytesIO(data))
         except Exception as error:  # noqa: BLE001  # noqa: BLE001 - document/format boundary: report the failure, keep the workspace
+            _log.debug("suppressed exception at %s:%d: %s", __name__, 350, sys.exc_info()[1])
             raise DocumentImportError(f"could not parse DOCX: {error}") from error
         pages = [{"number": 1, "text": "\n".join(p.text for p in document.paragraphs), "printed": None}]
         tables = [

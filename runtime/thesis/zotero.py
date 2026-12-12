@@ -14,6 +14,8 @@ a failed network fetch raises instead of returning an empty library.
 """
 
 from __future__ import annotations
+import logging
+import sys
 
 import json
 import urllib.request
@@ -38,6 +40,8 @@ _TYPE_MAP = {
 }
 
 
+
+_log = logging.getLogger(__name__)
 class ZoteroError(RuntimeError):
     pass
 
@@ -161,6 +165,7 @@ def fetch_library_items(
         with opener(request, timeout=30) as response:  # noqa: S310 - fixed https host
             raw = response.read(8 * 1024 * 1024)
     except Exception as error:  # noqa: BLE001 - document/format boundary: report the failure, keep the workspace
+        _log.debug("suppressed exception at %s:%d: %s", __name__, 163, sys.exc_info()[1])
         raise ZoteroError(f"the Zotero API request failed: {error}") from error
     return parse_csl_json(raw)
 

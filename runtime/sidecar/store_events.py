@@ -5,6 +5,8 @@ The mixin carries no state of its own; it reaches the connection through the
 """
 
 from __future__ import annotations
+import logging
+import sys
 
 import json
 import hashlib
@@ -33,6 +35,8 @@ from .store_support import (
 from .store_workbench import WorkbenchStore
 
 
+
+_log = logging.getLogger(__name__)
 class StoreEventsMixin:
     def append_events(
         self,
@@ -730,6 +734,7 @@ class StoreEventsMixin:
             try:
                 self.update_run(row["run_id"], state="interrupted", finished_at=_now())
             except Exception:  # noqa: BLE001 - one damaged row must not stop recovery
+                _log.debug("suppressed exception at %s:%d: %s", __name__, 732, sys.exc_info()[1])
                 pass
             try:
                 if self.get_task(row["task_id"])["state"] in (

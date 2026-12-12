@@ -6,6 +6,8 @@ the row counts it wrote.
 """
 
 from __future__ import annotations
+import logging
+import sys
 
 import json
 import pathlib
@@ -52,6 +54,8 @@ TABLES: tuple[str, ...] = (
 )
 
 
+
+_log = logging.getLogger(__name__)
 class BackupError(RuntimeError):
     pass
 
@@ -112,6 +116,7 @@ def load(source: pathlib.Path, *, master_key: bytes) -> dict:
     try:
         return json.loads(Sealer(key=master_key).open(sealed))
     except Exception as exc:  # tampered or wrong key  # noqa: BLE001 - best-effort step: the failure is surfaced by the caller
+        _log.debug("suppressed exception at %s:%d: %s", __name__, 114, sys.exc_info()[1])
         raise BackupError(f"backup cannot be opened: {type(exc).__name__}") from exc
 
 

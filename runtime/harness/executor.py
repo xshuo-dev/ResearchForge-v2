@@ -7,6 +7,8 @@ harness never reports "stopped" for a process that is still alive.
 """
 
 from __future__ import annotations
+import logging
+import sys
 
 import os
 import subprocess
@@ -33,6 +35,8 @@ _SENSITIVE = (
 )
 
 
+
+_log = logging.getLogger(__name__)
 def now_iso() -> str:
     return datetime.now(timezone.utc).astimezone().isoformat(timespec="microseconds")
 
@@ -180,6 +184,7 @@ class LocalExecutor:
             try:
                 on_spawn(proc.pid)
             except Exception:  # pragma: no cover - observer must never break a run  # noqa: BLE001 - long-running loop: telemetry or one node must not stop the run
+                _log.debug("suppressed exception at %s:%d: %s", __name__, 182, sys.exc_info()[1])
                 pass
 
         timed_out = False

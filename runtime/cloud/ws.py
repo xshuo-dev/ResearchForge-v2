@@ -6,6 +6,8 @@ during pairing. A replay is refused by the timestamp window and the nonce cache.
 """
 
 from __future__ import annotations
+import logging
+import sys
 
 import time
 from typing import Dict, Set
@@ -20,6 +22,8 @@ MAX_NONCES = 4096
 MAX_EVENTS_PER_FRAME = 50
 
 
+
+_log = logging.getLogger(__name__)
 class WsRefused(Exception):
     def __init__(self, message: str, *, close_code: int = 4401):
         super().__init__(message)
@@ -129,6 +133,7 @@ def register(container, app) -> NonceCache:
             await socket.close(code=4400)
             return
         except Exception as exc:  # pragma: no cover - unexpected transport failure  # noqa: BLE001 - best-effort step: the failure is surfaced by the caller
+            _log.debug("suppressed exception at %s:%d: %s", __name__, 131, sys.exc_info()[1])
             await socket.send_json({"type": "error", "message": f"{type(exc).__name__}: {exc}"})
             await socket.close(code=1011)
             return

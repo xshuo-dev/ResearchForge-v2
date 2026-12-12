@@ -13,6 +13,8 @@ to a static template or a simulated response.
 """
 
 from __future__ import annotations
+import logging
+import sys
 
 import time
 from dataclasses import dataclass
@@ -37,6 +39,8 @@ Rules:
 MAX_TOKENS_DEFAULT = 2048
 
 
+
+_log = logging.getLogger(__name__)
 class ThesisWritingError(RuntimeError):
     """A thesis writing call cannot be completed."""
 
@@ -129,6 +133,7 @@ class ThesisWriter:
         except ThesisWritingError:
             raise
         except Exception as error:  # noqa: BLE001 - surface the real transport/model failure
+            _log.debug("suppressed exception at %s:%d: %s", __name__, 131, sys.exc_info()[1])
             raise ThesisWritingError(f"the model call failed: {type(error).__name__}: {error}") from error
         usage = _extract_usage(response)
         return WritingResult(

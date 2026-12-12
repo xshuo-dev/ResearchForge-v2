@@ -15,6 +15,8 @@ downstream dependents are marked failed too (cancel propagation).
 """
 
 from __future__ import annotations
+import logging
+import sys
 
 from pathlib import Path
 import threading
@@ -49,6 +51,8 @@ TERMINAL_DAG_STATES = {"completed", "partial", "failed", "cancelled", "interrupt
 SUCCESS_STATES = {COMPLETED}
 
 
+
+_log = logging.getLogger(__name__)
 def _now() -> str:
     return time.strftime("%Y-%m-%dT%H:%M:%S%z")
 
@@ -291,6 +295,7 @@ class DagScheduler:
             try:
                 dag = self.store.get_dag_run(dag_id)
             except Exception:  # noqa: BLE001 - reconciliation must not mask startup
+                _log.debug("suppressed exception at %s:%d: %s", __name__, 293, sys.exc_info()[1])
                 continue
             coord = (dag or {}).get("coord_task_id")
             if coord:
@@ -352,6 +357,7 @@ class DagScheduler:
                 ]
             )
         except Exception:  # noqa: BLE001 - telemetry must never crash the scheduler
+            _log.debug("suppressed exception at %s:%d: %s", __name__, 354, sys.exc_info()[1])
             pass
 
     def _persist_node(self, rt: dict[str, Any], nid: str) -> None:
@@ -408,6 +414,7 @@ class DagScheduler:
         try:
             agent_def = get_registry().get(node.agent)
         except Exception:  # noqa: BLE001 - a bad registry must not block dispatch
+            _log.debug("suppressed exception at %s:%d: %s", __name__, 410, sys.exc_info()[1])
             agent_def = None
         canonical = [str(name).strip() for name in (agent_def.default_outputs if agent_def else []) if str(name).strip()]
         if canonical:
@@ -687,6 +694,7 @@ class DagScheduler:
                 try:
                     paused = bool(self.store.get_dag_run(dag_id).get("paused"))
                 except Exception:  # noqa: BLE001 - store failures are non-fatal here
+                    _log.debug("suppressed exception at %s:%d: %s", __name__, 689, sys.exc_info()[1])
                     paused = False
                 if paused:
                     time.sleep(0.3)
@@ -753,10 +761,12 @@ class DagScheduler:
                     break
                 time.sleep(0.3)
         except Exception as error:  # noqa: BLE001 - the scheduler must never die silently
+            _log.debug("suppressed exception at %s:%d: %s", __name__, 755, sys.exc_info()[1])
             rt["dag_state"] = "failed"
             try:
                 self.store.set_dag_run_state(dag_id, "failed")
             except Exception:  # noqa: BLE001 - the run may already be terminal
+                _log.debug("suppressed exception at %s:%d: %s", __name__, 759, sys.exc_info()[1])
                 pass
             self._emit(coord, dag_id, "dag.failed", {"error": type(error).__name__ + ": " + str(error)})
             traceback.print_exc()
@@ -808,6 +818,7 @@ class DagScheduler:
                         try:
                             self._cancel_node_run(run_id)
                         except Exception:  # noqa: BLE001  # noqa: BLE001 - long-running loop: telemetry or one node must not stop the run
+                            _log.debug("suppressed exception at %s:%d: %s", __name__, 810, sys.exc_info()[1])
                             pass
                         with lock:
                             node["state"] = CANCELLED
@@ -818,6 +829,7 @@ class DagScheduler:
                     try:
                         task = self.store.get_task(task_id)
                     except Exception:  # noqa: BLE001  # noqa: BLE001 - long-running loop: telemetry or one node must not stop the run
+                        _log.debug("suppressed exception at %s:%d: %s", __name__, 820, sys.exc_info()[1])
                         task = {}
                     st = task.get("state")
                     if st is None:
@@ -947,6 +959,7 @@ class DagScheduler:
                         return
                     time.sleep(0.5)
             except Exception as error:  # noqa: BLE001 - dispatch/start failure
+                _log.debug("suppressed exception at %s:%d: %s", __name__, 949, sys.exc_info()[1])
                 self._record_failure(
                     rt,
                     nid,
@@ -962,6 +975,7 @@ class DagScheduler:
         try:
             events = self.store.events_page(task_id, since_seq=0, limit=500)
         except Exception:  # noqa: BLE001  # noqa: BLE001 - long-running loop: telemetry or one node must not stop the run
+            _log.debug("suppressed exception at %s:%d: %s", __name__, 964, sys.exc_info()[1])
             return {}
         detail: dict[str, Any] = {}
         for ev in events:
@@ -984,6 +998,7 @@ class DagScheduler:
                     try:
                         self._cancel_node_run(node["run_id"])
                     except Exception:  # noqa: BLE001  # noqa: BLE001 - long-running loop: telemetry or one node must not stop the run
+                        _log.debug("suppressed exception at %s:%d: %s", __name__, 986, sys.exc_info()[1])
                         pass
                 if node["state"] not in TERMINAL_STATES:
                     node["state"] = CANCELLED
@@ -1030,6 +1045,7 @@ class DagScheduler:
         try:
             self.store.set_dag_run_state(rt["dag_id"], state)
         except Exception:  # noqa: BLE001 - the run may already be terminal (e.g. cancelled)
+            _log.debug("suppressed exception at %s:%d: %s", __name__, 1032, sys.exc_info()[1])
             pass
         if all_ok:
             self._emit(rt["coord_task_id"], rt["dag_id"], "dag.completed", {**summary, "state": state})

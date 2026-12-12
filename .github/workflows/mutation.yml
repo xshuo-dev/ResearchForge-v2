@@ -1,0 +1,54 @@
+name: Mutation Testing
+
+# Mutation testing is intentionally MANUAL — a full run generates thousands of
+# mutants and takes hours. Trigger it from the Actions tab when assessing test
+# effectiveness, not on every push.
+
+on:
+  workflow_dispatch:
+    inputs:
+      module:
+        description: 'Dotted module path to mutate (blank = curated core set)'
+        required: false
+        default: ''
+
+concurrency:
+  group: mutation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mutate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.lock.txt
+          pip install mutmut pytest-cov
+
+      - name: Run mutation testing
+        env:
+          MODULE: ${{ inputs.module }}
+        run: |
+          if [ -n "$MODULE" ]; then
+            python scripts/run_mutation.py --module "$MODULE"
+          else
+            python scripts/run_mutation.py --all-core
+          fi
+
+      - name: Upload mutation results
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: mutation-results
+          path: |
+            .mutmut-cache
+            htmlcov/
+          retention-days: 14

@@ -22,6 +22,8 @@ Crossref client from ``runtime.thesis.literature``).
 """
 
 from __future__ import annotations
+import logging
+import sys
 
 import json
 import time
@@ -36,6 +38,8 @@ MAX_SOURCES = 25
 DEFAULT_SEED = 20261107
 
 
+
+_log = logging.getLogger(__name__)
 class WorkflowError(RuntimeError):
     """Raised when the workflow is asked to do something it cannot do honestly."""
 
@@ -122,6 +126,7 @@ class ResearchWorkflow:
             try:
                 found = self.literature.search(query, limit=5)
             except Exception as exc:  # noqa: BLE001 - a provider failure is recorded, not hidden
+                _log.debug("suppressed exception at %s:%d: %s", __name__, 124, sys.exc_info()[1])
                 found = []
                 notes.append(f"provider failed: {type(exc).__name__}: {exc}")
             for item in list(found)[:MAX_SOURCES]:

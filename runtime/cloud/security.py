@@ -11,6 +11,8 @@ Choices and why:
 """
 
 from __future__ import annotations
+import logging
+import sys
 
 import base64
 import hashlib
@@ -32,6 +34,8 @@ SCRYPT_MAXMEM = 64 * 1024 * 1024
 TOKEN_BYTES = 32
 
 
+
+_log = logging.getLogger(__name__)
 class SecurityError(RuntimeError):
     pass
 
@@ -71,6 +75,7 @@ def verify_password(password: str, stored: str) -> bool:
             maxmem=SCRYPT_MAXMEM,
         )
     except Exception:  # noqa: BLE001 - best-effort step: the failure is surfaced by the caller
+        _log.debug("suppressed exception at %s:%d: %s", __name__, 73, sys.exc_info()[1])
         return False
     return hmac.compare_digest(actual, expected)
 
@@ -125,6 +130,7 @@ class Sealer:
             )
         except Exception as exc:  # noqa: BLE001 - best-effort step: the failure is surfaced by the caller
             # A wrong key or a flipped byte must look the same to the caller.
+            _log.debug("suppressed exception at %s:%d: %s", __name__, 126, sys.exc_info()[1])
             raise SecurityError("sealed value failed authentication") from exc
         try:
             return plaintext.decode("utf-8")
@@ -185,6 +191,7 @@ def verify(public_key_b64: str, message: bytes, signature_b64: str) -> bool:
         public.verify(base64.b64decode(signature_b64), message)
         return True
     except Exception:  # noqa: BLE001 - best-effort step: the failure is surfaced by the caller
+        _log.debug("suppressed exception at %s:%d: %s", __name__, 187, sys.exc_info()[1])
         return False
 
 

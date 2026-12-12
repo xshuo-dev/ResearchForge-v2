@@ -1,6 +1,8 @@
 """Artifact integrity: recompute what the index claims."""
 
 from __future__ import annotations
+import logging
+import sys
 
 import hashlib
 import os
@@ -8,6 +10,8 @@ from pathlib import Path
 from typing import Any
 
 
+
+_log = logging.getLogger(__name__)
 def sha256_file(path: Path) -> str:
     digest = hashlib.sha256()
     with path.open("rb") as handle:
@@ -29,6 +33,7 @@ def verify_artifacts(store: Any, project_id: str, run_id: str | None = None) -> 
     try:
         root = Path(os.path.realpath(store.get_project(project_id)["root"]))
     except Exception:  # unknown project  # noqa: BLE001 - long-running loop: telemetry or one node must not stop the run
+        _log.debug("suppressed exception at %s:%d: %s", __name__, 31, sys.exc_info()[1])
         return {"projectId": project_id, "runId": run_id, "checked": 0, "missing": [],
                 "mismatched": [], "ok": False, "error": "unknown project"}
     # Only the newest row per rel_path is authoritative: an earlier hash is a

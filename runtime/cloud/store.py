@@ -5,6 +5,8 @@ ORM, and it keeps every query visibly tenant-scoped (`WHERE workspace_id = ...`)
 """
 
 from __future__ import annotations
+import logging
+import sys
 
 import contextlib
 import pathlib
@@ -19,6 +21,8 @@ from .db import engine_for
 from .settings import Settings
 
 
+
+_log = logging.getLogger(__name__)
 class StoreError(RuntimeError):
     pass
 
@@ -60,6 +64,7 @@ class Database:
             yield connection
             transaction.commit()
         except Exception:  # noqa: BLE001 - best-effort step: the failure is surfaced by the caller
+            _log.debug("suppressed exception at %s:%d: %s", __name__, 62, sys.exc_info()[1])
             transaction.rollback()
             raise
         finally:

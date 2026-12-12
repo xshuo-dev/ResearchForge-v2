@@ -21,6 +21,7 @@ Guarantees are deliberately scoped:
 """
 
 from __future__ import annotations
+import sys
 
 import hashlib
 import json
@@ -67,6 +68,8 @@ _LOG = logging.getLogger("researchforge.durable")
 
 
 # ------------------------------------------------------------------- errors
+
+_log = logging.getLogger(__name__)
 class DurableError(RuntimeError):
     """A durable-engine operation was refused for a specific, stable reason."""
 
@@ -559,6 +562,7 @@ class DurableTaskEngine:
         try:
             self.store.get_project(project_id)
         except Exception as exc:  # noqa: BLE001 - store error type is implementation detail
+            _log.debug("suppressed exception at %s:%d: %s", __name__, 561, sys.exc_info()[1])
             raise DurableError(
                 "PROJECT_UNKNOWN",
                 f"project {project_id!r} does not exist: {exc}",
@@ -1062,6 +1066,7 @@ class DurableTaskEngine:
                     },
                 )
             except Exception:  # noqa: BLE001 - quarantine is best-effort
+                _log.debug("suppressed exception at %s:%d: %s", __name__, 1064, sys.exc_info()[1])
                 pass
         return None
 
@@ -1183,6 +1188,7 @@ class DurableTaskEngine:
                 fencing_token=self._lease_tokens.get(task_id),
             )
         except Exception:  # noqa: BLE001 - long-running loop: telemetry or one node must not stop the run
+            _log.debug("suppressed exception at %s:%d: %s", __name__, 1185, sys.exc_info()[1])
             self.release(task_id, worker_id=owner)
             raise
         return self.resume_plan(task_id, event_limit=event_limit)
@@ -1596,6 +1602,7 @@ class DurableTaskEngine:
                     }
                 )
             except Exception as exc:  # noqa: BLE001 - one bad task must not stop recovery
+                _log.debug("suppressed exception at %s:%d: %s", __name__, 1598, sys.exc_info()[1])
                 results.append(
                     {
                         "task_id": task_id,

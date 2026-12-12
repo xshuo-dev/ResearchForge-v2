@@ -12,6 +12,8 @@ introduced, and no call is ever mocked.
 """
 
 from __future__ import annotations
+import logging
+import sys
 
 import json
 import time
@@ -62,6 +64,8 @@ Rules:
 """
 
 
+
+_log = logging.getLogger(__name__)
 class OrchestratorError(RuntimeError):
     """The orchestrator cannot complete a request."""
 
@@ -232,6 +236,7 @@ class HarnessOrchestrator:
         try:
             response = self._complete(config, messages, max_tokens=max_tokens)
         except Exception as error:  # noqa: BLE001 - long-running loop: telemetry or one node must not stop the run
+            _log.debug("suppressed exception at %s:%d: %s", __name__, 234, sys.exc_info()[1])
             raise OrchestratorError(f"the model call failed: {type(error).__name__}: {error}") from error
 
         text = _extract_text(response)

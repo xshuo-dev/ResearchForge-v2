@@ -15,6 +15,7 @@ assert the round trip, they do not assert that someone remembered to call a func
 """
 
 from __future__ import annotations
+import sys
 
 import hashlib
 import logging
@@ -45,6 +46,8 @@ REDACTION_PATTERNS = (
 PLACEHOLDER_KEYS = {"password", "secret", "token", "api_key", "apikey", "authorization", "cookie", "csrf"}
 
 
+
+_log = logging.getLogger(__name__)
 def redact_text(value: str, *, extra: tuple[str, ...] = ()) -> str:
     """Remove credentials and identifiers from free text."""
 
@@ -87,6 +90,7 @@ class RedactionFilter(logging.Filter):
         try:
             message = record.getMessage()
         except Exception:  # pragma: no cover - a broken format string is not our problem  # noqa: BLE001 - best-effort step: the failure is surfaced by the caller
+            _log.debug("suppressed exception at %s:%d: %s", __name__, 89, sys.exc_info()[1])
             message = str(record.msg)
         cleaned = redact_text(message, extra=self.extra)
         if cleaned != message:

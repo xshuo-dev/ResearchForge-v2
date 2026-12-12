@@ -15,6 +15,8 @@ task rows itself, and never lets a DSH session id become a ResearchForge task id
 """
 
 from __future__ import annotations
+import logging
+import sys
 
 import asyncio
 import os
@@ -44,6 +46,8 @@ except ImportError:  # pragma: no cover
     ACP_AVAILABLE = False
 
 
+
+_log = logging.getLogger(__name__)
 def _acp_required() -> None:
     if not ACP_AVAILABLE:
         raise RuntimeError_(
@@ -157,6 +161,7 @@ class DshAcpAgentRuntime:
                 return asyncio.run_coroutine_threadsafe(coro, loop).result(timeout=120.0)
             return loop.run_until_complete(coro)
         except Exception as error:  # noqa: BLE001 - external process/format: a failure is reported, not fatal
+            _log.debug("suppressed exception at %s:%d: %s", __name__, 159, sys.exc_info()[1])
             raise RuntimeError_(f"DSH ACP call failed: {type(error).__name__}: {error}") from error
 
     async def _aconnect(self) -> None:
@@ -207,6 +212,7 @@ class DshAcpAgentRuntime:
         try:
             await self._aconnect()
         except Exception as error:  # noqa: BLE001  # noqa: BLE001 - external process/format: a failure is reported, not fatal
+            _log.debug("suppressed exception at %s:%d: %s", __name__, 209, sys.exc_info()[1])
             self._startup_error = error
 
     def _start_connection_thread(self) -> None:
@@ -362,8 +368,10 @@ class DshAcpAgentRuntime:
                 try:
                     future.result(timeout=20.0)
                 except Exception:  # noqa: BLE001  # noqa: BLE001 - external process/format: a failure is reported, not fatal
+                    _log.debug("suppressed exception at %s:%d: %s", __name__, 364, sys.exc_info()[1])
                     pass
         except Exception:  # noqa: BLE001  # noqa: BLE001 - external process/format: a failure is reported, not fatal
+            _log.debug("suppressed exception at %s:%d: %s", __name__, 366, sys.exc_info()[1])
             pass
         finally:
             # Mark the loop dead so _ensure_loop never hands this loop out again:
@@ -373,6 +381,7 @@ class DshAcpAgentRuntime:
             try:
                 loop.call_soon_threadsafe(loop.stop)
             except Exception:  # noqa: BLE001  # noqa: BLE001 - external process/format: a failure is reported, not fatal
+                _log.debug("suppressed exception at %s:%d: %s", __name__, 375, sys.exc_info()[1])
                 pass
 
     # ------------------------------------------------------------------ helpers
