@@ -5424,3 +5424,10 @@ button:disabled,
 .rf-chip-action.is-danger:hover { color: var(--danger, #ef4444); }
 .rf-chip-action:disabled { opacity: .4; cursor: not-allowed; }
 .rf-endpoints code { font-size: var(--fs-xs); }
+/* --- provider pool --------------------------------------------------------- */
+.rf-section-label { font-size: var(--fs-xs); color: var(--text-dim); margin: 12px 0 6px; text-transform: uppercase; letter-spacing: .04em; }
+.rf-provider-block { border: 1px solid var(--border, rgba(255,255,255,.1)); border-radius: var(--radius-sm); padding: 12px; margin: 10px 0; }
+.rf-provider-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.rf-provider-title { font-weight: 600; color: var(--text); background: transparent; border: 0; cursor: pointer; font-size: var(--fs-md); }
+.rf-provider-actions { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; }
+.rf-account-row { display: flex; align-items: center; gap: 8px; margin: 6px 0; flex-wrap: wrap; }

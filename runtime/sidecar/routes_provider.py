@@ -14,6 +14,11 @@ def handle(server: Any, method: Any, parts: Any, query: Any, body: Any):
     """Body of Sidecar._provider."""
     """Safe LLM provider configuration: masked status, DPAPI-protected key store."""
 
+    # Multi-provider registry routes (/v1/providers/*) — Magpie-style pooling.
+    if len(parts) >= 2 and parts[1] == "providers":
+        from .routes_llm_registry import handle as _registry_handle
+        return _registry_handle(server, method, parts, query, body)
+
     from runtime.llm_provider import ProviderError, litellm_model
 
     if parts[1:] == ["provider"] and method == "GET":

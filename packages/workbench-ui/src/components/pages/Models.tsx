@@ -8,6 +8,7 @@ import { DataCard, EmptyState, ErrorState, LoadingState, StatusBadge } from "../
 import { Button } from "../ui/Button";
 import { Field, Input, Select } from "../ui/Form";
 import { useT } from "../../lib/i18n";
+import ProviderPool from "./ProviderPool";
 
 const PROVIDER_OPTIONS = [
   { value: "deepseek", label: "DeepSeek" },
@@ -320,6 +321,9 @@ export default function Models() {
     <>
       <PageHeader icon="model" title={t("models.title")} subtitle={t("models.subtitle")} />
       <PageBody>
+        <ProviderPool />
+        <div className="rf-spacer-md" />
+
         <PageGrid cols={3}>
           <StatCard
             label={t("models.runtimeMode")}

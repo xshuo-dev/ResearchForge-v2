@@ -1057,6 +1057,32 @@ export interface ProviderConfigRequest {
   apiKey?: string;
 }
 
+/** A configured LLM provider in the Magpie-style account pool. */
+export interface LlmProvider {
+  id: string;
+  name: string;
+  baseUrl: string;
+  protocol: "openai" | "responses" | "anthropic" | "gemini" | "system-one";
+  models: string[];
+  selectedModels: string[];
+}
+
+/** An account (API key) belonging to a provider. The key itself is never returned. */
+export interface LlmAccount {
+  id: string;
+  providerId: string;
+  label: string;
+  keyPrefix: string;
+  keySource: string;
+}
+
+export interface ProviderRegistry {
+  providers: LlmProvider[];
+  accounts: LlmAccount[];
+  activeProviderId: string;
+  activeAccountId: string;
+}
+
 export interface ProviderTestResult {
   ok: boolean;
   error?: string;

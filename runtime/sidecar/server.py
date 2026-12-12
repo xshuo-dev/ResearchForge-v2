@@ -317,6 +317,43 @@ class Sidecar:
 
         from runtime.llm_provider import ProviderConfig, resolve_provider
 
+        # Magpie-style account pool: when multiple accounts are configured,
+        # rotate through them so a rate-limited/exhausted key is skipped on the
+        # next agent turn. Active provider/account still take precedence once.
+        try:
+            from runtime import llm_registry as _reg
+
+            providers = _reg.providers(self.store, None)
+            accounts = _reg.accounts(self.store, self.secrets)
+            if providers and accounts:
+                ap, aa = _reg.active_ids(self.store)
+                pool = [a for a in accounts if not ap or a.get("providerId") == ap]
+                if pool:
+                    # round-robin using a persisted counter so restarts keep fairness
+                    try:
+                        cursor = int(self.store.get_setting("llm.pool_cursor", "0") or "0")
+                    except (ValueError, TypeError):
+                        cursor = 0
+                    chosen = next((a for a in pool if a.get("id") == aa), None)
+                    if chosen is None or len(pool) > 1:
+                        chosen = pool[cursor % len(pool)]
+                        self.store.set_setting("llm.pool_cursor", str((cursor + 1) % max(len(pool), 1)))
+                    provider = next((p for p in providers if p.get("id") == chosen.get("providerId")), providers[0])
+                    key = self.secrets.get("llm-account", chosen["id"]) or ""
+                    if key:
+                        models = provider.get("selectedModels") or provider.get("models") or []
+                        model = str(self.store.get_setting("llm.model", "") or (models[0] if models else "deepseek-flash"))
+                        return ProviderConfig(
+                            name=str(provider.get("name", "custom")),
+                            base_url=str(provider.get("baseUrl", "")).rstrip("/"),
+                            model=model,
+                            key_env=chosen.get("label", "llm-account"),
+                            api_key=key,
+                            key_source="account pool",
+                        )
+        except (ValueError, KeyError, TypeError, AttributeError, IndexError, OSError):  # pool is an enhancement; never break the legacy path
+            pass
+
         if any(
             os.environ.get(name)
             for name in ("RF_LLM_PROVIDER", "RF_LLM_BASE_URL", "RF_LLM_MODEL", "RF_LLM_KEY_ENV")
