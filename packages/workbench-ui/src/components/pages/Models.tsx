@@ -452,7 +452,7 @@ export default function Models() {
 
           {/* add model */}
           <div className="rf-inline-form">
-            <Input icon="model" value={newModel} onChange={(event) => setNewModel(event.target.value)} placeholder={t("models.addModelId")} onKeyDown={(event) => { if (event.key === "Enter") void addModel(); }} />
+            <Input icon="model" value={newModel} onChange={(event) => setNewModel(event.target.value)} placeholder={t("models.addModelId")} aria-label={t("models.addModelId")} onKeyDown={(event) => { if (event.key === "Enter") void addModel(); }} />
             <Button size="sm" variant="primary" icon="plus" disabled={modelBusy || !newModel.trim()} onClick={() => void addModel()}>{t("models.addModel")}</Button>
           </div>
 

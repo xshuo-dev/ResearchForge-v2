@@ -121,3 +121,31 @@ def test_unknown_registry_route():
     s = FakeServer()
     status, _ = call(s, "GET", ["", "providers", "ghost", "bogus"])
     assert status == HTTPStatus.NOT_FOUND
+
+
+def test_test_model_route_path_and_model_id(monkeypatch):
+    """Regression: /providers/{pid}/accounts/{aid}/models/{model}/test is 6 segments."""
+    from runtime.sidecar import routes_llm_registry as rr
+
+    s = FakeServer()
+    call(s, "POST", ["", "providers"], json.dumps({
+        "name": "P", "baseUrl": "https://p", "protocol": "openai", "models": ["m1"],
+    }).encode())
+    acc = call(s, "POST", ["", "providers", "p", "accounts"], json.dumps({
+        "label": "main", "apiKey": "sk-12345678",
+    }).encode())[1]["account"]
+
+    captured = {}
+    def fake_test(provider, account, key, model):
+        captured.update(model=model, key=key, account=account["id"])
+        return HTTPStatus.OK, {"ok": True}
+    monkeypatch.setattr(rr, "_test_one", fake_test)
+
+    status, payload = call(
+        s, "POST",
+        ["", "providers", "p", "accounts", acc["id"], "models", "m1", "test"],
+        b"{}",
+    )
+    assert status == HTTPStatus.OK
+    assert captured["model"] == "m1"
+    assert captured["key"] == "sk-12345678"

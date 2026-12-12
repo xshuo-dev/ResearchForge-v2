@@ -156,9 +156,9 @@ export default function ProviderPool() {
       </div>
 
       <div className="rf-inline-form">
-        <Input value={customName} onChange={(e) => setCustomName(e.target.value)} placeholder="自定义供应商名称" />
-        <Input value={customBase} onChange={(e) => setCustomBase(e.target.value)} placeholder="https://.../v1" />
-        <Select value={customProtocol} onChange={(e) => setCustomProtocol(e.target.value)} options={PROTOCOLS} />
+        <Input value={customName} onChange={(e) => setCustomName(e.target.value)} placeholder="自定义供应商名称" aria-label="供应商名称" />
+        <Input value={customBase} onChange={(e) => setCustomBase(e.target.value)} placeholder="https://.../v1" aria-label="Base URL" />
+        <Select value={customProtocol} onChange={(e) => setCustomProtocol(e.target.value)} options={PROTOCOLS} aria-label="协议类型" title="协议类型" />
         <Button size="sm" variant="primary" disabled={busy || !customName.trim()} onClick={() => void addCustom()}>添加自定义供应商</Button>
       </div>
 
@@ -193,8 +193,8 @@ export default function ProviderPool() {
                   </div>
                 ))}
                 <div className="rf-inline-form">
-                  <Input value={accountLabel} onChange={(e) => setAccountLabel(e.target.value)} placeholder="账号标签（可选）" />
-                  <Input type="password" value={accountKey} onChange={(e) => setAccountKey(e.target.value)} placeholder="粘贴 API 密钥" autoComplete="off" />
+                  <Input value={accountLabel} onChange={(e) => setAccountLabel(e.target.value)} placeholder="账号标签（可选）" aria-label="账号标签" />
+                  <Input type="password" value={accountKey} onChange={(e) => setAccountKey(e.target.value)} placeholder="粘贴 API 密钥" aria-label="API 密钥" autoComplete="off" />
                   <Button size="sm" disabled={busy || !accountKey.trim()} onClick={() => void addAccount(provider.id)}>添加账号</Button>
                 </div>
 
@@ -214,7 +214,7 @@ export default function ProviderPool() {
                   })}
                 </div>
                 <div className="rf-inline-form">
-                  <Input value={newModel} onChange={(e) => setNewModel(e.target.value)} placeholder="添加模型 ID..." />
+                  <Input value={newModel} onChange={(e) => setNewModel(e.target.value)} placeholder="添加模型 ID..." aria-label="添加模型 ID" />
                   <Button size="sm" disabled={busy || !newModel.trim()} onClick={async () => {
                     const value = newModel.trim();
                     if (!value) return;

@@ -335,9 +335,18 @@ class Sidecar:
                     except (ValueError, TypeError):
                         cursor = 0
                     chosen = next((a for a in pool if a.get("id") == aa), None)
-                    if chosen is None or len(pool) > 1:
-                        chosen = pool[cursor % len(pool)]
-                        self.store.set_setting("llm.pool_cursor", str((cursor + 1) % max(len(pool), 1)))
+                    # Honour the manually selected account; only round-robin when
+                    # there is no active account or the active one has no key.
+                    if chosen is None or not (self.secrets.get("llm-account", chosen["id"]) or ""):
+                        chosen = next(
+                            (a for a in pool[cursor % len(pool):] + pool[:cursor % len(pool)]
+                             if self.secrets.get("llm-account", a["id"]) or ""),
+                            None,
+                        )
+                        if chosen is not None:
+                            self.store.set_setting("llm.pool_cursor", str((cursor + 1) % len(pool)))
+                    if chosen is None:
+                        chosen = pool[0]
                     provider = next((p for p in providers if p.get("id") == chosen.get("providerId")), providers[0])
                     key = self.secrets.get("llm-account", chosen["id"]) or ""
                     if key:

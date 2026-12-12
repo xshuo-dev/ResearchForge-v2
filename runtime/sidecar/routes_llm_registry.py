@@ -127,7 +127,7 @@ def handle(server: Any, method: str, parts: list[str], query: dict, body: bytes)
         return HTTPStatus.OK, {"activeAccountId": tail[2]}
 
     # POST /providers/{pid}/accounts/{aid}/models/{model}/test -> test one account+model
-    if len(tail) == 5 and tail[1] == "accounts" and tail[3] == "models" and tail[4] == "test" and method == "POST":
+    if len(tail) == 6 and tail[1] == "accounts" and tail[3] == "models" and tail[5] == "test" and method == "POST":
         provider = next((p for p in reg.providers(store, secrets) if p.get("id") == tail[0]), None)
         acc = next((a for a in reg.accounts(store, secrets) if a.get("id") == tail[2]), None)
         if not provider or not acc:
@@ -135,7 +135,7 @@ def handle(server: Any, method: str, parts: list[str], query: dict, body: bytes)
         key = secrets.get("llm-account", acc["id"])
         if not key:
             return HTTPStatus.OK, {"ok": False, "error": "no stored key for this account"}
-        return _test_one(provider, acc, key, "")
+        return _test_one(provider, acc, key, tail[4])
     return HTTPStatus.NOT_FOUND, {"error": "unknown provider registry route"}
 
 
