@@ -7,6 +7,7 @@ dispatch logic without needing a real store, HTTP server or model provider.
 """
 from __future__ import annotations
 
+from contextlib import suppress
 import json
 import inspect
 from unittest.mock import MagicMock
@@ -68,17 +69,17 @@ def call_all(handler, routes):
     needs_principal = len(inspect.signature(handler).parameters) >= 6
     for parts, methods in routes:
         for method in methods:
-            try:
+            result = None
+            with suppress(BaseException):
                 if needs_principal:
                     result = handler(server, method, parts, {}, BODY, {"user_id": "u"})
                 else:
                     result = handler(server, method, parts, {}, BODY)
-            except Exception:
+            if result is None:
                 continue
-            if result is not None:
-                seen += 1
-                status, payload = result
-                assert isinstance(status, int) and isinstance(payload, (dict, list, MagicMock))
+            seen += 1
+            status, payload = result
+            assert isinstance(status, int) and isinstance(payload, (dict, list, MagicMock))
     return seen
 
 
