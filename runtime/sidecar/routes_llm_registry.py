@@ -89,6 +89,13 @@ def handle(server: Any, method: str, parts: list[str], query: dict, body: bytes)
             if m not in merged:
                 merged.append(m)
         provider["models"] = merged
+        # Newly fetched models are selected by default so they appear in the
+        # conversation model selector immediately (Magpie-style convenience).
+        selected = list(provider.get("selectedModels", []))
+        for m in fetched:
+            if m not in selected:
+                selected.append(m)
+        provider["selectedModels"] = selected
         data = reg.providers(store, secrets)
         for i, p in enumerate(data):
             if p.get("id") == provider["id"]:

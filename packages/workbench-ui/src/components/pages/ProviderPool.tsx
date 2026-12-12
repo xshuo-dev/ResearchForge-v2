@@ -132,7 +132,10 @@ function localRequest(method: string, path: string, body?: unknown): unknown {
     };
     const simulated = known[pid] ?? known[(provider?.name ?? "").toLowerCase()] ?? ["model-1", "model-2"];
     const merged = [...new Set([...(provider?.models ?? []), ...simulated])];
-    if (provider) provider.models = merged;
+    if (provider) {
+      provider.models = merged;
+      provider.selectedModels = [...new Set([...(provider.selectedModels ?? []), ...merged])];
+    }
     save();
     return { models: merged, fetched: simulated.length, preview: true };
   }
