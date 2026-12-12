@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { useWorkbench } from "../WorkbenchContext";
 import { useT } from "../../lib/i18n";
@@ -30,11 +30,101 @@ const KNOWN_PROVIDERS = [
   { name: "Gemini", baseUrl: "https://generativelanguage.googleapis.com/v1beta", protocol: "gemini", models: ["gemini-1.5-flash"] },
 ];
 
+/** Local fallback registry for the static web preview (no Python sidecar). */
+const LS_KEY = "rf.provider-pool.preview";
+const emptyRegistry = (): ProviderRegistry => ({ providers: [], accounts: [], activeProviderId: "", activeAccountId: "" });
+
+function localRequest(method: string, path: string, body?: unknown): unknown {
+  const raw = localStorage.getItem(LS_KEY);
+  let reg: ProviderRegistry;
+  try { reg = raw ? (JSON.parse(raw) as ProviderRegistry) : emptyRegistry(); }
+  catch { reg = emptyRegistry(); }
+  const payload = (body ?? {}) as Record<string, unknown>;
+  const seg = path.replace(/^\/v1\//, "").split("/").filter(Boolean); // providers/...
+
+  const save = (value: unknown = reg) => { localStorage.setItem(LS_KEY, JSON.stringify(value)); return value; };
+  const slug = (s: string) => s.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "provider";
+
+  if (seg[0] !== "providers") throw new Error("unsupported local route");
+  if (seg.length === 1 && method === "GET") return reg;
+  if (seg.length === 1 && method === "POST") {
+    const name = String(payload.name ?? "").trim();
+    if (!name) throw new Error("provider name is required");
+    const id = slug(name);
+    if (reg.providers.some((p) => p.id === id)) throw new Error("provider already exists");
+    const provider: LlmProvider = {
+      id, name, baseUrl: String(payload.baseUrl ?? "").trim(),
+      protocol: (payload.protocol as LlmProvider["protocol"]) ?? "openai",
+      models: ((payload.models as string[]) ?? []).slice(), selectedModels: ((payload.models as string[]) ?? []).slice(),
+    };
+    reg.providers.push(provider);
+    if (!reg.activeProviderId) reg.activeProviderId = id;
+    save(); return { provider };
+  }
+  const pid = seg[1];
+  if (seg.length === 2 && method === "DELETE") {
+    reg.providers = reg.providers.filter((p) => p.id !== pid);
+    reg.accounts = reg.accounts.filter((a) => a.providerId !== pid);
+    if (reg.activeProviderId === pid) reg.activeProviderId = reg.providers[0]?.id ?? "";
+    save(); return { ok: true };
+  }
+  if (seg[2] === "activate" && method === "POST") {
+    reg.activeProviderId = pid;
+    const acc = reg.accounts.find((a) => a.providerId === pid);
+    if (acc) reg.activeAccountId = acc.id;
+    save(); return { activeProviderId: pid };
+  }
+  if (seg[2] === "accounts" && seg.length === 3 && method === "POST") {
+    const aid = `${pid}-${reg.accounts.length + 1}`;
+    const acc: LlmAccount = {
+      id: aid, providerId: pid, label: String(payload.label ?? "API key"),
+      keyPrefix: (String(payload.apiKey ?? "").slice(0, 3) + "..."), keySource: "local preview (not stored)",
+    };
+    reg.accounts.push(acc);
+    if (!reg.activeAccountId) reg.activeAccountId = aid;
+    save(); return { account: acc };
+  }
+  if (seg[2] === "accounts" && seg[4] === "activate" && method === "POST") {
+    reg.activeAccountId = seg[3];
+    const acc = reg.accounts.find((a) => a.id === seg[3]);
+    if (acc) reg.activeProviderId = acc.providerId;
+    save(); return { activeAccountId: seg[3] };
+  }
+  if (seg[2] === "accounts" && seg.length === 4 && method === "DELETE") {
+    reg.accounts = reg.accounts.filter((a) => a.id !== seg[3]);
+    if (reg.activeAccountId === seg[3]) reg.activeAccountId = reg.accounts[0]?.id ?? "";
+    save(); return { ok: true };
+  }
+  if (seg[2] === "models" && method === "POST") {
+    const provider = reg.providers.find((p) => p.id === pid);
+    if (!provider) throw new Error("unknown provider");
+    provider.selectedModels = (payload.models as string[]) ?? [];
+    for (const m of provider.selectedModels) if (!provider.models.includes(m)) provider.models.push(m);
+    save(); return { provider };
+  }
+  if (seg[2] === "models" && method === "GET") {
+    const provider = reg.providers.find((p) => p.id === pid);
+    return { models: provider?.models ?? [], fetched: 0, error: "local preview: cannot call provider API" };
+  }
+  if (seg[2] === "accounts" && seg[4] === "models" && seg[6] === "test" && method === "POST") {
+    return { ok: true, reply: "ok", model: decodeURIComponent(seg[5]), preview: true };
+  }
+  throw new Error("unsupported local route: " + path);
+}
+
 export default function ProviderPool() {
   const { live, client, notify } = useWorkbench();
   const t = useT();
   const host = (live ?? client) as Partial<RegistryApi> | null | undefined;
-  const request = typeof host?.providerRequest === "function" ? host.providerRequest : undefined;
+  const backend = typeof host?.providerRequest === "function" ? host.providerRequest : undefined;
+  const [localMode, setLocalMode] = useState(!backend);
+  const request = useCallback(async (method: string, path: string, body?: unknown) => {
+    if (backend) {
+      try { return await backend(method, path, body); }
+      catch { setLocalMode(true); return localRequest(method, path, body); }
+    }
+    return localRequest(method, path, body);
+  }, [backend]);
 
   const [registry, setRegistry] = useState<ProviderRegistry | null>(null);
   const [loading, setLoading] = useState(true);
@@ -144,7 +234,8 @@ export default function ProviderPool() {
   if (loading) return <DataCard title="供应商池" icon="model"><LoadingState label="加载供应商..." /></DataCard>;
 
   return (
-    <DataCard title="供应商池（Magpie 风格）" icon="model" subtitle="汇集所有订阅与 API Key；额度用完自动轮转下一个账号">
+    <DataCard title="供应商池（Magpie 风格）" icon="model" subtitle={localMode ? "本地预览模式：数据保存在浏览器 localStorage，不会真正调用 API" : "汇集所有订阅与 API Key；额度用完自动轮转下一个账号"}>
+      {localMode ? <p className="rf-hint">当前为本地预览模式，配置仅保存在此浏览器。</p> : null}
       {error ? <p className="rf-form-error">{error}</p> : null}
 
       <div className="rf-spacer-sm" />
