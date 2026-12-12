@@ -353,6 +353,26 @@ class DataAnalysisService:
         )
         return self.run_analysis(project_id, dataset_id, code, timeout=timeout)
 
+    def rigorous_comparison(
+        self, project_id: str, dataset_id: str, value_column: str, group_column: str,
+        group_a: str, group_b: str, *, timeout: float = 30.0,
+    ) -> dict[str, Any]:
+        """Two-group comparison with effect sizes, CIs, assumption checks and limitations.
+
+        All numbers are computed from the uploaded data in the isolated child
+        process; no values are fabricated or copied from a model response.
+        """
+        code = (
+            "import json\n"
+            "from runtime.thesis.statistical_rigor import rigorous_group_report\n"
+            f"a = df[df[{group_column!r}] == {group_a!r}][{value_column!r}].dropna().tolist()\n"
+            f"b = df[df[{group_column!r}] == {group_b!r}][{value_column!r}].dropna().tolist()\n"
+            "if len(a) < 2 or len(b) < 2:\n"
+            "    raise ValueError('each group needs at least two observations')\n"
+            "result = rigorous_group_report(a, b, label_a=" + repr(group_a) + ", label_b=" + repr(group_b) + ")\n"
+        )
+        return self.run_analysis(project_id, dataset_id, code, timeout=timeout)
+
     def plot_histogram(
         self, project_id: str, dataset_id: str, column: str, *, timeout: float = 60.0,
     ) -> dict[str, Any]:
