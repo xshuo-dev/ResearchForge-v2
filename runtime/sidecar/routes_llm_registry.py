@@ -96,6 +96,25 @@ def handle(server: Any, method: str, parts: list[str], query: dict, body: bytes)
         reg._save(store, reg.PROVIDERS_KEY, data)
         return HTTPStatus.OK, {"models": merged, "fetched": len(fetched)}
 
+    # POST /providers/{id}/models/activate -> set the active model for this provider
+    if len(tail) == 3 and tail[1] == "models" and tail[2] == "activate" and method == "POST":
+        payload = server._json(body)
+        model = str(payload.get("model") or "").strip()
+        provider = next((p for p in reg.providers(store, secrets) if p.get("id") == tail[0]), None)
+        if not provider:
+            return _err(f"unknown provider: {tail[0]}", 404)
+        if not model:
+            return _err("model is required")
+        if model not in (provider.get("selectedModels") or provider.get("models") or []):
+            return _err(f"model {model!r} is not selected for this provider")
+        store.set_setting("llm.model", model)
+        store.set_setting(reg.ACTIVE_PROVIDER_KEY, tail[0])
+        accs = [a for a in reg.accounts(store, secrets) if a.get("providerId") == tail[0]]
+        if accs:
+            store.set_setting(reg.ACTIVE_ACCOUNT_KEY, accs[0]["id"])
+        store.audit("model_activated", {"providerId": tail[0], "model": model})
+        return HTTPStatus.OK, {"activeModel": model, "activeProviderId": tail[0]}
+
     # POST /providers/{id}/models -> reconcile selected models
     if len(tail) == 2 and tail[1] == "models" and method == "POST":
         payload = server._json(body)

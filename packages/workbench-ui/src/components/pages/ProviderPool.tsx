@@ -109,6 +109,10 @@ function localRequest(method: string, path: string, body?: unknown): unknown {
     if (reg.activeAccountId === seg[3]) reg.activeAccountId = reg.accounts[0]?.id ?? "";
     save(); return { ok: true };
   }
+  if (seg[2] === "models" && seg[3] === "activate" && method === "POST") {
+    reg.activeProviderId = pid;
+    save(); return { activeModel: String(payload.model ?? ""), activeProviderId: pid };
+  }
   if (seg[2] === "models" && method === "POST") {
     const provider = reg.providers.find((p) => p.id === pid);
     if (!provider) throw new Error("unknown provider");

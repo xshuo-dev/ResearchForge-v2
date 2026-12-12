@@ -1900,7 +1900,31 @@ export const liveLiveClient: LiveClient = {
   },
 
   async providerRequest(method: string, path: string, body?: unknown): Promise<unknown> {
-    return await call<unknown>(method, path, body);
+    try {
+      return await call<unknown>(method, path, body);
+    } catch (error) {
+      // Static preview has no sidecar: fall back to the browser-local registry
+      // shared with the Model Center so switching models still works.
+      if (path.startsWith("/v1/providers")) {
+        const raw = localStorage.getItem("rf.provider-pool.preview");
+        let reg: Record<string, unknown> = { providers: [], accounts: [], activeProviderId: "", activeAccountId: "" };
+        try { if (raw) reg = JSON.parse(raw); } catch { /* ignore */ }
+        const seg = path.replace(/^\/v1\/providers\/?/, "").split("/").filter(Boolean);
+        if (method === "GET" && seg.length === 0) return reg;
+        if (method === "POST" && seg.length === 3 && seg[1] === "models" && seg[2] === "activate") {
+          reg.activeProviderId = seg[0];
+          localStorage.setItem("rf.provider-pool.preview", JSON.stringify(reg));
+          return { activeModel: (body as Record<string, unknown>)?.model ?? "", activeProviderId: seg[0] };
+        }
+        if (method === "POST" && seg.length === 1 && seg[0] === "activate") {
+          reg.activeProviderId = seg[0];
+          localStorage.setItem("rf.provider-pool.preview", JSON.stringify(reg));
+          return { activeProviderId: seg[0] };
+        }
+        return reg;
+      }
+      throw error;
+    }
   },
 
   async setProviderConfig(request: ProviderConfigRequest): Promise<ProviderStatus> {

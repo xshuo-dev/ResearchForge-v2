@@ -107,16 +107,42 @@ export default function ConversationWorkspace() {
   const t = useT();
   const stateLabel = useStateLabel();
 
+  // Model options come from the provider pool (models ticked in Model Center).
+  // "auto" keeps whatever the model centre has configured.
+  const [poolModels, setPoolModels] = useState<Array<{ value: string; label: string; providerId: string }>>([]);
   const MODEL_OPTIONS = [
     { value: "auto", label: t("conv.modelAuto") },
-    { value: "deepseek", label: "DeepSeek" },
-    { value: "openai", label: "OpenAI" },
-    { value: "anthropic", label: "Anthropic Claude" },
-    { value: "gemini", label: "Google Gemini" },
-    { value: "glm", label: t("conv.modelGlm") },
-    { value: "qwen", label: "Qwen" },
-    { value: "custom", label: t("conv.modelCustom") },
+    ...poolModels.map((m) => ({ value: m.value, label: m.label })),
   ];
+
+  // Load selected models from the registry (or local preview storage).
+  useEffect(() => {
+    let cancelled = false;
+    const load = async () => {
+      try {
+        const raw = localStorage.getItem("rf.provider-pool.preview");
+        const host = live as unknown as { providerRequest?: (m: string, p: string, b?: unknown) => Promise<unknown> } | null;
+        type PoolRegistry = { providers: Array<{ id: string; name: string; selectedModels?: string[]; models?: string[] }> };
+        let registry: PoolRegistry | null = null;
+        if (host?.providerRequest) {
+          try { registry = (await host.providerRequest("GET", "/v1/providers")) as PoolRegistry; }
+          catch { /* static preview */ }
+        }
+        if (!registry && raw) registry = JSON.parse(raw) as PoolRegistry;
+        if (cancelled || !registry?.providers) return;
+        const models = registry.providers.flatMap((provider) =>
+          (provider.selectedModels ?? provider.models ?? []).map((model) => ({
+            value: `${provider.id}::${model}`,
+            label: `${model} · ${provider.name}`,
+            providerId: provider.id,
+          })),
+        );
+        setPoolModels(models);
+      } catch { /* leave options empty; auto still works */ }
+    };
+    void load();
+    return () => { cancelled = true; };
+  }, [live]);
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [messages, setMessages] = useState<ConversationMessage[]>([]);
@@ -135,17 +161,29 @@ export default function ConversationWorkspace() {
    */
   const applyModelChoice = async (value: string) => {
     setModelChoice(value);
-    if (!live || value === "auto") return;
-    const provider = value === "custom" ? "openai-compatible" : value;
+    if (value === "auto") return;
+    const entry = poolModels.find((m) => m.value === value);
+    if (!entry) return;
     try {
-      await live.setProviderConfig({ provider });
-      notify({
-        tone: "ok",
-        title: t("conv.modelApplied"),
-        message: provider === "openai-compatible" ? t("conv.modelCustomHint") : provider,
-      });
+      const host = live as unknown as { providerRequest?: (m: string, p: string, b?: unknown) => Promise<unknown> } | null;
+      if (host?.providerRequest) {
+        // Activate the provider and remember the chosen model in legacy config
+        // so every downstream service resolves the same model.
+        await host.providerRequest("POST", `/v1/providers/${entry.providerId}/activate`, {});
+        const [providerId, model] = value.split("::");
+        await host.providerRequest("POST", `/v1/providers/${providerId}/models/activate`, { model });
+        // Update the local preview registry as well so both views agree.
+        const raw = localStorage.getItem("rf.provider-pool.preview");
+        if (raw) {
+          const reg = JSON.parse(raw) as { activeProviderId: string };
+          reg.activeProviderId = providerId;
+          localStorage.setItem("rf.provider-pool.preview", JSON.stringify(reg));
+        }
+      }
+      notify({ tone: "ok", title: t("conv.modelApplied"), message: entry.label });
     } catch (cause) {
-      notify({ tone: "bad", title: t("conv.modelApplyFailed"), message: live.errorMessage(cause) });
+      const message = cause instanceof Error ? cause.message : String(cause);
+      notify({ tone: "bad", title: t("conv.modelApplyFailed"), message });
     }
   };
 
