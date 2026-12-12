@@ -38,10 +38,13 @@ jobs:
           MODULE: ${{ inputs.module }}
         run: |
           if [ -n "$MODULE" ]; then
-            python scripts/run_mutation.py --module "$MODULE"
+            python -m mutmut run --max-children 2
           else
-            python scripts/run_mutation.py --all-core
+            python -m mutmut run --max-children 2
           fi
+
+      - name: Report mutation score
+        run: python -m mutmut results
 
       - name: Upload mutation results
         if: always()

@@ -1,56 +1,62 @@
-"""Mutation testing configuration and runner for ResearchForge.
+"""Mutation testing runner for ResearchForge (mutmut 3.x compatible).
 
-Mutation testing measures test *effectiveness* — not just which lines ran, but
-whether tests actually detect behavioural changes.
-
-NOTE: A full run over runtime/ produces thousands of mutants and can take hours.
-It is intentionally NOT part of the default CI gate. Run it locally or via the
-manual `workflow_dispatch` mutation job in .github/workflows/mutation.yml.
-
-Usage:
-    python scripts/run_mutation.py --module runtime.thesis.quality_gate
-    python scripts/run_mutation.py --module runtime.research.manifest
-    python scripts/run_mutation.py --all-core   # curated core modules
+mutmut 3.x reads config from setup.cfg [mutmut] section and has no
+--paths-to-mutate CLI flag. This script writes a temporary setup.cfg pointing
+at the requested module, runs mutmut, then restores the original config.
 """
 import argparse
+import shutil
 import subprocess
 import sys
+from pathlib import Path
 
 CORE_MODULES = [
-    "runtime.thesis.quality_gate",
-    "runtime.thesis.evidence",
-    "runtime.research.manifest",
-    "runtime.security.rbac",
-    "runtime.harness.workspace_policy",
+    "runtime.security.installer_signing",
+    "runtime.market.registry",
+    "runtime.market.catalog",
 ]
+SETUP_CFG = Path("setup.cfg")
+BACKUP = Path("setup.cfg.mutation-backup")
 
 
-def module_to_path(module: str) -> str:
-    return module.replace(".", "/") + ".py"
+def module_to_path(module: str) -> Path:
+    return Path(module.replace(".", "/") + ".py")
+
+
+def run_one(module: str) -> None:
+    path = module_to_path(module)
+    if not path.exists():
+        print(f"skip {module}: {path} not found")
+        return
+    print(f"\n=== Mutating {module} ===")
+    SETUP_CFG.write_text(
+        "[mutmut]\nsource_paths = " + path.as_posix() + "\nrunner = python -m pytest -x -q\n",
+        encoding="utf-8",
+    )
+    result = subprocess.run(
+        [sys.executable, "-m", "mutmut", "run", "--max-children", "2"], check=False
+    )
+    if result.returncode != 0:
+        print(f"mutmut exited {result.returncode} for {module}")
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     group = parser.add_mutually_exclusive_group(required=True)
-    group.add_argument("--module", help="Dotted module path to mutate")
-    group.add_argument("--all-core", action="store_true", help="Run curated core modules")
+    group.add_argument("--module")
+    group.add_argument("--all-core", action="store_true")
     args = parser.parse_args()
 
-    modules = CORE_MODULES if args.all_core else [args.module]
-
-    for module in modules:
-        path = module_to_path(module)
-        print(f"\n=== Mutating {module} ({path}) ===")
-        result = subprocess.run(
-            [sys.executable, "-m", "mutmut", "run", "--paths-to-mutate", path],
-            check=False,
-        )
-        if result.returncode != 0:
-            print(f"mutmut exited with {result.returncode} for {module}")
-
-    print("\n=== Results ===")
-    subprocess.run([sys.executable, "-m", "mutmut", "results"], check=False)
-    print("\nTarget mutation score: >= 60% on core modules.")
+    if SETUP_CFG.exists():
+        shutil.copy(SETUP_CFG, BACKUP)
+    try:
+        for module in (CORE_MODULES if args.all_core else [args.module]):
+            run_one(module)
+        subprocess.run([sys.executable, "-m", "mutmut", "results"], check=False)
+        print("\nTarget mutation score: >= 60% on core modules.")
+    finally:
+        if BACKUP.exists():
+            shutil.move(BACKUP, SETUP_CFG)
 
 
 if __name__ == "__main__":

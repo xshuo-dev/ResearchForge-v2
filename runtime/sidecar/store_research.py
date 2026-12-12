@@ -282,7 +282,7 @@ class StoreResearchMixin:
         self, project_id, design_id, *, title="", kind="observational",
         question_ids=None, variables=None, sample_size="",
         inclusion_criteria=None, exclusion_criteria=None, created_by="",
-    ):
+    ) -> dict:
         with self.conn:
             self.conn.execute(
                 "INSERT INTO study_designs (design_id, project_id, title, kind, question_ids,"
@@ -307,13 +307,13 @@ class StoreResearchMixin:
             raise StoreError(f"unknown study design: {design_id}")
         item = dict(row)
         try: item["question_ids"] = json.loads(item.get("question_ids") or "[]")
-        except: item["question_ids"] = []
+        except (ValueError, TypeError): item["question_ids"] = []
         try: item["variables"] = json.loads(item.get("variables") or "{}")
-        except: item["variables"] = {}
+        except (ValueError, TypeError): item["variables"] = {}
         try: item["inclusion_criteria"] = json.loads(item.get("inclusion_criteria") or "[]")
-        except: item["inclusion_criteria"] = []
+        except (ValueError, TypeError): item["inclusion_criteria"] = []
         try: item["exclusion_criteria"] = json.loads(item.get("exclusion_criteria") or "[]")
-        except: item["exclusion_criteria"] = []
+        except (ValueError, TypeError): item["exclusion_criteria"] = []
         return item
 
     def list_study_designs(self, project_id):
@@ -325,20 +325,20 @@ class StoreResearchMixin:
         for r in rows:
             item = dict(r)
             try: item["question_ids"] = json.loads(item.get("question_ids") or "[]")
-            except: item["question_ids"] = []
+            except (ValueError, TypeError): item["question_ids"] = []
             try: item["variables"] = json.loads(item.get("variables") or "{}")
-            except: item["variables"] = {}
+            except (ValueError, TypeError): item["variables"] = {}
             try: item["inclusion_criteria"] = json.loads(item.get("inclusion_criteria") or "[]")
-            except: item["inclusion_criteria"] = []
+            except (ValueError, TypeError): item["inclusion_criteria"] = []
             try: item["exclusion_criteria"] = json.loads(item.get("exclusion_criteria") or "[]")
-            except: item["exclusion_criteria"] = []
+            except (ValueError, TypeError): item["exclusion_criteria"] = []
             out.append(item)
         return out
 
     def create_hypothesis(
         self, project_id, hypothesis_id, *, statement="", direction="positive", type="research_hypothesis",
         status="proposed", confidence=0.0, supporting_evidence=None, design_id="", created_by="",
-    ):
+    ) -> dict:
         with self.conn:
             self.conn.execute(
                 "INSERT INTO hypotheses (hypothesis_id, project_id, design_id, statement,"
@@ -360,7 +360,7 @@ class StoreResearchMixin:
             raise StoreError(f"unknown hypothesis: {hypothesis_id}")
         item = dict(row)
         try: item["supporting_evidence"] = json.loads(item.get("supporting_evidence") or "[]")
-        except: item["supporting_evidence"] = []
+        except (ValueError, TypeError): item["supporting_evidence"] = []
         return item
 
     def list_hypotheses(self, project_id, *, design_id=None):
@@ -378,7 +378,7 @@ class StoreResearchMixin:
         for r in rows:
             item = dict(r)
             try: item["supporting_evidence"] = json.loads(item.get("supporting_evidence") or "[]")
-            except: item["supporting_evidence"] = []
+            except (ValueError, TypeError): item["supporting_evidence"] = []
             out.append(item)
         return out
 
@@ -398,7 +398,7 @@ class StoreResearchMixin:
         self, project_id, experiment_id, *, hypothesis_id="", design_type="none",
         treatment_groups=None, control_group="", outcome_measures=None, randomization="",
         blinding="", power="", protocol="", created_by="",
-    ):
+    ) -> dict:
         with self.conn:
             self.conn.execute(
                 "INSERT INTO experiment_designs (experiment_id, project_id, hypothesis_id,"
@@ -422,9 +422,9 @@ class StoreResearchMixin:
             raise StoreError(f"unknown experiment design: {experiment_id}")
         item = dict(row)
         try: item["treatment_groups"] = json.loads(item.get("treatment_groups") or "[]")
-        except: item["treatment_groups"] = []
+        except (ValueError, TypeError): item["treatment_groups"] = []
         try: item["outcome_measures"] = json.loads(item.get("outcome_measures") or "[]")
-        except: item["outcome_measures"] = []
+        except (ValueError, TypeError): item["outcome_measures"] = []
         return item
 
     def list_experiment_designs(self, project_id, *, hypothesis_id=None):
@@ -442,9 +442,9 @@ class StoreResearchMixin:
         for r in rows:
             item = dict(r)
             try: item["treatment_groups"] = json.loads(item.get("treatment_groups") or "[]")
-            except: item["treatment_groups"] = []
+            except (ValueError, TypeError): item["treatment_groups"] = []
             try: item["outcome_measures"] = json.loads(item.get("outcome_measures") or "[]")
-            except: item["outcome_measures"] = []
+            except (ValueError, TypeError): item["outcome_measures"] = []
             out.append(item)
         return out
 
@@ -452,7 +452,7 @@ class StoreResearchMixin:
         self, project_id, gap_id, *, domain="", description="",
         evidence_covered=None, evidence_missing=None, severity="medium", status="open",
         created_by="",
-    ):
+    ) -> dict:
         with self.conn:
             self.conn.execute(
                 "INSERT INTO research_gaps (gap_id, project_id, domain, description,"
@@ -474,9 +474,9 @@ class StoreResearchMixin:
             raise StoreError(f"unknown research gap: {gap_id}")
         item = dict(row)
         try: item["evidence_covered"] = json.loads(item.get("evidence_covered") or "[]")
-        except: item["evidence_covered"] = []
+        except (ValueError, TypeError): item["evidence_covered"] = []
         try: item["evidence_missing"] = json.loads(item.get("evidence_missing") or "[]")
-        except: item["evidence_missing"] = []
+        except (ValueError, TypeError): item["evidence_missing"] = []
         return item
 
     def list_research_gaps(self, project_id, *, severity=None, status=None):
@@ -494,9 +494,9 @@ class StoreResearchMixin:
         for r in rows:
             item = dict(r)
             try: item["evidence_covered"] = json.loads(item.get("evidence_covered") or "[]")
-            except: item["evidence_covered"] = []
+            except (ValueError, TypeError): item["evidence_covered"] = []
             try: item["evidence_missing"] = json.loads(item.get("evidence_missing") or "[]")
-            except: item["evidence_missing"] = []
+            except (ValueError, TypeError): item["evidence_missing"] = []
             out.append(item)
         return out
 
@@ -504,7 +504,7 @@ class StoreResearchMixin:
     def create_analysis_dataset(
         self, project_id, dataset_id, *, name="", kind="csv", path="", sha256="",
         rows_count=0, columns=None, created_by="",
-    ):
+    ) -> dict:
         with self.conn:
             self.conn.execute(
                 "INSERT INTO analysis_datasets (dataset_id, project_id, name, kind, path,"
@@ -524,7 +524,7 @@ class StoreResearchMixin:
             raise StoreError(f"unknown analysis dataset: {dataset_id}")
         item = dict(row)
         try: item["columns"] = json.loads(item.get("columns_json") or "[]")
-        except: item["columns"] = []
+        except (ValueError, TypeError): item["columns"] = []
         return item
 
     def list_analysis_datasets(self, project_id):
@@ -536,7 +536,7 @@ class StoreResearchMixin:
         for r in rows:
             item = dict(r)
             try: item["columns"] = json.loads(item.get("columns_json") or "[]")
-            except: item["columns"] = []
+            except (ValueError, TypeError): item["columns"] = []
             out.append(item)
         return out
 
@@ -544,7 +544,7 @@ class StoreResearchMixin:
         self, project_id, run_id, *, dataset_id="", code="", code_sha256="", status="pending",
         result=None, stdout="", stderr="", elapsed_ms=0, reproducibility_key="",
         runner_version="", created_by="",
-    ):
+    ) -> dict:
         with self.conn:
             self.conn.execute(
                 "INSERT INTO analysis_runs (run_id, project_id, dataset_id, code, code_sha256,"
@@ -567,7 +567,7 @@ class StoreResearchMixin:
             raise StoreError(f"unknown analysis run: {run_id}")
         item = dict(row)
         try: item["result"] = json.loads(item.get("result_json") or "{}")
-        except: item["result"] = {}
+        except (ValueError, TypeError): item["result"] = {}
         return item
 
     def list_analysis_runs(self, project_id, *, dataset_id=None):
@@ -585,13 +585,13 @@ class StoreResearchMixin:
         for r in rows:
             item = dict(r)
             try: item["result"] = json.loads(item.get("result_json") or "{}")
-            except: item["result"] = {}
+            except (ValueError, TypeError): item["result"] = {}
             out.append(item)
         return out
 
     def add_analysis_artifact(
         self, project_id, artifact_id, *, run_id, kind="file", path="", sha256="", size_bytes=0,
-    ):
+    ) -> list[dict]:
         with self.conn:
             self.conn.execute(
                 "INSERT INTO analysis_artifacts (artifact_id, project_id, run_id, kind, path,"
