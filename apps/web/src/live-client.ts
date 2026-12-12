@@ -274,6 +274,8 @@ function normalizeProviderStatus(row: unknown): ProviderStatus {
     provider: str(r.provider, "deepseek"),
     baseUrl: str(r.baseUrl ?? r.base_url),
     model: str(r.model),
+    models: Array.isArray(r.models) ? (r.models as unknown[]).map((m) => String(m)).filter(Boolean) : undefined,
+    activeModel: str(r.activeModel ?? r.active_model) || undefined,
     keyEnv: str(r.keyEnv ?? r.key_env),
     keySource: str(r.keySource ?? r.key_source, "unset"),
     keyPresent: bool(r.keyPresent ?? r.key_present),
@@ -1895,6 +1897,10 @@ export const liveLiveClient: LiveClient = {
   async getProviderStatus(): Promise<ProviderStatus> {
     const raw = await call<Raw>("GET", "/v1/provider");
     return normalizeProviderStatus((raw.provider ?? raw) as Raw);
+  },
+
+  async providerRequest(method: string, path: string, body?: unknown): Promise<unknown> {
+    return await call<unknown>(method, path, body);
   },
 
   async setProviderConfig(request: ProviderConfigRequest): Promise<ProviderStatus> {

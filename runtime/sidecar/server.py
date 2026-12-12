@@ -349,6 +349,36 @@ class Sidecar:
             key_source=key_source,
         )
 
+    def _provider_models(self) -> list[str]:
+        """All configured model ids for the active provider.
+
+        Stored as JSON in `llm.models`. Older installs that only have `llm.model`
+        transparently migrate to a one-element list. The active model is always
+        first so the UI can highlight it without a second source of truth.
+        """
+        import json
+
+        active = str(self.store.get_setting("llm.model", "") or "").strip()
+        try:
+            raw = str(self.store.get_setting("llm.models", "") or "").strip()
+            models = json.loads(raw) if raw else []
+        except (ValueError, TypeError):
+            models = []
+        if not isinstance(models, list):
+            models = []
+        clean: list[str] = []
+        for value in models:
+            name = str(value).strip()
+            if name and name not in clean:
+                clean.append(name)
+        if active:
+            if active in clean:
+                clean.remove(active)
+            clean.insert(0, active)
+        if clean:
+            self.store.set_setting("llm.models", json.dumps(clean, ensure_ascii=False))
+        return clean
+
     def _provider_payload(self) -> dict[str, Any]:
         """Masked provider status plus when its key was last written.
 
@@ -356,6 +386,9 @@ class Sidecar:
         by the sidecar; the UI only displays it. The key itself is never included.
         """
         status = self._provider_factory().describe()
+        models = self._provider_models()
+        status["models"] = models
+        status["activeModel"] = status["model"]
         status["keyRotatedAt"] = str(self.store.get_setting("llm.key_rotated_at") or "")
         return {"provider": status}
 

@@ -44,6 +44,7 @@ type ProviderApi = {
   setProviderConfig: (request: { provider: string; baseUrl: string; model: string; apiKey: string }) => Promise<ProviderStatus>;
   testProviderConnection: () => Promise<ProviderTestResult>;
   importProviderEnv: () => Promise<{ provider: ProviderStatus; imported: Record<string, unknown> }>;
+  providerRequest: (method: string, path: string, body?: unknown) => Promise<unknown>;
 };
 
 export default function Models() {
@@ -84,8 +85,15 @@ export default function Models() {
   const [rotating, setRotating] = useState(false);
   const [rotateKey, setRotateKey] = useState("");
   const [rotateBusy, setRotateBusy] = useState(false);
+  // Multi-model management (Magpie-style)
+  const [newModel, setNewModel] = useState("");
+  const [modelBusy, setModelBusy] = useState(false);
+  const [testingModels, setTestingModels] = useState<Record<string, string | null>>({});
+  const [group, setGroup] = useState<"all" | "selected" | "recent">("all");
 
   const status = providerStatus.data ?? null;
+  const models: string[] = status?.models ?? (status?.model ? [status.model] : []);
+  const activeModel: string = status?.activeModel ?? status?.model ?? "";
 
   const onProviderChange = (value: string) => {
     setProvider(value);
@@ -93,6 +101,93 @@ export default function Models() {
     setModel(DEFAULT_MODELS[value] ?? "");
     setFormError(null);
     setTestResult(null);
+  };
+
+  /** Call a provider sub-route through the host's raw provider request bridge. */
+  const callProvider = async (method: string, path: string, body?: unknown) => {
+    const fn = providerFn("providerRequest");
+    if (!fn) throw new Error(t("models.providerConfigMissing"));
+    return await (fn as ProviderApi["providerRequest"])(method, path, body);
+  };
+
+  const addModel = async () => {
+    const value = newModel.trim();
+    if (!value) return;
+    setModelBusy(true);
+    setFormError(null);
+    try {
+      await callProvider("POST", "/v1/provider/models", { model: value });
+      setNewModel("");
+      await providerStatus.reload();
+      notify({ tone: "ok", title: t("models.modelAdded"), message: value });
+    } catch (cause) {
+      setFormError(client.errorMessage(cause));
+    } finally {
+      setModelBusy(false);
+    }
+  };
+
+  const removeModel = async (value: string) => {
+    setModelBusy(true);
+    setFormError(null);
+    try {
+      await callProvider("DELETE", `/v1/provider/models/${encodeURIComponent(value)}`);
+      await providerStatus.reload();
+      notify({ tone: "ok", title: t("models.modelRemoved"), message: value });
+    } catch (cause) {
+      setFormError(client.errorMessage(cause));
+      notify({ tone: "warn", title: t("models.modelCannotRemoveActive"), message: client.errorMessage(cause) });
+    } finally {
+      setModelBusy(false);
+    }
+  };
+
+  const activateModel = async (value: string) => {
+    setModelBusy(true);
+    setFormError(null);
+    try {
+      await callProvider("POST", "/v1/provider/model/activate", { model: value });
+      await providerStatus.reload();
+      notify({ tone: "ok", title: t("models.modelActivated"), message: value });
+    } catch (cause) {
+      setFormError(client.errorMessage(cause));
+    } finally {
+      setModelBusy(false);
+    }
+  };
+
+  const refreshModels = async () => {
+    setModelBusy(true);
+    setFormError(null);
+    try {
+      await callProvider("POST", "/v1/provider/models/refresh", {});
+      await providerStatus.reload();
+      notify({ tone: "ok", title: t("models.modelsRefreshed") });
+    } catch (cause) {
+      setFormError(client.errorMessage(cause));
+    } finally {
+      setModelBusy(false);
+    }
+  };
+
+  const clearModels = async () => {
+    // Keep only the active model; removing it is disallowed by the backend.
+    for (const value of models) {
+      if (value && value !== activeModel) {
+        try { await callProvider("DELETE", `/v1/provider/models/${encodeURIComponent(value)}`); } catch { /* best effort */ }
+      }
+    }
+    await providerStatus.reload();
+  };
+
+  const testModel = async (value: string) => {
+    setTestingModels((prev) => ({ ...prev, [value]: "running" }));
+    try {
+      await callProvider("POST", "/v1/provider/model/test", { model: value });
+      setTestingModels((prev) => ({ ...prev, [value]: "ok" }));
+    } catch (cause) {
+      setTestingModels((prev) => ({ ...prev, [value]: client.errorMessage(cause) }));
+    }
   };
 
   const handleSave = async () => {
@@ -305,6 +400,72 @@ export default function Models() {
             </Button>
           </div>
           <p className="rf-hint">{t("models.importEnvHint")}</p>
+        </DataCard>
+
+        <div className="rf-spacer-md" />
+
+        <SectionTitle title={t("models.modelList")} hint={t("models.modelListSub")} />
+        <DataCard title={t("models.modelList")} icon="model" subtitle={t("models.modelListSub")}>
+          {/* group tabs */}
+          <div className="rf-chip-row">
+            {(["all", "selected", "recent"] as const).map((key) => (
+              <button
+                key={key}
+                type="button"
+                className={`rf-chip ${group === key ? "is-active" : ""}`}
+                onClick={() => setGroup(key)}
+              >
+                {key === "all" ? t("models.groupAll") : key === "selected" ? t("models.groupUnselected") : t("models.groupRecentlyAdded")}
+              </button>
+            ))}
+          </div>
+
+          {/* model chips */}
+          <div className="rf-chip-row rf-model-chips">
+            {models.length === 0 ? (
+              <span className="rf-hint">{t("models.modelsEmpty")}</span>
+            ) : models.map((value, index) => {
+              const isActive = value === activeModel;
+              const visible = group === "all" || (group === "selected" ? isActive : index < 3);
+              if (!visible) return null;
+              const testState = testingModels[value];
+              return (
+                <span key={value} className={`rf-chip rf-model-chip ${isActive ? "is-active" : ""}`}>
+                  <span className="rf-model-chip-label">{value}</span>
+                  {isActive ? <span className="rf-model-chip-badge">{t("models.modelActive")}</span> : null}
+                  {testState ? <span className="rf-model-chip-test">{testState === "running" ? "…" : testState === "ok" ? "✓" : "!"}</span> : null}
+                  {!isActive ? (
+                    <button type="button" className="rf-chip-action" disabled={modelBusy} onClick={() => void activateModel(value)} title={t("models.modelSetActive")}>✓</button>
+                  ) : null}
+                  <button type="button" className="rf-chip-action" disabled={modelBusy} onClick={() => void testModel(value)} title={t("models.testConnection")}>⌁</button>
+                  {!isActive ? (
+                    <button type="button" className="rf-chip-action is-danger" disabled={modelBusy} onClick={() => void removeModel(value)} title={t("models.removeModel")}>×</button>
+                  ) : null}
+                </span>
+              );
+            })}
+          </div>
+
+          {/* add model */}
+          <div className="rf-inline-form">
+            <Input icon="model" value={newModel} onChange={(event) => setNewModel(event.target.value)} placeholder={t("models.addModelId")} onKeyDown={(event) => { if (event.key === "Enter") void addModel(); }} />
+            <Button size="sm" variant="primary" icon="plus" disabled={modelBusy || !newModel.trim()} onClick={() => void addModel()}>{t("models.addModel")}</Button>
+          </div>
+
+          {/* endpoints */}
+          {status?.baseUrl ? (
+            <ul className="rf-kv-list rf-endpoints">
+              <li><span>OpenAI</span><code>{status.baseUrl.replace(/\/$/, "")}/chat/completions</code></li>
+              <li><span>Responses</span><code>{status.baseUrl.replace(/\/$/, "")}/responses</code></li>
+              <li><span>Anthropic</span><code>{status.baseUrl.replace(/\/$/, "")}/anthropic</code></li>
+            </ul>
+          ) : null}
+
+          <div className="rf-card-foot">
+            <Button size="sm" icon="refresh" disabled={modelBusy} onClick={() => void refreshModels()}>{t("models.refreshModels")}</Button>
+            <Button size="sm" icon="close" disabled={modelBusy} onClick={() => void clearModels()}>{t("models.clearModels")}</Button>
+            <Button size="sm" icon="check" disabled={modelBusy} onClick={() => { for (const value of models) void testModel(value); }}>{t("models.testAllModels")}</Button>
+          </div>
         </DataCard>
 
         <div className="rf-spacer-md" />

@@ -157,6 +157,7 @@ export const tauriClient: WorkbenchClient = {
   getProviderStatus,
   setProviderConfig,
   testProviderConnection,
+  providerRequest,
   shellPolicy,
   setShellPolicy,
 };
@@ -296,6 +297,8 @@ export function normalizeProviderStatus(row: unknown): ProviderStatus {
     provider: str(r.provider, "deepseek"),
     baseUrl: str(r.baseUrl ?? r.base_url),
     model: str(r.model),
+    models: Array.isArray(r.models) ? (r.models as unknown[]).map((m) => String(m)).filter(Boolean) : undefined,
+    activeModel: str(r.activeModel ?? r.active_model) || undefined,
     keyEnv: str(r.keyEnv ?? r.key_env),
     keySource: str(r.keySource ?? r.key_source, "unset"),
     keyPresent: Boolean(r.keyPresent ?? r.key_present),
@@ -488,6 +491,10 @@ export async function setProviderConfig(request: ProviderConfigRequest): Promise
     apiKey: request.apiKey,
   })) as Raw;
   return normalizeProviderStatus((raw.provider ?? raw) as Raw);
+}
+
+export async function providerRequest(method: string, path: string, body?: unknown): Promise<unknown> {
+  return await invoke<Raw>("sidecar_request", { method, path, body: body ?? {} });
 }
 
 export async function testProviderConnection(): Promise<ProviderTestResult> {
@@ -1706,6 +1713,7 @@ export const liveClient: LiveClient = {
   getProviderStatus,
   setProviderConfig,
   testProviderConnection,
+  providerRequest,
   approveRun,
   denyRun,
   cancelRun,

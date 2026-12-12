@@ -147,5 +147,112 @@ def handle(server: Any, method: Any, parts: Any, query: Any, body: Any):
                 "provider": config.describe(),
             }
 
+    # --- Multi-model management (Magpie-style) ---------------------------------
+    if parts[1:] == ["provider", "models"] and method == "GET":
+        return HTTPStatus.OK, {"models": server._provider_models(), "active": str(server.store.get_setting("llm.model", "") or "")}
+
+    if parts[1:] == ["provider", "models"] and method == "POST":
+        """Add a model id to the configured list. Body: {model: string, activate?: bool}."""
+        import json as _json
+
+        payload = server._json(body)
+        model = str(payload.get("model") or "").strip()
+        if not model:
+            return HTTPStatus.BAD_REQUEST, {"error": "model id is required"}
+        activate = bool(payload.get("activate"))
+        models = server._provider_models()
+        if model not in models:
+            models.append(model)
+        server.store.set_setting("llm.models", _json.dumps(models, ensure_ascii=False))
+        if activate or not str(server.store.get_setting("llm.model", "") or "").strip():
+            server.store.set_setting("llm.model", model)
+        server.store.audit("provider_model_added", {"model": model, "activate": activate})
+        return HTTPStatus.OK, {"provider": server._provider_payload()["provider"]}
+
+    if len(parts) == 4 and parts[1:3] == ["provider", "models"] and method == "DELETE":
+        """Remove a model id. The active model cannot be removed until another is active."""
+        import json as _json
+
+        model = parts[3]
+        models = server._provider_models()
+        active = str(server.store.get_setting("llm.model", "") or "").strip()
+        if model not in models:
+            return HTTPStatus.NOT_FOUND, {"error": f"model {model!r} is not configured"}
+        if model == active:
+            return HTTPStatus.BAD_REQUEST, {"error": "activate another model before deleting the active one"}
+        models = [m for m in models if m != model]
+        server.store.set_setting("llm.models", _json.dumps(models, ensure_ascii=False))
+        server.store.audit("provider_model_removed", {"model": model})
+        return HTTPStatus.OK, {"provider": server._provider_payload()["provider"]}
+
+    if parts[1:] == ["provider", "model", "activate"] and method == "POST":
+        """Switch the active model. Body: {model: string}."""
+        import json as _json
+
+        payload = server._json(body)
+        model = str(payload.get("model") or "").strip()
+        if not model:
+            return HTTPStatus.BAD_REQUEST, {"error": "model id is required"}
+        models = server._provider_models()
+        if model not in models:
+            return HTTPStatus.BAD_REQUEST, {"error": f"model {model!r} is not configured"}
+        server.store.set_setting("llm.model", model)
+        server.store.audit("provider_model_activated", {"model": model})
+        return HTTPStatus.OK, {"provider": server._provider_payload()["provider"]}
+
+    if parts[1:] == ["provider", "models", "refresh"] and method == "POST":
+        """Re-read models from the environment/manifest, merging without dropping manual entries."""
+        import json as _json
+        import os as _os
+
+        env_models = [m.strip() for m in _os.environ.get("RF_LLM_MODELS", "").split(",") if m.strip()]
+        current = server._provider_models()
+        merged: list[str] = []
+        for name in env_models + current:
+            if name not in merged:
+                merged.append(name)
+        server.store.set_setting("llm.models", _json.dumps(merged, ensure_ascii=False))
+        server.store.audit("provider_models_refreshed", {"fromEnv": len(env_models), "total": len(merged)})
+        return HTTPStatus.OK, {"provider": server._provider_payload()["provider"], "refreshed": len(env_models)}
+
+    if parts[1:] == ["provider", "model", "test"] and method == "POST":
+        """Test one specific model id through litellm without changing the active model."""
+        import litellm
+        from runtime.llm_provider import litellm_model
+
+        payload = server._json(body)
+        model = str(payload.get("model") or "").strip()
+        if not model:
+            return HTTPStatus.BAD_REQUEST, {"ok": False, "error": "model id is required"}
+        config = server._provider_factory()
+        try:
+            api_key = config.require_key()
+        except ProviderError as error:
+            return HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(error)}
+        # Build a config for the requested model, reusing base/key from the active config.
+        from runtime.llm_provider import ProviderConfig
+        target = ProviderConfig(
+            name=config.name, base_url=config.base_url, model=model,
+            key_env=config.key_env, api_key=api_key, key_source=config.key_source,
+        )
+        try:
+            started = time.time()
+            response = litellm.completion(
+                model=litellm_model(target),
+                messages=[{"role": "user", "content": "Reply with exactly: ok"}],
+                api_key=api_key,
+                api_base=config.base_url,
+                max_tokens=16,
+            )
+            elapsed = round(time.time() - started, 3)
+            content = ""
+            try:
+                content = str(response.choices[0].message.content or "")
+            except (AttributeError, IndexError, TypeError):
+                content = ""
+            return HTTPStatus.OK, {"ok": True, "model": model, "elapsedSeconds": elapsed, "reply": content[:64]}
+        except BOUNDARY_EXCEPTIONS as error:
+            return HTTPStatus.OK, {"ok": False, "model": model, "error": f"{type(error).__name__}: {error}"}
+
     return HTTPStatus.NOT_FOUND, {"error": "unknown provider route"}
 

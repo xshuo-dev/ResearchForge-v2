@@ -5373,3 +5373,54 @@ button:disabled,
   cursor: pointer;
   vertical-align: middle;
 }
+/* --- multi-model chips (Magpie-style model management) -------------------- */
+.rf-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0 12px;
+}
+.rf-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid var(--border, rgba(255,255,255,.12));
+  border-radius: 999px;
+  background: var(--surface-2, rgba(255,255,255,.04));
+  color: var(--text-dim);
+  font-size: var(--fs-xs);
+  cursor: pointer;
+  transition: border-color .15s, background .15s, color .15s;
+}
+.rf-chip:hover { border-color: var(--brand); color: var(--text); }
+.rf-chip.is-active {
+  border-color: var(--brand);
+  background: var(--brand-soft, rgba(99,102,241,.14));
+  color: var(--text);
+}
+.rf-model-chips { min-height: 34px; }
+.rf-model-chip { max-width: 100%; }
+.rf-model-chip-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 260px; }
+.rf-model-chip-badge {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--brand);
+  color: var(--text-on-brand, #fff);
+  font-size: 10px;
+}
+.rf-model-chip-test { color: var(--text-dim); font-variant-numeric: tabular-nums; }
+.rf-chip-action {
+  border: 0;
+  background: transparent;
+  color: var(--text-dim);
+  cursor: pointer;
+  font-size: 12px;
+  line-height: 1;
+  padding: 0 2px;
+}
+.rf-chip-action:hover { color: var(--brand); }
+.rf-chip-action.is-danger:hover { color: var(--danger, #ef4444); }
+.rf-chip-action:disabled { opacity: .4; cursor: not-allowed; }
+.rf-endpoints code { font-size: var(--fs-xs); }

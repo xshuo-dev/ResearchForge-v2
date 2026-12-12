@@ -112,6 +112,8 @@ export interface WorkbenchClient {
   setProviderConfig?(request: ProviderConfigRequest): Promise<ProviderStatus>;
   /** Multi-model Provider Gateway: run a real connectivity test through litellm. */
   testProviderConnection?(): Promise<ProviderTestResult>;
+  /** Multi-model: raw provider request for model list management. */
+  providerRequest?(method: string, path: string, body?: unknown): Promise<unknown>;
   /** Shell execution capability: read/toggle the operator-approved generic-shell gate. */
   shellPolicy?(): Promise<ShellPolicy>;
   setShellPolicy?(enabled: boolean): Promise<ShellPolicy>;
@@ -281,6 +283,8 @@ export interface LiveClient {
   /** Copy RF_LLM_* environment variables into the stored provider config. */
   importProviderEnv(): Promise<{ provider: ProviderStatus; imported: Record<string, unknown> }>;
   testProviderConnection(): Promise<ProviderTestResult>;
+  /** Multi-model: raw provider request for model list management. */
+  providerRequest(method: string, path: string, body?: unknown): Promise<unknown>;
   errorMessage(error: unknown): string;
 }
 

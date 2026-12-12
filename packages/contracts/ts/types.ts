@@ -1036,6 +1036,10 @@ export interface ProviderStatus {
   provider: string;
   baseUrl: string;
   model: string;
+  /** All configured model ids for this provider (active first). Backward compatible: older sidecars omit this. */
+  models?: string[];
+  /** The currently active model id (same as `model` on older sidecars). */
+  activeModel?: string;
   keyEnv: string;
   keySource: string;
   keyPresent: boolean;
