@@ -33,7 +33,7 @@ test.describe("provider pool preview", () => {
     await expect(page.locator(".rf-app-shell")).toBeVisible();
 
     await page.getByRole("button", { name: "+ DeepSeek" }).click();
-    await page.getByRole("button", { name: "获取模型" }).click();
+    await page.getByRole("button", { name: "获取模型", exact: true }).click();
 
     // Should NOT show the failure toast; should show success notification.
     await expect(page.getByText("模型列表已更新")).toBeVisible();
