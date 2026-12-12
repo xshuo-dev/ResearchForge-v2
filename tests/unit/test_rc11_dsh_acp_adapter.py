@@ -147,7 +147,7 @@ class TestRealAcpProtocol:
             async def prompt(self, session_id, prompt, **kw) -> Any:
                 received["prompt"] = [b.text for b in prompt]
                 await self.conn.session_update(
-                    session_id, acp.update_agent_message_text("agent reply")
+                    session_id, acp.schema.AgentMessageChunk(content=acp.schema.TextContentBlock(text="agent reply"))
                 )
                 return acp.schema.PromptResponse(stop_reason="end_turn")
 
@@ -179,7 +179,7 @@ class TestRealAcpProtocol:
                                     acp.schema.Implementation(name="rf-test", version="0"))
             session = await client.new_session(cwd="/tmp")
             received["prompt_response"] = await client.prompt(
-                session.session_id, [acp.text_block("hello protocol")]
+                session.session_id, [acp.schema.TextContentBlock(text="hello protocol")]
             )
             await client.resume_session(session.session_id, cwd="/tmp")
             await client.cancel(session.session_id)
@@ -276,7 +276,7 @@ class TestDshAcpAdapterContract:
         runtime = _runtime(sys.executable, str(fake_agent))
         try:
             runtime.start(_context())
-            runtime._on_session_update("dsh-session-1", acp.update_agent_message_text("x"))
+            runtime._on_session_update("dsh-session-1", acp.schema.AgentMessageChunk(content=acp.schema.TextContentBlock(text="x")))
             events = runtime.events("task-1")
             assert events
             event = events[-1]
