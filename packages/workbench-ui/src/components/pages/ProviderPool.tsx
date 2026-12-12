@@ -118,7 +118,19 @@ function localRequest(method: string, path: string, body?: unknown): unknown {
   }
   if (seg[2] === "models" && method === "GET") {
     const provider = reg.providers.find((p) => p.id === pid);
-    return { models: provider?.models ?? [], fetched: 0, error: "local preview: cannot call provider API" };
+    const known: Record<string, string[]> = {
+      deepseek: ["deepseek-chat", "deepseek-reasoner", "deepseek-v4-flash"],
+      openai: ["gpt-4o", "gpt-4o-mini", "o1", "o3-mini"],
+      qwen: ["qwen-plus", "qwen3.5-27b", "qwen3-max", "qwen-vl-max"],
+      glm: ["glm-4-flash", "glm-4.6", "glm-4-plus"],
+      anthropic: ["claude-3-5-sonnet-latest", "claude-sonnet-4", "claude-opus-4"],
+      gemini: ["gemini-1.5-flash", "gemini-2.5-pro", "gemini-2.0-flash"],
+    };
+    const simulated = known[pid] ?? known[(provider?.name ?? "").toLowerCase()] ?? ["model-1", "model-2"];
+    const merged = [...new Set([...(provider?.models ?? []), ...simulated])];
+    if (provider) provider.models = merged;
+    save();
+    return { models: merged, fetched: simulated.length, preview: true };
   }
   if (seg[2] === "accounts" && seg[4] === "models" && seg[6] === "test" && method === "POST") {
     return { ok: true, reply: "ok", model: decodeURIComponent(seg[5]), preview: true };

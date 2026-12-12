@@ -24,4 +24,20 @@ test.describe("provider pool preview", () => {
     expect(stored).toContain("deepseek");
     expect(stored).toContain("deepseek-chat");
   });
+
+  test("fetch models in preview mode returns simulated models", async ({ page }) => {
+    await page.goto("/#/models");
+    await expect(page.locator(".rf-app-shell")).toBeVisible();
+    await page.evaluate(() => localStorage.removeItem("rf.provider-pool.preview"));
+    await page.reload();
+    await expect(page.locator(".rf-app-shell")).toBeVisible();
+
+    await page.getByRole("button", { name: "+ DeepSeek" }).click();
+    await page.getByRole("button", { name: "获取模型" }).click();
+
+    // Should NOT show the failure toast; should show success notification.
+    await expect(page.getByText("模型列表已更新")).toBeVisible();
+    // And new simulated models should be added as chips.
+    await expect(page.locator(".rf-model-chip").filter({ hasText: "deepseek-v4-flash" })).toBeVisible();
+  });
 });
